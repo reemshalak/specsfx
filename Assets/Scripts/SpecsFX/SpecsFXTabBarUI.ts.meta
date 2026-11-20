@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/b1af42cd-7370-4631-a135-4df4910eea44>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 5d79d156-0aa8-4c69-b1a9-de6e9912badf
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 5d79d156-0aa8-4c69-b1a9-de6e9912badf
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> c0b8ad5a-b815-4138-a640-788887c8bd7d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/c0b8ad5a-b815-4138-a640-788887c8bd7d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: c849098f-eb77-4cc9-8a4d-ecba49bfee36
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    gap: false
+    tabSize: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - tabSize: 3.600000
+      gap: 0.700000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXTabBarUI – Presets / Product / Set / Lights / Shots</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float tabSize = 3.6 {"hint":"Round tab button diameter in cm (targets ≥ 3 cm at 65 cm)", "widget":"slider", "min":2.5, "max":6, "step":0.1}'
+    - '// @input float gap = 0.7 {"hint":"Gap between tabs in cm", "widget":"slider", "min":0.2, "max":2, "step":0.1}'
+    - '// @ui {"widget":"group_end"}'

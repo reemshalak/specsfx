@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/da70897c-eb7b-4841-a3c3-135d229353f9>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 439a3f6b-96f7-482a-811f-fae7b74e4be2
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 439a3f6b-96f7-482a-811f-fae7b74e4be2
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 4a5fcefe-0d3f-490d-94c1-9c1912dc5023
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/4a5fcefe-0d3f-490d-94c1-9c1912dc5023>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 9397b737-e7f6-4183-be5e-afbbdce2a379
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    bubbleWidth: false
+    glassTint: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - bubbleWidth: !<float> 27.000000
+      glassTint: !<Vec4> {x: 1.000000, y: 1.000000, z: 1.000000, w: 0.180000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXGuideUI – ghost speech bubble + suggestion cards</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float bubbleWidth = 27 {"hint":"Bubble width in cm", "widget":"slider", "min":18, "max":40, "step":1}'
+    - '// @input vec4 glassTint = "{0.62,0.57,0.7,0.62}" {"hint":"Bubble glass tint (straight alpha)", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'

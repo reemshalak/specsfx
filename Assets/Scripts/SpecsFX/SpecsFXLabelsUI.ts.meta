@@ -1,0 +1,50 @@
+- !<AssetImportMetadata/7a5edea1-a21c-409a-88b1-2f598fa707d8>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 4f17a0cd-0702-48d8-8db3-2781c124e03f
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 4f17a0cd-0702-48d8-8db3-2781c124e03f
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> a46c4291-84d8-4dcc-805e-9ebcbde49acc
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/a46c4291-84d8-4dcc-805e-9ebcbde49acc>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: f5938009-120f-45c9-be8a-d322e7e8b8ed
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    readDistance: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - readDistance: !<float> 90.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXLabelsUI – floating object name tags</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float readDistance = 90 {"hint":"Reading distance the tag text is sized for (cm)", "widget":"slider", "min":30, "max":150, "step":1}'
+    - '// @ui {"widget":"group_end"}'

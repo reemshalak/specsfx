@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/eec9d051-4691-4dc1-bf07-e8910ecc54e1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f914bde6-d160-478f-9fc4-8c8d4c51a87c
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f914bde6-d160-478f-9fc4-8c8d4c51a87c
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ec69d4ef-8e0d-4432-b2b2-c8e114b40202
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ec69d4ef-8e0d-4432-b2b2-c8e114b40202>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 168f72d6-1299-4c3d-9056-aafa3d30fe60
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    gap: false
+    pillHeight: false
+    recordColor: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - pillHeight: 3.400000
+      gap: 1.200000
+      recordColor: !<Vec4> {x: 1.000000, y: 0.360000, z: 0.420000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXPillsUI – Record / ratio / Ask Spec / Send to library</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float pillHeight = 3.4 {"hint":"Pill height in cm", "widget":"slider", "min":2.4, "max":5, "step":0.1}'
+    - '// @input float gap = 1.2 {"hint":"Gap between pills in cm", "widget":"slider", "min":0.4, "max":3, "step":0.1}'
+    - '// @input vec4 recordColor = "{1,0.36,0.42,1}" {"hint":"Record dot colour", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'

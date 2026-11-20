@@ -1,0 +1,47 @@
+- !<AssetImportMetadata/86b34829-982f-4bf1-9612-0b7fe848846c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 32f7d309-e292-47d9-ab54-e2482645cf63
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 32f7d309-e292-47d9-ab54-e2482645cf63
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 51704c68-a249-411c-b632-4077ab23aa9a
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/51704c68-a249-411c-b632-4077ab23aa9a>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 9cc679c8-17ab-4959-b5a1-0d6baca774c0
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    {}
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    -
+      {}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFX keys</span><br/><span style=\"color: #94A3B8; font-size: 11px;\">Keys live in this script file (gitignored ConfigLocal.ts). Empty keys = fallbacks.</span>"}'

@@ -1,0 +1,124 @@
+- !<AssetImportMetadata/bd1f1d1a-ee42-4e71-986e-183a9a9ffc05>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0cfce173-e21e-4545-91a8-3ec65c4916df
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0cfce173-e21e-4545-91a8-3ec65c4916df
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ae0ad906-2ed3-4c27-b105-4c5e5a88f6e3
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ae0ad906-2ed3-4c27-b105-4c5e5a88f6e3>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: a4018f62-0435-4078-93a3-c7ae5e30a680
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    aiTimeoutSec: false
+    audio: false
+    cameraWindow: false
+    debugAutoFlow: false
+    debugSkipOnboarding: false
+    effects: false
+    floatInRoots: false
+    floatInStagger: false
+    ghost: false
+    ghostBob: false
+    gltfMaterial: false
+    guide: false
+    labels: false
+    lights: false
+    loading: false
+    mainCamera: false
+    onboarding: false
+    panel: false
+    pills: false
+    studio: false
+    tabBar: false
+    timeline: false
+    voiceTimeoutSec: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - studio: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      lights: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      effects: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      onboarding: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      tabBar: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      panel: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      cameraWindow: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      timeline: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
+      pills: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
+      guide: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
+      loading: !<MappingBased.AssignableType_12> 00000000-0000-0000-0000-000000000000
+      labels: !<MappingBased.AssignableType_13> 00000000-0000-0000-0000-000000000000
+      floatInRoots: !<reference.SceneObject[]>
+        []
+      ghost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      mainCamera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      floatInStagger: 0.140000
+      ghostBob: 1.400000
+      aiTimeoutSec: !<float> 9.000000
+      voiceTimeoutSec: !<float> 7.000000
+      debugSkipOnboarding: false
+      debugAutoFlow: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXApp – SpecsFX Studio orchestrator (singleton)</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Studio controllers"}'
+    - '// @input AssignableType_1 studio {"hint":"Studio set controller (placement spot, product, backdrop, virtual camera)"}'
+    - '// @input AssignableType_2 lights {"hint":"Key / fill / rim light rig"}'
+    - '// @input AssignableType_3 effects {"hint":"Preset playback + particles"}'
+    - '// @input AssignableType_4 audio {"hint":"Sound cues + beat track"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"UI modules"}'
+    - '// @input AssignableType_5 onboarding {"hint":"Onboarding cards"}'
+    - '// @input AssignableType_6 tabBar {"hint":"Round tab bar"}'
+    - '// @input AssignableType_7 panel {"hint":"Main left window"}'
+    - '// @input AssignableType_8 cameraWindow {"hint":"Right Camera window"}'
+    - '// @input AssignableType_9 timeline {"hint":"Bottom timeline window"}'
+    - '// @input AssignableType_10 pills {"hint":"Bottom pill buttons"}'
+    - '// @input AssignableType_11 guide {"hint":"Ghost speech bubble"}'
+    - '// @input AssignableType_12 loading {"hint":"Loading card + toast"}'
+    - '// @input AssignableType_13 labels {"hint":"Floating object name tags"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Scene roots"}'
+    - '// @input SceneObject[] floatInRoots = {} {"hint":"Window roots that float in after placement, in order"}'
+    - '// @input SceneObject ghost {"hint":"Ghost guide character root (bobs gently)"}'
+    - "// @input SceneObject mainCamera {\"hint\":\"The user's camera (for name tags facing the viewer)\"}"
+    - '// @input Asset.Material gltfMaterial {"hint":"Material used to instantiate a Tripo3D GLB"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float floatInStagger = 0.14 {"hint":"Seconds between windows floating in", "widget":"slider", "min":0, "max":0.6, "step":0.02}'
+    - '// @input float ghostBob = 1.4 {"hint":"Ghost bob height in cm", "widget":"slider", "min":0, "max":4, "step":0.1}'
+    - '// @input float aiTimeoutSec = 9 {"hint":"AI request timeout in seconds", "widget":"slider", "min":3, "max":30, "step":1}'
+    - '// @input float voiceTimeoutSec = 7 {"hint":"Voice listening timeout in seconds", "widget":"slider", "min":3, "max":20, "step":1}'
+    - '// @input bool debugSkipOnboarding {"hint":"Skip onboarding on launch (debug)"}'
+    - '// @input bool debugAutoFlow {"hint":"Debug: auto-run the onboarding (Start → Serum → Dewy → pinch spot) through the public API on launch"}'
+    - '// @ui {"widget":"group_end"}'

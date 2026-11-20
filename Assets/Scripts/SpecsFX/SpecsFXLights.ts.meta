@@ -1,0 +1,77 @@
+- !<AssetImportMetadata/d86fb0da-a914-470a-a584-05043c8ead26>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 4805ef1d-23b9-48dd-9a21-1d1776a02663
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 4805ef1d-23b9-48dd-9a21-1d1776a02663
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 3f2eccd8-2990-466b-8db0-6a25b25110de
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/3f2eccd8-2990-466b-8db0-6a25b25110de>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 7e409b66-5808-4309-8a11-d5b5bccb8a60
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    ambientIntensity: false
+    ambientLight: false
+    fillMax: false
+    fillOrb: false
+    keyMax: false
+    keyOrb: false
+    orbDiameter: false
+    rimMax: false
+    rimOrb: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - keyOrb: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      fillOrb: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      rimOrb: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      ambientLight: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      keyMax: 3.200000
+      fillMax: 1.800000
+      rimMax: 4.500000
+      ambientIntensity: 0.250000
+      orbDiameter: !<float> 8.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXLights – key / fill / rim orbs</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject keyOrb {"hint":"Key light orb root"}'
+    - '// @input SceneObject fillOrb {"hint":"Fill light orb root"}'
+    - '// @input SceneObject rimOrb {"hint":"Rim light orb root"}'
+    - '// @input SceneObject ambientLight {"hint":"Template ambient light (dimmed so the studio lights are visible)"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float keyMax = 3.2 {"hint":"Light intensity at slider 100 for the key light", "widget":"slider", "min":0.5, "max":8, "step":0.1}'
+    - '// @input float fillMax = 1.8 {"hint":"Light intensity at slider 100 for the fill light", "widget":"slider", "min":0.5, "max":8, "step":0.1}'
+    - '// @input float rimMax = 4.5 {"hint":"Light intensity at slider 100 for the rim light", "widget":"slider", "min":0.5, "max":8, "step":0.1}'
+    - "// @input float ambientIntensity = 0.25 {\"hint\":\"Intensity kept on the template's directional light\", \"widget\":\"slider\", \"min\":0, \"max\":1, \"step\":0.05}"
+    - '// @input float orbDiameter = 8 {"hint":"Orb diameter in cm (brief: about 8 cm)", "widget":"slider", "min":4, "max":14, "step":0.5}'
+    - '// @ui {"widget":"group_end"}'

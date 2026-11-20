@@ -1,0 +1,51 @@
+import {scenariosIndex} from "Leaf.lspkg/Scenarios/decorator/ScenarioIndexDecorator"
+import {ScenarioMetadata} from "Leaf.lspkg/Scenarios/scenario/ScenarioMetadata"
+import {DC01_OnboardingScenario} from "./DC01_OnboardingScenario"
+import {DC02_SelectManipulateScenario} from "./DC02_SelectManipulateScenario"
+import {DC02_TwoHandScaleScenario} from "./DC02_TwoHandScaleScenario"
+import {DC03_LightsScenario} from "./DC03_LightsScenario"
+import {DC04_SetCameraScenario} from "./DC04_SetCameraScenario"
+import {DC05_TimelineScenario} from "./DC05_TimelineScenario"
+import {DC05_PlayAllPresetsScenario} from "./DC05_PlayAllPresetsScenario"
+import {DC06_TemplateScenario} from "./DC06_TemplateScenario"
+import {DC07_GuideSuggestionsScenario} from "./DC07_GuideSuggestionsScenario"
+import {DC08_RecordScenario} from "./DC08_RecordScenario"
+import {DC08_RecordIKScenario} from "./DC08_RecordIKScenario"
+import {DC09_LoadingFallbackScenario} from "./DC09_LoadingFallbackScenario"
+import {DC10_SendLibraryScenario} from "./DC10_SendLibraryScenario"
+import {VFX01_LibraryEffectsScenario} from "./VFX01_LibraryEffectsScenario"
+import {VFX02_ShowcaseScenario} from "./VFX02_ShowcaseScenario"
+import {VFX03_EffectManipulationScenario} from "./VFX03_EffectManipulationScenario"
+import {VFX04_TextBlocksScenario} from "./VFX04_TextBlocksScenario"
+import {VFX05_TextEditLockScenario} from "./VFX05_TextEditLockScenario"
+import {VFX06_TypeModeShowcaseScenario} from "./VFX06_TypeModeShowcaseScenario"
+import {WRL01_SurfaceProbeScenario} from "./WRL01_SurfaceProbeScenario"
+import {WRL02_RealWorldModeScenario} from "./WRL02_RealWorldModeScenario"
+
+@component
+export class LeafIndex extends BaseScriptComponent {
+  @scenariosIndex
+  static scenariosIndex: ScenarioMetadata[] = [
+    {id: "DC01_Onboarding", typename: DC01_OnboardingScenario.getTypeName()},
+    {id: "DC02_SelectManipulate", typename: DC02_SelectManipulateScenario.getTypeName()},
+    {id: "DC02_TwoHandScale", typename: DC02_TwoHandScaleScenario.getTypeName()},
+    {id: "DC03_Lights", typename: DC03_LightsScenario.getTypeName()},
+    {id: "DC04_SetCamera", typename: DC04_SetCameraScenario.getTypeName()},
+    {id: "DC05_TimelineDragMoveResize", typename: DC05_TimelineScenario.getTypeName()},
+    {id: "DC05_PlayAllPresets", typename: DC05_PlayAllPresetsScenario.getTypeName()},
+    {id: "DC06_Templates", typename: DC06_TemplateScenario.getTypeName()},
+    {id: "DC07_GuideSuggestions", typename: DC07_GuideSuggestionsScenario.getTypeName()},
+    {id: "DC08_Record", typename: DC08_RecordScenario.getTypeName()},
+    {id: "DC08_RecordIKReach", typename: DC08_RecordIKScenario.getTypeName()},
+    {id: "DC09_LoadingFallback", typename: DC09_LoadingFallbackScenario.getTypeName()},
+    {id: "DC10_SendLibrary", typename: DC10_SendLibraryScenario.getTypeName()},
+    {id: "VFX01_LibraryEffects", typename: VFX01_LibraryEffectsScenario.getTypeName()},
+    {id: "VFX02_Showcase", typename: VFX02_ShowcaseScenario.getTypeName(), parameters: {pid: "rain"}},
+    {id: "VFX03_EffectManipulation", typename: VFX03_EffectManipulationScenario.getTypeName()},
+    {id: "VFX04_TextBlocks", typename: VFX04_TextBlocksScenario.getTypeName()},
+    {id: "VFX05_TextEditLock", typename: VFX05_TextEditLockScenario.getTypeName()},
+    {id: "VFX06_TypeModeShowcase", typename: VFX06_TypeModeShowcaseScenario.getTypeName()},
+    {id: "WRL01_SurfaceProbe", typename: WRL01_SurfaceProbeScenario.getTypeName()},
+    {id: "WRL02_RealWorldMode", typename: WRL02_RealWorldModeScenario.getTypeName(), parameters: {keep: "0"}}
+  ]
+}

@@ -1,0 +1,26 @@
+# BEGIN Lens Studio managed Agents-Docs block
+.mcp.json
+.cursor/mcp.json
+.vscode/mcp.json
+.codex/config.toml
+.claude/settings.local.json
+# END Lens Studio managed Agents-Docs block
+
+# SpecsFX local secrets (never commit keys)
+Assets/Scripts/ConfigLocal.ts
+Assets/Scripts/ConfigLocal.ts.meta
+.env
+.env.local
+# local asset-generation scratch
+tempAssetGen/
+.virtual-scene.json
+
+# Added by Lens Studio (LEAF plugin)
+leaf_plugin_settings.json
+
+# Lens Studio generated and local state
+Cache/
+Workspaces/
+PluginsUserPreferences/
+*.esproj.*.lock
+.DS_Store

@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/df2f0fbd-e76f-4e98-8a0b-cdebaf33d775>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> ea1bfede-b750-45f8-a8d4-b585dec3b6eb
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> ea1bfede-b750-45f8-a8d4-b585dec3b6eb
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> fc580b42-4c49-497b-900b-4269ce988449
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/fc580b42-4c49-497b-900b-4269ce988449>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: ee2e8d65-3e08-4274-8916-ffc0d7f3c1b4
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cardWidth: false
+    toastOffset: false
+    toastSeconds: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cardWidth: !<float> 26.000000
+      toastSeconds: 3.200000
+      toastOffset: !<Vec3> {x: 0.000000, y: 8.000000, z: 0.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXLoadingUI – loading card + toast</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float cardWidth = 26 {"hint":"Loading card width in cm", "widget":"slider", "min":16, "max":40, "step":1}'
+    - '// @input float toastSeconds = 3.2 {"hint":"Seconds a toast stays visible", "widget":"slider", "min":1, "max":8, "step":0.5}'
+    - '// @input vec3 toastOffset = "{0,8,0}" {"hint":"Toast offset from the loading card (cm)"}'
+    - '// @ui {"widget":"group_end"}'

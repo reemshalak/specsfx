@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/38f38b2a-fd0f-4af0-bfb3-aa5d84200053>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7c8a7744-2461-4afb-8b3f-174a9402a8fa
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7c8a7744-2461-4afb-8b3f-174a9402a8fa
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1f02f324-9634-4978-b859-29342b4fedbb
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1f02f324-9634-4978-b859-29342b4fedbb>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 424cf7a9-f93b-4763-bedc-28d0e83a53f7
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    labelWidth: false
+    panelWidth: false
+    rowHeight: false
+    trackGap: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - panelWidth: !<float> 60.000000
+      labelWidth: !<float> 7.000000
+      rowHeight: !<float> 2.000000
+      trackGap: 0.500000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXTimelineUI – tracks, clips, ruler, playhead, Play</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float panelWidth = 60 {"hint":"Window inner width in cm", "widget":"slider", "min":36, "max":90, "step":1}'
+    - '// @input float labelWidth = 7 {"hint":"Width of the track-label column in cm", "widget":"slider", "min":4, "max":12, "step":0.5}'
+    - '// @input float rowHeight = 1.9 {"hint":"Height of one clip row in cm", "widget":"slider", "min":1.4, "max":3.5, "step":0.1}'
+    - '// @input float trackGap = 0.5 {"hint":"Gap between tracks in cm", "widget":"slider", "min":0.2, "max":1.5, "step":0.1}'
+    - '// @ui {"widget":"group_end"}'

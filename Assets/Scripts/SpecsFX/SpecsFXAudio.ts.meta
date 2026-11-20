@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/8991097e-c4c4-429b-b356-1489445c1e6d>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> a7310625-b4b7-4275-9ac3-2d4c8fc6e085
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> a7310625-b4b7-4275-9ac3-2d4c8fc6e085
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 737918c9-859b-420f-aa92-493dcf162317
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/737918c9-859b-420f-aa92-493dcf162317>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 65a15454-b4a7-4c24-86ca-5706dde6ade6
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    beatVolume: false
+    sfxVolume: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - sfxVolume: 0.700000
+      beatVolume: 0.450000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXAudio – UI cues + beat track</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float sfxVolume = 0.7 {"hint":"Volume for short UI / VFX cues", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input float beatVolume = 0.45 {"hint":"Volume for the Beat sync music track", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @ui {"widget":"group_end"}'

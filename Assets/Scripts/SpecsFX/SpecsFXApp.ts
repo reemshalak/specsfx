@@ -1,0 +1,1246 @@
+/**
+ * SpecsFXApp — main orchestrator and test-facing singleton for SpecsFX Studio.
+ *
+ * Owns: SpecsFXState (single source of truth), the onboarding flow, timeline
+ *       playback + recording, AI guide / voice / Tripo3D / upload flows, and
+ *       pushing state into the passive UI modules.
+ * @input: the studio controllers (set, lights, effects, audio), every UI module,
+ *         and the authored window roots that float in after placement.
+ * Must not: build UI (UI modules do) or own geometry (controllers do).
+ *
+ * LEAF/test API: SpecsFXApp.instance + getters (onboardingStep, productPlaced,
+ * currentBackdrop, cameraRatio, timelineClips, shots, lastSuggestions,
+ * lastLoadingShown, lastFallbackUsed, …) and action methods (start(), pickProduct(),
+ * pickLook(), placeProduct(), addPreset(), play(), record(), rateShot(), …).
+ * Size note (>400 lines): this is the single test-facing facade LEAF asserts against — every
+ * getter/action lives here on purpose; the heavy lifting is in the controllers and service modules.
+ */
+import animate from "SpectaclesInteractionKit.lspkg/Utils/animate"
+import {SpecsFXState, Suggestion, Clip, Shot} from "./SpecsFXState"
+import {ASK_FALLBACK_QUESTIONS, BackdropId, CameraRatio, FX_COLORS, PRESET_BY_ID, ProductId, RATIOS, TEMPLATES, TIMELINE_LEN, TabId, hexToVec4} from "./SpecsFXData"
+import {SpecsFXStudio, neutralModifiers} from "./SpecsFXStudio"
+import {SpecsFXLights} from "./SpecsFXLights"
+import {SpecsFXEffects} from "./SpecsFXEffects"
+import {SpecsFXAudio} from "./SpecsFXAudio"
+import {SpecsFXSelectable} from "./SpecsFXSelectable"
+import {SpecsFXWorld, SurfaceHit} from "./SpecsFXWorld"
+import {SIK} from "SpectaclesInteractionKit.lspkg/SIK"
+import {InteractorTriggerType} from "SpectaclesInteractionKit.lspkg/Core/Interactor/Interactor"
+import {SpecsFXAI, configureGateway} from "./SpecsFXAI"
+import {SpecsFXVoice} from "./SpecsFXVoice"
+import {SpecsFXNet} from "./SpecsFXNet"
+import {sfxLog} from "./SpecsFXLog"
+import {keysLoaded} from "./SpecsFXConfig"
+import {SpecsFXOnboardingUI} from "./SpecsFXOnboardingUI"
+import {SpecsFXTabBarUI} from "./SpecsFXTabBarUI"
+import {SpecsFXPanelUI, PresetDrop} from "./SpecsFXPanelUI"
+import {SpecsFXCameraUI} from "./SpecsFXCameraUI"
+import {SpecsFXTimelineUI} from "./SpecsFXTimelineUI"
+import {SpecsFXPillsUI} from "./SpecsFXPillsUI"
+import {SpecsFXGuideUI} from "./SpecsFXGuideUI"
+import {SpecsFXLoadingUI} from "./SpecsFXLoadingUI"
+import {SpecsFXLabelsUI} from "./SpecsFXLabelsUI"
+
+@component
+export class SpecsFXApp extends BaseScriptComponent {
+  @ui.label('<span style="color: #60A5FA;">SpecsFXApp – SpecsFX Studio orchestrator (singleton)</span>')
+  @ui.separator
+  @ui.group_start("Studio controllers")
+  @input
+  @hint("Studio set controller (placement spot, product, backdrop, virtual camera)")
+  studio: SpecsFXStudio
+  @input
+  @hint("Key / fill / rim light rig")
+  lights: SpecsFXLights
+  @input
+  @hint("Preset playback + particles")
+  effects: SpecsFXEffects
+  @input
+  @hint("Sound cues + beat track")
+  audio: SpecsFXAudio
+  @ui.group_end
+
+  @ui.group_start("UI modules")
+  @input
+  @hint("Onboarding cards")
+  onboarding: SpecsFXOnboardingUI
+  @input
+  @hint("Round tab bar")
+  tabBar: SpecsFXTabBarUI
+  @input
+  @hint("Main left window")
+  panel: SpecsFXPanelUI
+  @input
+  @hint("Right Camera window")
+  cameraWindow: SpecsFXCameraUI
+  @input
+  @hint("Bottom timeline window")
+  timeline: SpecsFXTimelineUI
+  @input
+  @hint("Bottom pill buttons")
+  pills: SpecsFXPillsUI
+  @input
+  @hint("Ghost speech bubble")
+  guide: SpecsFXGuideUI
+  @input
+  @hint("Loading card + toast")
+  loading: SpecsFXLoadingUI
+  @input
+  @hint("Floating object name tags")
+  labels: SpecsFXLabelsUI
+  @ui.group_end
+
+  @ui.group_start("Scene roots")
+  @input
+  @hint("Window roots that float in after placement, in order")
+  floatInRoots: SceneObject[] = []
+  @input
+  @hint("Ghost guide character root (bobs gently)")
+  ghost: SceneObject
+  @input
+  @hint("The user's camera (for name tags facing the viewer)")
+  mainCamera: SceneObject
+  @input
+  @hint("Material used to instantiate a Tripo3D GLB")
+  gltfMaterial: Material
+  @ui.group_end
+
+  @ui.separator
+  @ui.group_start("Settings")
+  @input
+  @hint("Seconds between windows floating in")
+  @widget(new SliderWidget(0, 0.6, 0.02))
+  floatInStagger: number = 0.14
+  @input
+  @hint("Ghost bob height in cm")
+  @widget(new SliderWidget(0, 4, 0.1))
+  ghostBob: number = 1.4
+  @input
+  @hint("AI request timeout in seconds")
+  @widget(new SliderWidget(3, 30, 1))
+  aiTimeoutSec: number = 9
+  @input
+  @hint("Voice listening timeout in seconds")
+  @widget(new SliderWidget(3, 20, 1))
+  voiceTimeoutSec: number = 7
+  @input
+  @hint("Skip onboarding on launch (debug)")
+  debugSkipOnboarding: boolean = false
+  @input
+  @hint("Debug: auto-run the onboarding (Start → Serum → Dewy → pinch spot) through the public API on launch")
+  debugAutoFlow: boolean = false
+  @ui.group_end
+
+  static instance: SpecsFXApp | null = null
+
+  readonly state = new SpecsFXState()
+  private ai = new SpecsFXAI()
+  private voice = new SpecsFXVoice()
+  private net = new SpecsFXNet()
+  private selected: SpecsFXSelectable | null = null
+  private allSelectables: SpecsFXSelectable[] = []
+  private world: SpecsFXWorld | null = null
+  /** last surface probe (tests / debugging) */
+  lastSurfaceHit: SurfaceHit | null = null
+  private realWorldOn = false
+  private placing = false
+  /** max distance (cm, horizontal) a real-surface placement may move the set from the viewer */
+  private maxPlaceDistance = 400
+  private homePositions: vec3[] = []
+  /**
+   * Real-world window layout overrides (local pos, cm) by window name. The product sits on the floor
+   * ~40° below the horizon, which is where the studio timeline hangs, so the timeline is lifted to
+   * just under the side windows.
+   */
+  private realLayout: {[name: string]: vec3} = {Window_Timeline: new vec3(0, -26, -74)}
+  /** yaw (rad) the window group is turned to face the placed product */
+  private layoutYaw = 0
+  private floatBase: {pos: vec3; rot: quat}[] = []
+  private ghostBase = vec3.zero()
+  private ghostStudioBase = vec3.zero()
+  private clock = 0
+  private lastActiveKey = ""
+  private lastTimeShown = -1
+  private busy: {[k: string]: boolean} = {}
+
+  // ======================= public test API (getters) =======================
+  get onboardingStep(): number {
+    return this.state.onboardingStep
+  }
+  get productPlaced(): boolean {
+    return this.state.productPlaced
+  }
+  get product(): ProductId {
+    return this.state.product
+  }
+  get currentBackdrop(): BackdropId {
+    return this.state.backdrop
+  }
+  get cameraRatio(): CameraRatio {
+    return this.state.cameraRatio
+  }
+  get lensMm(): number {
+    return this.state.lensMm
+  }
+  get showFrame(): boolean {
+    return this.state.showFrame
+  }
+  get frameSizeCm(): vec2 {
+    return this.studio.frameSize()
+  }
+  get timelineClips(): Clip[] {
+    return this.state.clips.map((c) => ({...c}))
+  }
+  get timelineTime(): number {
+    return this.state.time
+  }
+  get isPlaying(): boolean {
+    return this.state.playing
+  }
+  get isRecording(): boolean {
+    return this.state.recording
+  }
+  get shots(): Shot[] {
+    return this.state.shots.slice()
+  }
+  get shotScore(): number {
+    return this.state.shotScore
+  }
+  get lastSuggestions(): Suggestion[] {
+    return this.state.lastSuggestions.slice()
+  }
+  get lastLoadingShown(): string {
+    return this.state.lastLoadingShown
+  }
+  get lastFallbackUsed(): string {
+    return this.state.lastFallbackUsed
+  }
+  get lastLibraryUrl(): string {
+    return this.state.lastLibraryUrl
+  }
+  get selectedName(): string {
+    return this.state.selectedName
+  }
+  get currentTab(): TabId {
+    return this.state.tab
+  }
+  get lightValues(): {key: number; fill: number; rim: number; rimColor: number} {
+    return {key: this.state.key, fill: this.state.fill, rim: this.state.rim, rimColor: this.state.rimColor}
+  }
+  get lightPositions(): vec3[] {
+    return this.lights.orbPositions()
+  }
+
+  // ======================= lifecycle =======================
+  onAwake(): void {
+    SpecsFXApp.instance = this
+    this.ai.timeoutMs = this.aiTimeoutSec * 1000
+    this.voice.timeoutMs = this.voiceTimeoutSec * 1000
+    this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.update())
+    // locked objects keep their world pose even when a parent (e.g. the product) moves
+    this.createEvent("LateUpdateEvent").bind(() => {
+      for (const sel of this.allSelectables) if (sel.locked) sel.enforceLock()
+      if (this.placing) this.pollPlacementPinch()
+    })
+  }
+
+  private validateRefs(): void {
+    const req: [string, any][] = [
+      ["studio", this.studio], ["lights", this.lights], ["effects", this.effects], ["audio", this.audio],
+      ["onboarding", this.onboarding], ["tabBar", this.tabBar], ["panel", this.panel], ["cameraWindow", this.cameraWindow],
+      ["timeline", this.timeline], ["pills", this.pills], ["guide", this.guide], ["loading", this.loading], ["labels", this.labels]
+    ]
+    for (const r of req) if (!r[1]) sfxLog("App", "MISSING @input '" + r[0] + "' — wire it on the SpecsFX root")
+  }
+
+  private onStart(): void {
+    // other components are only fully awake after every onAwake has run → wire here
+    this.validateRefs()
+    this.wireUI()
+    configureGateway()
+    if (!keysLoaded()) sfxLog("App", "no key config loaded (SpecsFX_Config → ConfigLocal.ts) — all network features use fallbacks")
+    // selectables from every controller
+    this.world = new SpecsFXWorld(this.studio.floor.getTransform().getWorldPosition().y)
+    this.homePositions = [this.studio.getSceneObject(), this.lights.getSceneObject()].map((o) => o.getTransform().getWorldPosition())
+    this.world.setHost(this)
+    this.allSelectables = [...this.studio.selectables, ...this.lights.selectables, this.effects.selectable, ...this.effects.fxSelectables]
+    for (const s of this.allSelectables) s.interactable.onTriggerStart.add(() => this.select(s))
+    this.studio.tableSelectable.interactable.onTriggerEnd.add(() => {
+      if (this.state.onboardingStep === 3) this.placeProduct()
+    })
+    this.effects.onSfx = (n) => this.audio.play(n)
+    if (this.ghost) {
+      this.ghostBase = this.ghost.getTransform().getLocalPosition()
+      this.ghostStudioBase = this.ghostBase
+    }
+    for (const r of this.floatInRoots) {
+      this.floatBase.push({pos: r.getTransform().getLocalPosition(), rot: r.getTransform().getLocalRotation()})
+      r.enabled = false
+    }
+    if (this.mainCamera) this.labels.setCamera(this.mainCamera)
+    this.labels.attach("Key", this.lights.keyOrb, "Key", new vec3(0, 7, 0))
+    this.labels.attach("Fill", this.lights.fillOrb, "Fill", new vec3(0, 7, 0))
+    this.labels.attach("Rim", this.lights.rimOrb, "Rim", new vec3(0, 7, 0))
+    this.labels.attach("VFX", this.effects.emitter, "VFX", new vec3(0, 4.5, 0))
+    for (const name of this.effects.libraryNames) {
+      const h = this.effects.handleOf(name)
+      if (h) this.labels.attach("FX_" + name, h, name.charAt(0).toUpperCase() + name.substring(1), new vec3(0, 3.6, 0))
+    }
+    this.labels.attach("Camera", this.studio.virtualCamera, "Camera 1 · 16:9", new vec3(0, 7, 0))
+    this.labels.setVisible("Camera", false)
+    this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
+    this.guide.hide()
+    if (this.debugSkipOnboarding) {
+      this.skipOnboarding()
+    } else {
+      this.onboarding.showStep(0, this.state.product)
+      if (this.debugAutoFlow) this.runAutoFlow()
+    }
+    sfxLog("App", "SpecsFX Studio ready (onboarding step " + this.state.onboardingStep + ")")
+  }
+
+  private wireUI(): void {
+    // onboarding
+    this.onboarding.onStart.add(() => this.start())
+    this.onboarding.onProduct.add((id) => this.pickProduct(id))
+    this.onboarding.onLook.add((id) => this.pickLook(id))
+    this.onboarding.onSkip.add(() => this.skipOnboarding())
+    // tabs + panel
+    this.tabBar.onTab.add((t) => this.setTab(t))
+    this.panel.onPresetTap.add((pid) => this.addPreset(pid))
+    this.panel.onPresetDrop.add((d) => this.dropPreset(d))
+    this.panel.onTemplate.add((id) => this.applyTemplate(id))
+    this.panel.onProduct.add((id) => this.setProduct(id))
+    this.panel.onFromPhoto.add(() => this.fromPhoto())
+    this.panel.onScale.add((f) => this.setSelectedScale(f))
+    this.panel.onRotate.add((d) => this.setSelectedYaw(d))
+    this.panel.onBackdrop.add((b) => this.setBackdrop(b))
+    this.panel.onSnap.add((b) => {
+      this.state.snapToSurface = b
+      this.toast(b ? "Snap to surface on" : "Snap to surface off (objects float freely)")
+    })
+    this.panel.onMask.add((b) => this.setMask(b))
+    this.panel.onLight.add((l) => this.setLight(l.which, l.value, false))
+    this.panel.onRimColor.add((i) => this.setRimColor(i))
+    this.panel.onFxColor.add((i) => this.setSelectedEffectTint(i))
+    this.panel.onLock.add((on) => this.setSelectedLocked(on))
+    this.panel.onRealWorld.add((on) => this.setRealWorld(on))
+    this.panel.onPlaceSurface.add(() => this.armPlacement())
+    this.panel.onTextEdit.add((txt) => this.setEffectText(this.selectedEffectName(), txt, false))
+    this.panel.onTextFont.add((i) => this.setEffectFont(this.selectedEffectName(), i))
+    this.panel.onTextDepth.add((d) => this.setEffectDepth(this.selectedEffectName(), d))
+    this.panel.onSystemKeyboard.add(() => this.openSystemKeyboard())
+    this.panel.onPlanShot.add(() => this.planShot())
+    this.panel.onSendLibrary.add((i) => this.sendToLibrary(i))
+    // camera window
+    this.cameraWindow.onRatio.add((r) => this.setRatio(r))
+    this.cameraWindow.onLens.add((mm) => this.setLens(mm))
+    this.cameraWindow.onShowFrame.add((b) => this.setShowFrame(b))
+    this.cameraWindow.onRate.add(() => this.rateShot())
+    // timeline
+    this.timeline.onPlayToggle.add(() => (this.state.playing ? this.pause() : this.play()))
+    this.timeline.onSeek.add((t) => this.seek(t))
+    this.timeline.onClipMove.add((e) => this.state.moveClip(e.id, e.start))
+    this.timeline.onClipResize.add((e) => this.state.resizeClip(e.id, e.len))
+    this.timeline.onClipRemove.add((id) => {
+      this.audio.play("click")
+      this.state.removeClip(id)
+    })
+    // pills
+    this.pills.onRecord.add(() => this.record())
+    this.pills.onCrop.add(() => this.setRatio(RATIOS[(RATIOS.indexOf(this.state.cameraRatio) + 1) % RATIOS.length]))
+    this.pills.onAsk.add(() => this.askSpec())
+    this.pills.onSend.add(() => this.sendToLibrary(this.state.shots.length - 1))
+    // guide
+    this.guide.onApply.add((i) => this.applySuggestion(i))
+    this.guide.onDismiss.add((i) => this.dismissSuggestion(i))
+    this.guide.onClose.add(() => this.guide.hide())
+    // state → views
+    this.state.onChanged.add((k) => this.onStateChanged(k))
+  }
+
+  private onStateChanged(kind: string): void {
+    switch (kind) {
+      case "clips":
+        this.timeline.setClips(this.state.clips)
+        this.lastActiveKey = "?"
+        break
+      case "backdrop":
+        this.studio.setBackdrop(this.state.backdrop)
+        break
+      case "lights":
+        this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
+        break
+      case "time":
+        break
+    }
+  }
+
+  /** Debug: drive the onboarding through the same API the buttons use (preview checks / demos). */
+  private runAutoFlow(): void {
+    const steps: [number, () => void][] = [
+      [1.5, () => this.start()],
+      [3.0, () => this.pickProduct("serum")],
+      [4.5, () => this.pickLook("dewy")],
+      [6.0, () => this.placeProduct()],
+      [8.5, () => this.play()],
+      [9.5, () => this.askSpec()],
+      [12.0, () => sfxLog("App", "auto: t=" + this.state.time.toFixed(1) + " clips=" + this.state.clips.map((c) => c.pid).join(","))],
+      [13.0, () => {
+        this.setBackdrop("green")
+        this.setRatio("9:16")
+        this.setLight("key", 90)
+        sfxLog("App", "auto: backdrop=" + this.currentBackdrop + " ratio=" + this.cameraRatio + " frame=" + this.frameSizeCm.x.toFixed(1) + "x" + this.frameSizeCm.y.toFixed(1) + " key=" + this.state.key)
+      }],
+      [14.0, () => {
+        const c = this.addPreset("fire")
+        sfxLog("App", "auto: added " + (c ? c.pid + "@" + c.start.toFixed(2) + " track=" + c.track : "none") + " total=" + this.state.clips.length)
+      }],
+      [21.5, () => this.rateShot()],
+      [23.5, () => {
+        const before = this.state.lastSuggestions.map((x) => x.action).join("|")
+        this.applySuggestion(0)
+        sfxLog("App", "auto: applied first card (" + before + ") → backdrop=" + this.currentBackdrop + " ratio=" + this.cameraRatio + " rim=" + this.state.rim + " clips=" + this.state.clips.length)
+      }],
+      [25.0, () => this.sendToLibrary(this.state.shots.length - 1)],
+      [27.0, () => this.record()],
+      [40.0, () => sfxLog("App", "auto: shots=" + this.state.shots.map((x) => x.name).join(",") + " recording=" + this.state.recording + " link=" + this.state.lastLibraryUrl)]
+    ]
+    for (const st of steps) {
+      const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+      ev.bind(st[1])
+      ev.reset(st[0])
+    }
+  }
+
+  // ======================= onboarding =======================
+  start(): void {
+    this.audio.play("click")
+    this.state.onboardingStep = 1
+    this.onboarding.showStep(1, this.state.product)
+    this.state.emit("onboarding")
+  }
+
+  pickProduct(id: ProductId): void {
+    this.audio.play("click")
+    if (id === "photo") {
+      this.fromPhoto()
+    } else {
+      this.setProduct(id)
+    }
+    this.state.onboardingStep = 2
+    this.onboarding.showStep(2, this.state.product)
+    this.state.emit("onboarding")
+  }
+
+  pickLook(id: string): void {
+    this.audio.play("click")
+    this.state.vibe = id
+    this.state.onboardingStep = 3
+    this.onboarding.showHint(true)
+    this.studio.setTableGlow(true)
+    this.state.emit("onboarding")
+    sfxLog("App", "look '" + id + "' picked — waiting for the placement-spot pinch")
+  }
+
+  /** Step 4: the product drops in and floats over the spot, then the studio windows float in. */
+  placeProduct(): void {
+    if (this.state.productPlaced) return
+    this.state.onboardingStep = 4
+    this.studio.setTableGlow(false)
+    this.onboarding.hide()
+    this.studio.placeProduct(() => {
+      this.audio.play("drop")
+      this.state.productPlaced = true
+      this.state.applyTemplate(this.state.vibe)
+      this.syncAll()
+      this.openStudio(false)
+      this.state.emit("onboarding")
+      sfxLog("App", "product placed; template '" + this.state.vibe + "' applied")
+    })
+  }
+
+  skipOnboarding(): void {
+    this.onboarding.hide()
+    this.studio.setTableGlow(false)
+    this.state.onboardingStep = 4
+    this.studio.placeProduct(() => {
+      this.state.productPlaced = true
+      this.state.applyTemplate("dewy")
+      this.syncAll()
+      this.openStudio(true)
+      this.state.emit("onboarding")
+    })
+  }
+
+  private openStudio(instant: boolean): void {
+    this.lights.setVisible(true)
+    this.studio.showCamera(true)
+    this.studio.setFrame(this.state.cameraRatio, this.state.lensMm, this.state.showFrame)
+    this.labels.setVisible("Camera", this.state.showFrame)
+    for (let i = 0; i < this.floatInRoots.length; i++) {
+      const r = this.floatInRoots[i]
+      const base = this.floatBase[i]
+      const delay = instant ? 0 : this.floatInStagger * i
+      const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+      ev.bind(() => {
+        r.enabled = true
+        if (!instant) this.audio.play("whoosh")
+        const back = base.rot.multiplyVec3(new vec3(0, -3, -22))
+        animate({
+          duration: instant ? 0.01 : 0.85,
+          easing: "ease-out-cubic",
+          update: (p) => {
+            r.getTransform().setLocalPosition(base.pos.add(back.uniformScale(1 - p)))
+            const s = 0.92 + 0.08 * p
+            r.getTransform().setLocalScale(new vec3(s, s, s))
+          }
+        })
+      })
+      ev.reset(delay + 0.01)
+    }
+    const ev2 = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+    ev2.bind(() => this.guide.say("Spec, your guide", "Your studio is ready. Drag any preset onto the timeline or straight onto the product, then press Record.", []))
+    ev2.reset(instant ? 0.1 : 1.1)
+  }
+
+  private syncAll(): void {
+    this.studio.setProduct(this.state.product)
+    this.studio.setBackdrop(this.state.backdrop)
+    this.studio.setMask(this.state.maskToWall)
+    this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
+    this.timeline.setClips(this.state.clips)
+    this.timeline.setTime(this.state.time)
+    this.pills.setRatio(this.state.cameraRatio)
+    this.tabBar.setActive(this.state.tab)
+    this.refreshPanel()
+    this.refreshCamera()
+  }
+
+  // ======================= tabs / panel =======================
+  setTab(t: TabId): void {
+    this.audio.play("click")
+    this.state.tab = t
+    this.tabBar.setActive(t)
+    this.refreshPanel()
+  }
+
+  refreshPanel(): void {
+    const s = this.state
+    const sel = this.selected ?? this.studio.selectables[3]
+    this.panel.show({
+      tab: s.tab,
+      product: s.product,
+      selectedName: s.selectedName || "SpecsFX_Product",
+      fxName: this.selectedEffectName(),
+      fxTintable: this.effects.isTintable(this.selectedEffectName()),
+      fxTint: this.effects.tintOf(this.selectedEffectName()),
+      fxIsText: this.effects.isText(this.selectedEffectName()),
+      fxText: this.effects.textOf(this.selectedEffectName()),
+      fxFont: this.effects.fontOf(this.selectedEffectName()),
+      fxDepth: this.effects.depthOf(this.selectedEffectName()),
+      locked: sel ? sel.locked : false,
+      realWorld: this.realWorldOn,
+      placing: this.placing,
+      scaleFactor: sel ? sel.getScaleFactor() : 1,
+      yawDeg: sel ? sel.getYawDeg() : 0,
+      backdrop: s.backdrop,
+      snap: s.snapToSurface,
+      mask: s.maskToWall,
+      key: s.key,
+      fill: s.fill,
+      rim: s.rim,
+      rimColor: s.rimColor,
+      shots: s.shots.map((x) => ({name: x.name, len: x.len, ratio: x.ratio, example: x.example, libraryUrl: x.libraryUrl})),
+      libraryUrl: s.lastLibraryUrl
+    })
+  }
+
+  private refreshCamera(): void {
+    this.cameraWindow.show({ratio: this.state.cameraRatio, lensMm: this.state.lensMm, showFrame: this.state.showFrame, score: this.state.shotScore, shotNumber: this.state.shots.length + 1})
+  }
+
+  // ======================= selection =======================
+  select(s: SpecsFXSelectable): void {
+    if (this.state.onboardingStep < 4) return
+    if (this.selected && this.selected !== s) this.selected.setSelected(false)
+    this.selected = s
+    s.setSelected(true)
+    this.state.selectedName = s.label
+    this.state.emit("selection")
+    // effect handles open the Product tab, where the Scale / Rotate sliders and colour swatches live
+    if (s.label.indexOf("FX_") === 0 && this.state.tab !== "product") this.setTab("product")
+    else if (this.state.tab === "product") this.refreshPanel()
+  }
+
+  /** Library effect name of the current selection ("" when it is not an effect handle). */
+  selectedEffectName(): string {
+    const n = this.state.selectedName || ""
+    return n.indexOf("FX_") === 0 ? n.substring(3) : ""
+  }
+
+  /** Select a library effect's grab handle by effect name (same as pinching its handle). */
+  selectEffect(name: string): boolean {
+    const s = this.effects.fxSelectables.filter((x) => x.label === "FX_" + name)[0]
+    if (!s) return false
+    this.select(s)
+    return true
+  }
+
+  /** Tint the selected effect with FX_COLORS[i] (-1 = original colours). */
+  setSelectedEffectTint(i: number): void {
+    const name = this.selectedEffectName()
+    if (!name) return
+    this.setEffectTint(name, i)
+  }
+
+  setEffectTint(name: string, i: number): boolean {
+    this.audio.play("click")
+    const ok = this.effects.setTint(name, i, i >= 0 ? hexToVec4(FX_COLORS[i]) : null)
+    this.state.emit("transform")
+    if (this.state.tab === "product") this.refreshPanel()
+    return ok
+  }
+
+  effectTint(name: string): number {
+    return this.effects.tintOf(name)
+  }
+
+  // ======================= text blocks =======================
+  /** Change a text block's words; its label follows. */
+  setEffectText(name: string, text: string, refresh: boolean = true): void {
+    if (!this.effects.isText(name)) return
+    this.effects.setText(name, text)
+    this.labels.setText("FX_" + name, text.length > 18 ? text.substring(0, 17) + "…" : text || " ")
+    this.state.emit("transform")
+    if (refresh && this.state.tab === "product") this.refreshPanel()
+  }
+
+  setEffectFont(name: string, i: number): void {
+    if (!this.effects.isText(name)) return
+    this.audio.play("click")
+    this.effects.setFont(name, i)
+    if (this.state.tab === "product") this.refreshPanel()
+  }
+
+  setEffectDepth(name: string, d: number): void {
+    this.effects.setDepth(name, d)
+  }
+
+  effectFont(name: string): number {
+    return this.effects.fontOf(name)
+  }
+
+  effectDepth(name: string): number {
+    return this.effects.depthOf(name)
+  }
+
+  /**
+   * On Specs: open the system keyboard to edit the selected text block (it does not appear in the
+   * Lens Studio preview — the on-panel keyboard covers that).
+   */
+  openSystemKeyboard(): void {
+    const name = this.selectedEffectName()
+    if (!this.effects.isText(name)) return
+    try {
+      require("LensStudio:TextInputModule")
+      const options = new TextInputSystem.KeyboardOptions()
+      options.enablePreview = true
+      options.keyboardType = TextInputSystem.KeyboardType.Text
+      options.returnKeyType = TextInputSystem.ReturnKeyType.Done
+      options.initialText = this.effects.textOf(name)
+      options.onTextChanged = (text: string) => this.setEffectText(name, text, false)
+      options.onReturnKeyPressed = () => {
+        global.textInputSystem.dismissKeyboard()
+        if (this.state.tab === "product") this.refreshPanel()
+      }
+      global.textInputSystem.requestKeyboard(options)
+      sfxLog("App", "system keyboard requested for " + name)
+    } catch (e) {
+      sfxLog("App", "system keyboard unavailable here (" + e + ") — use the on-panel keys")
+    }
+  }
+
+  // ======================= real world =======================
+  /** Cast a ray from the viewer toward a world point and report the surface hit (real or fallback). */
+  probeSurface(toward: vec3, cb?: (h: SurfaceHit | null) => void): void {
+    if (!this.world || !this.mainCamera) return
+    const start = this.mainCamera.getTransform().getWorldPosition()
+    const dir = toward.sub(start).normalize()
+    this.world.hit(start, start.add(dir.uniformScale(600)), (h) => {
+      this.lastSurfaceHit = h
+      sfxLog("World", h ? (h.real ? "REAL surface" : "fallback floor") + " hit at " + h.position + " normal " + h.normal : "no hit")
+      if (cb) cb(h)
+    })
+  }
+
+  get realWorld(): boolean {
+    return this.realWorldOn
+  }
+
+  get isPlacing(): boolean {
+    return this.placing
+  }
+
+  /** Studio ↔ Real world: real-world mode hides the virtual floor + backdrop; the room is the set. */
+  setRealWorld(on: boolean): void {
+    this.realWorldOn = on
+    this.studio.setRealWorld(on)
+    if (!on) this.layoutYaw = 0
+    this.applyLayout()
+    this.audio.play("click")
+    sfxLog("World", on ? "real-world mode ON (virtual floor + backdrop hidden)" : "studio mode")
+    this.toast(on ? "Real-world mode. Tap “Place on a real surface”, then pinch your floor or table." : "Back in the studio.")
+    this.state.emit("transform")
+    if (this.state.tab === "set") this.refreshPanel()
+  }
+
+  /** Arm placement: the next pinch on empty space (not on UI) places the set on the surface hit. */
+  armPlacement(): void {
+    this.placing = true
+    this.audio.play("click")
+    this.toast("Pinch the spot on your floor or table where the product should go.")
+    sfxLog("World", "placement armed — waiting for a pinch on a surface")
+    if (this.state.tab === "set") this.refreshPanel()
+  }
+
+  private pollPlacementPinch(): void {
+    for (const it of SIK.InteractionManager.getTargetingInteractors()) {
+      const released = it.previousTrigger !== InteractorTriggerType.None && it.currentTrigger === InteractorTriggerType.None
+      if (!released || it.currentInteractable || !it.startPoint || !it.direction) continue
+      const start = it.startPoint
+      this.placing = false
+      this.world?.hit(start, start.add(it.direction.uniformScale(600)), (h) => {
+        if (h) this.placeOnSurface(h)
+        else this.toast("No surface there — try pinching the floor again.")
+      })
+      return
+    }
+  }
+
+  /** Place the set (product, lights, effects) so the product base sits on a surface hit. */
+  placeOnSurface(h: SurfaceHit): void {
+    this.placing = false
+    this.lastSurfaceHit = h
+    const cam = this.mainCamera ? this.mainCamera.getTransform().getWorldPosition() : vec3.zero()
+    let target = h.position
+    const flat = new vec3(target.x - cam.x, 0, target.z - cam.z)
+    if (flat.length > this.maxPlaceDistance) {
+      const f = flat.normalize().uniformScale(this.maxPlaceDistance)
+      target = new vec3(cam.x + f.x, target.y, cam.z + f.z)
+    }
+    const base = this.studio.product.getTransform().getWorldPosition()
+    const offset = target.sub(base)
+    for (const root of [this.studio.getSceneObject(), this.lights.getSceneObject()]) {
+      const t = root.getTransform()
+      t.setWorldPosition(t.getWorldPosition().add(offset))
+    }
+    this.layoutYaw = this.realWorldOn ? this.yawTowardProduct() : 0
+    this.applyLayout()
+    this.audio.play("drop")
+    sfxLog("World", "set placed on " + (h.real ? "REAL surface" : "virtual floor (fallback)") + " at " + target)
+    this.toast(h.real ? "Placed on your surface." : "Placed on the virtual floor (real surfaces work on Specs).")
+    this.state.emit("transform")
+    if (this.state.tab === "set") this.refreshPanel()
+  }
+
+  /**
+   * Lay the windows out for the current mode: studio = authored layout; real world = timeline lifted
+   * out of the floor sight-line, and the whole group turned (yaw) to face the placed product.
+   */
+  applyLayout(): void {
+    const yawQ = quat.fromEulerAngles(0, this.layoutYaw, 0)
+    for (let i = 0; i < this.floatInRoots.length; i++) {
+      const r = this.floatInRoots[i]
+      const base = this.floatBase[i]
+      if (!r || !base) continue
+      const over = this.realWorldOn ? this.realLayout[r.name] : undefined
+      const pos = yawQ.multiplyVec3(over ?? base.pos)
+      const t = r.getTransform()
+      t.setLocalPosition(pos)
+      t.setLocalRotation(yawQ.multiply(base.rot))
+    }
+    // the ghost guide: beside the windows in the studio; hovering beside the placed product in real world
+    if (this.ghost) {
+      if (!this.realWorldOn) this.ghostBase = this.ghostStudioBase
+      else {
+        const side = yawQ.multiplyVec3(new vec3(30, 24, 0))
+        const world = this.studio.product.getTransform().getWorldPosition().add(side)
+        const parent = this.ghost.getParent()
+        this.ghostBase = parent ? parent.getTransform().getInvertedWorldTransform().multiplyPoint(world) : world
+      }
+    }
+  }
+
+  /** Horizontal yaw (rad) from the viewer toward the product; 0 = straight ahead (-Z). */
+  private yawTowardProduct(): number {
+    if (!this.mainCamera) return 0
+    const d = this.studio.product.getTransform().getWorldPosition().sub(this.mainCamera.getTransform().getWorldPosition())
+    if (Math.abs(d.x) + Math.abs(d.z) < 1) return 0
+    return Math.atan2(-d.x, -d.z)
+  }
+
+  /** Put the set back where the studio started (undo real-surface placement). */
+  resetPlacement(): void {
+    const roots = [this.studio.getSceneObject(), this.lights.getSceneObject()]
+    roots.forEach((r, i) => r.getTransform().setWorldPosition(this.homePositions[i]))
+    this.layoutYaw = 0
+    this.applyLayout()
+    sfxLog("World", "set returned to the studio spot")
+    this.state.emit("transform")
+  }
+
+  /** Place by casting a ray from the viewer toward a world point (tests / voice). */
+  placeToward(point: vec3): void {
+    this.probeSurface(point, (h) => {
+      if (h) this.placeOnSurface(h)
+    })
+  }
+
+  // ======================= lock =======================
+  /** Lock / unlock the current selection in place. */
+  setSelectedLocked(on: boolean): void {
+    const s = this.selectedOrProduct()
+    s.setLocked(on)
+    this.audio.play("click")
+    sfxLog("App", (on ? "locked " : "unlocked ") + s.label)
+    this.state.emit("transform")
+    if (this.state.tab === "product") this.refreshPanel()
+  }
+
+  /** Lock / unlock any selectable by label (e.g. "FX_text_title", "SpecsFX_Product"). */
+  setLocked(label: string, on: boolean): boolean {
+    const s = this.allSelectables.filter((x) => x.label === label)[0]
+    if (!s) return false
+    s.setLocked(on)
+    return true
+  }
+
+  isLocked(label: string): boolean {
+    const s = this.allSelectables.filter((x) => x.label === label)[0]
+    return !!s && s.locked
+  }
+
+  /** Content of a 3D text block (e.g. "text_title"). */
+  effectText(name: string): string {
+    return this.effects.textOf(name)
+  }
+
+  private selectedOrProduct(): SpecsFXSelectable {
+    return this.selected ?? this.studio.selectables[3]
+  }
+
+  setSelectedScale(f: number): void {
+    this.selectedOrProduct().setScaleFactor(f)
+    if (this.selectedOrProduct().label === "SpecsFX_Product") this.state.productScalePct = Math.round(f * 100)
+    this.state.emit("transform")
+  }
+
+  setSelectedYaw(deg: number): void {
+    this.selectedOrProduct().setYawDeg(deg)
+    if (this.selectedOrProduct().label === "SpecsFX_Product") this.state.productRotateDeg = Math.round(deg)
+    this.state.emit("transform")
+  }
+
+  // ======================= product / set / lights / camera =======================
+  setProduct(id: ProductId): void {
+    this.state.product = id
+    this.studio.setProduct(id)
+    this.state.emit("product")
+    if (this.state.onboardingStep >= 4) this.refreshPanel()
+  }
+
+  setBackdrop(id: BackdropId): void {
+    this.audio.play("click")
+    this.state.backdrop = id
+    this.studio.setBackdrop(id)
+    this.state.emit("backdrop")
+    this.refreshPanel()
+  }
+
+  setMask(on: boolean): void {
+    this.state.maskToWall = on
+    this.studio.setMask(on)
+    this.toast(on ? "Mask to real wall on (stand-in mask region)" : "Mask off")
+    this.state.emit("toggles")
+  }
+
+  setLight(which: "key" | "fill" | "rim", v: number, refreshPanel: boolean = true): void {
+    this.state[which] = Math.round(Math.max(0, Math.min(100, v)))
+    this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
+    this.state.emit("lights")
+    if (refreshPanel && this.state.tab === "lights") this.refreshPanel()
+  }
+
+  setRimColor(i: number): void {
+    this.audio.play("click")
+    this.state.rimColor = i
+    this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
+    this.state.emit("lights")
+    this.refreshPanel()
+  }
+
+  setRatio(r: CameraRatio): void {
+    this.audio.play("click")
+    this.state.cameraRatio = r
+    this.studio.setFrame(r, this.state.lensMm, this.state.showFrame)
+    this.labels.setText("Camera", "Camera 1 · " + r)
+    this.pills.setRatio(r)
+    this.refreshCamera()
+    this.state.emit("camera")
+  }
+
+  setLens(mm: number): void {
+    this.state.lensMm = mm
+    this.studio.setFrame(this.state.cameraRatio, mm, this.state.showFrame)
+    this.state.emit("camera")
+  }
+
+  setShowFrame(on: boolean): void {
+    this.state.showFrame = on
+    this.studio.setFrame(this.state.cameraRatio, this.state.lensMm, on)
+    this.labels.setVisible("Camera", on)
+    this.state.emit("camera")
+  }
+
+  // ======================= presets / timeline =======================
+  /** Add a preset as a clip at `start` (defaults to the playhead). Returns the clip or null. */
+  addPreset(pid: string, start?: number): Clip | null {
+    const p = PRESET_BY_ID[pid]
+    if (!p) return null
+    const s = start ?? this.state.time
+    const c = this.state.addClip(pid, Math.min(s, TIMELINE_LEN - Math.min(p.len, TIMELINE_LEN)))
+    if (!c) {
+      this.toast("Up to three camera moves can run at once")
+      return null
+    }
+    this.audio.play("click")
+    this.timeline.flashTrack(p.track)
+    this.toast(p.name + " added at " + c.start.toFixed(1) + "s on " + p.track)
+    return c
+  }
+
+  private dropPreset(d: PresetDrop): void {
+    const p = PRESET_BY_ID[d.pid]
+    if (!p) return
+    const hit = this.timeline.hitTest(d.origin, d.dir)
+    if (hit) {
+      if (hit.track !== p.track) this.toast(p.name + " lives on the " + p.track + " track")
+      this.addPreset(d.pid, Math.max(0, hit.time - p.len / 2))
+      return
+    }
+    if (this.studio.hitProduct(d.origin, d.dir)) {
+      const c = this.addPreset(d.pid)
+      if (c) this.toast(p.name + " applied to the product at " + c.start.toFixed(1) + "s")
+      return
+    }
+    this.toast("Drop a preset on a timeline track or on the product")
+  }
+
+  applyTemplate(id: string): void {
+    if (!this.state.applyTemplate(id)) return
+    this.audio.play("click")
+    this.syncAll()
+    const t = TEMPLATES.filter((x) => x.id === id)[0]
+    this.toast((t ? t.name : id) + " applied")
+  }
+
+  play(): void {
+    if (this.state.time >= TIMELINE_LEN - 0.01) this.state.time = 0
+    this.state.playing = true
+    this.timeline.setPlaying(true)
+    this.state.emit("playing")
+  }
+
+  pause(): void {
+    this.state.playing = false
+    this.timeline.setPlaying(false)
+    this.audio.setBeat(false)
+    this.state.emit("playing")
+  }
+
+  seek(t: number): void {
+    this.state.setTime(t)
+    this.effects.clearParticles()
+  }
+
+  moveClip(id: number, start: number): void {
+    this.state.moveClip(id, start)
+  }
+  resizeClip(id: number, len: number): void {
+    this.state.resizeClip(id, len)
+  }
+  removeClip(id: number): void {
+    this.state.removeClip(id)
+  }
+
+  // ======================= record / shots =======================
+  record(): void {
+    if (this.state.recording) return
+    if (!this.state.productPlaced) {
+      this.toast("Place your product first")
+      return
+    }
+    this.state.recording = true
+    this.state.time = 0
+    this.effects.clearParticles()
+    this.studio.setTally(true)
+    this.audio.play("record")
+    this.play()
+    this.guide.say("Spec", "Recording. I'll save it when the timeline ends.", [])
+    sfxLog("App", "recording started")
+  }
+
+  private finishRecording(): void {
+    this.state.recording = false
+    this.studio.setTally(false)
+    const n = this.state.shots.length + 1
+    this.state.shots.push({name: "Take " + n, len: TIMELINE_LEN, ratio: this.state.cameraRatio, example: false, libraryUrl: ""})
+    this.audio.play("saved")
+    this.toast("Shot saved · " + TIMELINE_LEN + "s · " + this.state.cameraRatio)
+    this.guide.say("Spec", "Nice take. It's in Shots, ready to send to your library.", [])
+    this.state.emit("shots")
+    this.refreshPanel()
+    this.refreshCamera()
+    sfxLog("App", "recording saved as shot " + n)
+  }
+
+  planShot(): void {
+    this.state.shots.push({name: "Planned", len: TIMELINE_LEN, ratio: this.state.cameraRatio, example: false, libraryUrl: ""})
+    this.state.emit("shots")
+    this.refreshPanel()
+  }
+
+  // ======================= AI guide =======================
+  rateShot(): void {
+    if (this.busy["ai"]) return
+    this.busy["ai"] = true
+    this.audio.play("click")
+    this.state.lastLoadingShown = "AI"
+    this.showLoading("Rating your shot…", "Hang on… Spec is checking your light, set and framing.")
+    this.ai.timeoutMs = this.aiTimeoutSec * 1000
+    this.ai.rate(this.state).then((r) => {
+      this.busy["ai"] = false
+      this.loading.hideLoading()
+      this.state.shotScore = r.score
+      this.showCards("Spec, shot feedback", "Score " + r.score + ". " + r.message, r.suggestions, r.source, r.fallbackReason)
+      this.refreshCamera()
+    })
+  }
+
+  askSpec(question?: string): void {
+    if (this.busy["ai"]) return
+    this.busy["ai"] = true
+    const ask = (q: string) => {
+      this.state.lastLoadingShown = "AI"
+      this.showLoading("Thinking…", 'Hang on… "' + q + '"')
+      this.ai.ask(q, this.state).then((r) => {
+        this.busy["ai"] = false
+        this.loading.hideLoading()
+        this.showCards("Spec", 'You said: "' + q + '". ' + r.message, r.suggestions, r.source, r.fallbackReason)
+      })
+    }
+    if (question) {
+      ask(question)
+      return
+    }
+    this.pills.setListening(true)
+    this.state.lastLoadingShown = "Voice"
+    this.showLoading("Listening…", "Hang on… ask Spec anything about your shot.")
+    this.voice.timeoutMs = this.voiceTimeoutSec * 1000
+    this.voice
+      .listen()
+      .then((q) => {
+        this.pills.setListening(false)
+        ask(q)
+      })
+      .catch((reason) => {
+        this.pills.setListening(false)
+        const q = ASK_FALLBACK_QUESTIONS[this.state.askIndex++ % ASK_FALLBACK_QUESTIONS.length]
+        this.state.lastFallbackUsed = "Voice: " + reason
+        sfxLog("Voice", "fallback to sample question '" + q + "' (" + reason + ")")
+        this.toast("Voice unavailable here — using a sample question")
+        ask(q)
+      })
+  }
+
+  private showCards(who: string, msg: string, cards: Suggestion[], source: string, reason: string): void {
+    this.state.lastSuggestions = cards.slice(0, 2)
+    if (source === "fallback") {
+      this.state.lastFallbackUsed = "AI: " + reason
+      this.toast("Offline tips (" + reason + ")")
+    }
+    this.guide.say(who, msg, this.state.lastSuggestions.map((s) => s.text))
+    this.audio.play("chime")
+    this.state.emit("ai")
+  }
+
+  /** Apply suggestion card `index` from the last AI reply. */
+  applySuggestion(index: number): void {
+    const s = this.state.lastSuggestions[index]
+    if (!s) return
+    this.applyAction(s.action)
+    this.state.lastSuggestions.splice(index, 1)
+    this.state.shotScore = this.state.computeScore()
+    this.toast("Applied: " + s.text)
+    if (this.state.lastSuggestions.length > 0) {
+      this.guide.say("Spec", "Done. Score " + this.state.shotScore + " now. One more idea:", this.state.lastSuggestions.map((x) => x.text))
+    } else {
+      this.guide.say("Spec", "Done. Score " + this.state.shotScore + ". Press Record when you're ready.", [])
+    }
+    this.refreshCamera()
+    this.state.emit("ai")
+  }
+
+  private dismissSuggestion(index: number): void {
+    this.state.lastSuggestions.splice(index, 1)
+    if (this.state.lastSuggestions.length === 0) this.guide.hide()
+    else this.guide.say("Spec", "Okay. Here's the other idea:", this.state.lastSuggestions.map((x) => x.text))
+  }
+
+  /** Executes a machine action from a suggestion card. */
+  applyAction(action: string): void {
+    const parts = action.split(":")
+    sfxLog("AI", "apply action " + action)
+    switch (parts[0]) {
+      case "rim":
+        this.setLight("rim", Number(parts[1]))
+        this.addPreset("rimup", this.state.time)
+        break
+      case "clip":
+        this.addPreset(parts[1], PRESET_BY_ID[parts[1]]?.track === "Camera" ? 0 : this.state.time)
+        break
+      case "backdrop":
+        this.setBackdrop(parts[1] as BackdropId)
+        break
+      case "ratio":
+        this.setRatio((parts[1] + ":" + parts[2]) as CameraRatio)
+        break
+      case "light":
+        this.setLight(parts[1] as "key" | "fill" | "rim", Number(parts[2]))
+        break
+      case "stretch": {
+        const c = this.state.clips.filter((x) => x.pid === parts[1])[0]
+        if (c) {
+          c.start = 0
+          c.len = TIMELINE_LEN
+          this.state.emit("clips")
+        } else {
+          this.state.addClip(parts[1], 0, TIMELINE_LEN)
+        }
+        break
+      }
+      case "template":
+        this.applyTemplate(parts[1])
+        break
+    }
+    this.refreshPanel()
+  }
+
+  // ======================= Tripo3D + upload =======================
+  fromPhoto(): void {
+    if (this.busy["tripo"]) return
+    this.busy["tripo"] = true
+    this.state.lastLoadingShown = "Tripo3D"
+    this.showLoading("Turning your photo into 3D…", "Hang on… Tripo3D takes a minute. The bundled model stays in place.", 0.02)
+    this.net
+      .tripoFromSample((p, line) => this.loading.setProgress(p, line))
+      .then((r) => {
+        this.busy["tripo"] = false
+        this.loading.hideLoading()
+        if (r.ok && r.asset && this.studio.attachPhotoModel(r.asset, this.gltfMaterial)) {
+          this.state.product = "photo"
+          this.state.photoModelReady = true
+          this.toast("Your 3D product is ready")
+          this.state.emit("product")
+        } else {
+          this.state.lastFallbackUsed = "Tripo3D: " + (r.reason || "instantiate failed")
+          this.toast("Tripo3D unavailable (" + (r.reason || "error") + ") — keeping the bundled " + (this.state.product === "photo" ? "serum" : this.state.product))
+          if (this.state.product === "photo") this.setProduct("serum")
+        }
+        if (this.state.onboardingStep >= 4) this.refreshPanel()
+      })
+  }
+
+  sendToLibrary(shotIndex: number): void {
+    if (this.busy["upload"]) return
+    this.busy["upload"] = true
+    const idx = Math.max(0, Math.min(this.state.shots.length - 1, shotIndex))
+    const shot = this.state.shots[idx]
+    this.state.lastLoadingShown = "Upload"
+    this.showLoading("Sending to your library…", "Hang on… uploading the product asset and the shot.")
+    const manifest = JSON.stringify({
+      app: "SpecsFX Studio",
+      shot: shot ? {name: shot.name, len: shot.len, ratio: shot.ratio} : null,
+      productAsset: "GeneratedMeshes/" + (this.state.product === "can" ? "SodaCan" : this.state.product === "perfume" ? "PerfumeBottle" : "SerumBottle") + ".glb",
+      scene: JSON.parse(this.state.describe())
+    })
+    this.net.uploadShot(manifest, this.state.product).then((r) => {
+      this.busy["upload"] = false
+      this.loading.hideLoading()
+      this.state.lastLibraryUrl = r.url
+      if (shot) shot.libraryUrl = r.url
+      if (r.standIn) {
+        this.state.lastFallbackUsed = "Upload: " + r.reason
+        this.toast("Upload unavailable (" + r.reason + ") — stand-in link shown")
+      } else {
+        this.toast("Uploaded to your library")
+      }
+      this.guide.say("Spec", "Download link" + (r.standIn ? " (stand-in)" : "") + ": " + r.url, [])
+      this.audio.play("chime")
+      this.state.emit("shots")
+      this.refreshPanel()
+    })
+  }
+
+  /** Every slow step shows the glass loading card (the guide bubble steps aside meanwhile). */
+  private showLoading(title: string, line: string, progress: number = -1): void {
+    this.guide.hide()
+    this.loading.showLoading(title, line, progress)
+  }
+
+  private toast(msg: string): void {
+    this.loading.toast(msg)
+  }
+
+  // ======================= frame loop =======================
+  private update(): void {
+    const dt = Math.min(0.05, getDeltaTime())
+    this.clock += dt
+    const s = this.state
+    if (s.playing) {
+      s.time += dt
+      if (s.time >= TIMELINE_LEN) {
+        s.time = TIMELINE_LEN
+        this.pause()
+        if (s.recording) this.finishRecording()
+      }
+    }
+    if (s.productPlaced) {
+      const active = s.activeClips(s.time)
+      const live = s.playing || s.time > 0.001
+      const mods = live ? this.effects.evaluate(active, s.clips, s.time, s.playing, dt) : neutralModifiers()
+      if (!live) this.effects.stopLibrary()
+      this.studio.applyModifiers(mods)
+      this.lights.setRimBoost(live ? this.effects.rimBoost(active, s.time) : 0)
+      this.audio.setBeat(s.playing && active.some((c) => c.pid === "beat"))
+      const key = active.map((c) => c.id).join(",")
+      if (key !== this.lastActiveKey) {
+        this.lastActiveKey = key
+        this.timeline.setActive(active.map((c) => c.id))
+      }
+      if (Math.abs(s.time - this.lastTimeShown) > 0.03) {
+        this.lastTimeShown = s.time
+        this.timeline.setTime(s.time)
+      }
+      this.pills.setRecording(s.recording, s.time)
+    }
+    if (this.ghost) {
+      const b = Math.sin(this.clock * 1.96) * this.ghostBob
+      this.ghost.getTransform().setLocalPosition(this.ghostBase.add(new vec3(0, b, 0)))
+      this.ghost.getTransform().setLocalRotation(quat.fromEulerAngles(0, -0.5 + Math.sin(this.clock * 0.7) * 0.15, Math.sin(this.clock * 1.96) * 0.035))
+    }
+  }
+}
+

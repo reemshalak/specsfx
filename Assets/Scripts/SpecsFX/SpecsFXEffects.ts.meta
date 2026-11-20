@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/20ca4068-3ca3-4570-a2c1-8f9a4b0a63d9>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0ac6c6b0-0970-4895-9c5c-fb0875446977
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0ac6c6b0-0970-4895-9c5c-fb0875446977
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 2afd0897-d203-4abf-b6ec-21e94fa5bc69
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/2afd0897-d203-4abf-b6ec-21e94fa5bc69>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 67e1a512-4d41-415f-8b1b-4fa4d48e3249
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    density: false
+    emitter: false
+    poolSize: false
+    textFont: false
+    textFont2: false
+    textFont3: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - emitter: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      textFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      textFont2: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      textFont3: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      poolSize: !<float> 180.000000
+      density: !<float> 1.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXEffects – preset playback + particles</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject emitter {"hint":"VFX emitter gizmo (child of the product). Particles spawn around it; drag it to move the effects."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input Asset.Font textFont {"hint":"Font for the 3D text blocks (Text presets)"}'
+    - '// @input Asset.Font textFont2 {"hint":"Second text font (elegant serif)"}'
+    - '// @input Asset.Font textFont3 {"hint":"Third text font (bold display)"}'
+    - '// @input float poolSize = 180 {"hint":"Maximum live particles (pool size)", "widget":"slider", "min":40, "max":400, "step":10}'
+    - '// @input float density = 1 {"hint":"Global particle spawn-rate multiplier", "widget":"slider", "min":0.2, "max":3, "step":0.1}'
+    - '// @ui {"widget":"group_end"}'

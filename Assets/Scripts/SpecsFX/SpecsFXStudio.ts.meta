@@ -1,0 +1,98 @@
+- !<AssetImportMetadata/13a16d1f-095e-4571-90a0-3858d7fed31a>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1cf61a63-c354-4b08-8158-66a83cd82ca9
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1cf61a63-c354-4b08-8158-66a83cd82ca9
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> dff06620-ae84-418a-af4b-36c812b4e3e6
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/dff06620-ae84-418a-af4b-36c812b4e3e6>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 794c1181-5f78-49d4-bc63-13c95ee4bbae
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    backdrop: false
+    backdropHeight: false
+    backdropWidth: false
+    cameraFrame: false
+    dropHeight: false
+    floor: false
+    floorColor: false
+    product: false
+    productCan: false
+    productMotion: false
+    productPerfume: false
+    productPhoto: false
+    productSerum: false
+    spotRadius: false
+    table: false
+    virtualCamera: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - table: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      floor: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      backdrop: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      product: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      productMotion: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      productSerum: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      productCan: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      productPerfume: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      productPhoto: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      virtualCamera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cameraFrame: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      spotRadius: !<float> 16.000000
+      floorColor: !<Vec4> {x: 0.900000, y: 0.880000, z: 0.850000, w: 1.000000}
+      backdropWidth: !<float> 120.000000
+      backdropHeight: !<float> 150.000000
+      dropHeight: !<float> 35.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXStudio – placement spot, product, backdrop, virtual camera</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - "// @input SceneObject table {\"hint\":\"Placement anchor (PlacementSpot): the floating product's base sits at local y = 0\"}"
+    - '// @input SceneObject floor {"hint":"Studio floor root"}'
+    - '// @input SceneObject backdrop {"hint":"Backdrop wall root (bottom-centre of the sweep)"}'
+    - '// @input SceneObject product {"hint":"Product root floating over the placement spot (manipulable)"}'
+    - '// @input SceneObject productMotion {"hint":"Child of the product that the timeline animates"}'
+    - '// @input SceneObject productSerum {"hint":"Bundled serum bottle model"}'
+    - '// @input SceneObject productCan {"hint":"Bundled soda can model"}'
+    - '// @input SceneObject productPerfume {"hint":"Bundled perfume bottle model"}'
+    - "// @input SceneObject productPhoto {\"hint\":\"Empty slot that receives the Tripo3D 'From photo' model\"}"
+    - '// @input SceneObject virtualCamera {"hint":"Virtual camera rig (draggable)"}'
+    - '// @input SceneObject cameraFrame {"hint":"Camera frame overlay root"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float spotRadius = 16 {"hint":"Radius in cm of the glowing placement ring the product floats over", "widget":"slider", "min":8, "max":40, "step":1}'
+    - '// @input vec4 floorColor = "{0.9,0.88,0.85,1}" {"hint":"Studio floor colour (light)", "widget":"color"}'
+    - '// @input float backdropWidth = 120 {"hint":"Backdrop wall width in cm (brief: about 120 cm)", "widget":"slider", "min":60, "max":240, "step":1}'
+    - '// @input float backdropHeight = 150 {"hint":"Backdrop wall height in cm", "widget":"slider", "min":60, "max":240, "step":1}'
+    - '// @input float dropHeight = 35 {"hint":"Height the product drops from during placement (cm)", "widget":"slider", "min":10, "max":80, "step":1}'
+    - '// @ui {"widget":"group_end"}'

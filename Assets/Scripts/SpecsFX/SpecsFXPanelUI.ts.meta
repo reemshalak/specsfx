@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/8314a1ab-b69e-441a-a3b8-54f3b9d3c983>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0a296372-0704-4013-9aa8-eada5c25c778
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0a296372-0704-4013-9aa8-eada5c25c778
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f2f76c24-7406-47ce-bbab-1547222ac80e
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f2f76c24-7406-47ce-bbab-1547222ac80e>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: e2abb0fc-3b67-44d1-ba6e-a55a4dd07f5e
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    columns: false
+    panelHeight: false
+    panelWidth: false
+    tileGap: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - panelWidth: !<float> 38.000000
+      panelHeight: !<float> 36.000000
+      tileGap: 0.700000
+      columns: !<float> 5.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXPanelUI – main left window (tab content)</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float panelWidth = 38 {"hint":"Window inner width in cm", "widget":"slider", "min":28, "max":60, "step":1}'
+    - '// @input float panelHeight = 36 {"hint":"Window inner height in cm", "widget":"slider", "min":24, "max":60, "step":1}'
+    - '// @input float tileGap = 0.7 {"hint":"Gap between preset tiles in cm", "widget":"slider", "min":0.2, "max":2, "step":0.1}'
+    - '// @input float columns = 5 {"hint":"Preset grid columns", "widget":"slider", "min":3, "max":6, "step":1}'
+    - '// @ui {"widget":"group_end"}'

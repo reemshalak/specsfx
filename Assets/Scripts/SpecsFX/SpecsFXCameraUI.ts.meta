@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/f33d4283-9802-4057-84de-7f1b0dc20907>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 57a0aa94-1eef-4d83-bd79-87c60b6f8414
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 57a0aa94-1eef-4d83-bd79-87c60b6f8414
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 0dd7a078-7b16-4a43-a843-cb94d14d126b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/0dd7a078-7b16-4a43-a843-cb94d14d126b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: e2f47974-3a08-4d1a-b3ec-0c448f315068
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    lensMax: false
+    lensMin: false
+    panelHeight: false
+    panelWidth: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - panelWidth: !<float> 25.000000
+      panelHeight: !<float> 24.000000
+      lensMin: !<float> 18.000000
+      lensMax: !<float> 85.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXCameraUI – ratio, lens, frame, Rate my shot</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float panelWidth = 25 {"hint":"Window inner width in cm", "widget":"slider", "min":18, "max":40, "step":1}'
+    - '// @input float panelHeight = 24 {"hint":"Window inner height in cm", "widget":"slider", "min":16, "max":40, "step":1}'
+    - '// @input float lensMin = 18 {"hint":"Lens range minimum (mm)"}'
+    - '// @input float lensMax = 85 {"hint":"Lens range maximum (mm)"}'
+    - '// @ui {"widget":"group_end"}'

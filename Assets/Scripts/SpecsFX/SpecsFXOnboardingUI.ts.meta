@@ -1,0 +1,65 @@
+- !<AssetImportMetadata/8264a34c-e517-41a1-9a43-de7462925cca>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 14a64a1e-66a9-42bf-b7fa-9123a621060d
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 14a64a1e-66a9-42bf-b7fa-9123a621060d
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 0966e3f6-7aaa-4cc9-835a-5cd0de745d72
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/0966e3f6-7aaa-4cc9-835a-5cd0de745d72>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: d15c97ea-8022-4805-8c2e-6673c141edb7
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cardHeight: false
+    cardWidth: false
+    hintOffset: false
+    placeHint: false
+    welcomeBody: false
+    welcomeTitle: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cardWidth: !<float> 38.000000
+      cardHeight: !<float> 27.000000
+      welcomeTitle: Welcome to SpecsFX
+      welcomeBody: "A spatial CGI studio for your glasses. Put a product in your room, light it, add VFX and shoot it."
+      placeHint: Pinch the table to place your product
+      hintOffset: !<Vec3> {x: 0.000000, y: -16.000000, z: -22.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">SpecsFXOnboardingUI – welcome → product → look → place</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float cardWidth = 38 {"hint":"Card width in cm", "widget":"slider", "min":24, "max":60, "step":1}'
+    - '// @input float cardHeight = 27 {"hint":"Card height in cm", "widget":"slider", "min":18, "max":50, "step":1}'
+    - '// @input string welcomeTitle = "Welcome to SpecsFX" {"hint":"Welcome title"}'
+    - '// @input string welcomeBody = "A spatial CGI studio for your glasses. Put a product in your room, light it, add VFX and shoot it." {"hint":"Welcome line under the title"}'
+    - '// @input string placeHint = "Pinch the glowing spot to place your product" {"hint":"Placement hint text (step 4)"}'
+    - '// @input vec3 hintOffset = "{0,-16,-22}" {"hint":"Where the placement hint pill floats, relative to this card (cm)"}'
+    - '// @ui {"widget":"group_end"}'
