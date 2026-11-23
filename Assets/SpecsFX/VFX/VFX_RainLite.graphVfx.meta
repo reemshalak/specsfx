@@ -1,0 +1,40 @@
+- !<AssetImportMetadata/b0770fd1-3aaf-42d3-a0b8-7d95eca69b8d>
+  ImportedAssetIds:
+    VFXGraph: !<reference> a6de3636-bdf1-4d5c-a575-09024c87af63
+  ImporterName: VFXAssetImporter
+  PrimaryAsset: !<reference> a6de3636-bdf1-4d5c-a575-09024c87af63
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    VFXGraph: !<own> 160ba6ab-483e-455c-bbc0-b14410f20cc9
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<VFXAssetData/160ba6ab-483e-455c-bbc0-b14410f20cc9>
+  SystemPassProperties:
+    0: !<VFXSystemPassProperties>
+      PassPropertiesMap:
+        feedback_0: !<VFXPassProperties>
+          PropertyMap:
+            {}
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000
+        render_0_0: !<VFXPassProperties>
+          PropertyMap:
+            {}
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000
+        simulate_0: !<VFXPassProperties>
+          PropertyMap:
+            groundHeight:
+              typeIdx: 1
+              value: 1.000000
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000

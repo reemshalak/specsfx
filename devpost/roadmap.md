@@ -121,3 +121,10 @@ Xmas blizzard, New Year fireworks, summer ocean, Valentine's glitter. Each one s
 5. Director agent.
 6. Sound upgrade + seasonal templates.
 7. Demo video + public repo.
+
+
+## Update 2026-11-23
+- Rain uses a lighter copy of the package graph (`Assets/SpecsFX/VFX/VFX_RainLite.graphVfx`): 3,000 particles/s and 450 max, down from 7,000/s and 1,000.
+- Pills moved closer, to (22,-28,-55), after the arm-reach test showed the far-right spot was out of reach.
+- The arm-reach test (DC08_RecordIKReach) is still untested at the new spot: the run never reports in the preview.
+- All other LEAF tests pass.
