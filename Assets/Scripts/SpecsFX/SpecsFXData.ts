@@ -45,7 +45,7 @@ export const PRESETS: PresetDef[] = [
   {id: "snow", name: "Snow", cat: "Elements", track: "VFX", len: 8, h: ["#eef9ff", "#ffffff"], lib: "snow"},
   {id: "blizzard", name: "Blizzard", cat: "Elements", track: "VFX", len: 6, h: ["#dff3ff", "#c4d8ff"], lib: "blizzard"},
   {id: "ocean", name: "Ocean flood", cat: "Elements", track: "VFX", len: 8, h: ["#a8e4ff", "#c4fff0"], lib: "world_ocean"},
-  {id: "floorbreak", name: "Floor break", cat: "Elements", track: "VFX", len: 4, h: ["#ffcf9e", "#ff9a8a"], lib: "world_break"},
+  {id: "floorbreak", name: "Floor break", cat: "Elements", track: "VFX", len: 4, h: ["#ffcf9e", "#ff9a8a"], lib: "world_break,crater"},
   {id: "rain", name: "Rain", cat: "Elements", track: "VFX", len: 6, h: ["#d6e8ff", "#eef4ff"], lib: "rain"},
   {id: "clouds", name: "Clouds", cat: "Elements", track: "VFX", len: 8, h: ["#f4f8ff", "#e2ecff"], lib: "clouds"},
   {id: "leaves", name: "Leaves", cat: "Elements", track: "VFX", len: 6, h: ["#ffe2b8", "#ffd0a8"], lib: "leaves"},
@@ -161,6 +161,23 @@ export const TEMPLATES: TemplateDef[] = [
     clips: []
   },
   {
+    id: "crash",
+    name: "Can crash (real world)",
+    sub: "Drop, floor cracks open, snow",
+    backdrop: "room",
+    rimColor: 0,
+    key: 80,
+    fill: 55,
+    rim: 80,
+    clips: [
+      ["drop", 0, 3],
+      ["floorbreak", 0, 5],
+      ["orbit", 0.8, 8],
+      ["snow", 2.5, 9.5],
+      ["text_title", 4, 6]
+    ]
+  },
+  {
     id: "winter",
     name: "Winter wonderland",
     sub: "Snow, blizzard, slow orbit",
@@ -197,12 +214,14 @@ export const BACKDROPS: BackdropDef[] = [
 export interface ProductDef {
   id: ProductId
   name: string
+  /** real-world height in cm (life size in real-world mode) */
+  realHeightCm: number
 }
 
 export const PRODUCTS: ProductDef[] = [
-  {id: "serum", name: "Serum"},
-  {id: "can", name: "Soda can"},
-  {id: "perfume", name: "Perfume"}
+  {id: "serum", name: "Serum", realHeightCm: 10},
+  {id: "can", name: "Soda can", realHeightCm: 12.2},
+  {id: "perfume", name: "Perfume", realHeightCm: 11}
 ]
 
 /** Rim light colour swatches (hex), index 0 = default aqua. */

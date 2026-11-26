@@ -48,6 +48,16 @@ export class SpecsFXOnboardingUI extends BaseScriptComponent {
   private _onProduct = new Event<ProductId>()
   private _onLook = new Event<string>()
   private _onSkip = new Event<void>()
+  private _onMode = new Event<"studio" | "real">()
+  get onMode(): PublicApi<"studio" | "real"> {
+    return this._onMode.publicApi()
+  }
+  private hintText: Text | null = null
+
+  /** Change the placement hint (studio spot vs real floor/table). */
+  setHintText(text: string): void {
+    if (this.hintText) this.hintText.text = text
+  }
   get onStart(): PublicApi<void> {
     return this._onStart.publicApi()
   }
@@ -80,11 +90,12 @@ export class SpecsFXOnboardingUI extends BaseScriptComponent {
     const w = this.placeHint.length * 0.32 + 5
     roundedRect(this.hint, "HintPill", w, 4, {color: new vec4(1, 1, 1, 0.22), borderColors: IRIDESCENT, borderSize: 0.2})
     icon(this.hint, ICON_WAND, 1.8, new vec3(-w / 2 + 2, 0, 0.1))
-    makeText(this.hint, this.placeHint, "Subheadline", w - 4, 3, {z: 0.1}).getSceneObject().getTransform().setLocalPosition(new vec3(1, 0, 0.1))
+    this.hintText = makeText(this.hint, this.placeHint, "Subheadline", w - 4, 3, {z: 0.1})
+    this.hintText.getSceneObject().getTransform().setLocalPosition(new vec3(1, 0, 0.1))
     this.hint.enabled = false
   }
 
-  /** 0 welcome, 1 product, 2 look. */
+  /** 0 welcome, 1 mode (studio / real world), 2 product, 3 start new or template. */
   showStep(step: number, selectedProduct: ProductId = "serum"): void {
     this.card.enabled = true
     this.hint.enabled = false
@@ -121,7 +132,7 @@ export class SpecsFXOnboardingUI extends BaseScriptComponent {
     if (!this.content) return
     if (this.pane) this.pane.destroy()
     const W = this.cardWidth, H = this.cardHeight
-    const pane = flexBox(this.content, "Step" + step, "col", W, H, {gap: 1.1, padX: 2, padY: 1.6, justify: FlexJustify.Center, align: FlexAlign.Center})
+    const pane = flexBox(this.content, "Step" + step, "col", W, H, {gap: step === 3 ? 0.6 : 1.1, padX: 2, padY: 1.6, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.pane = pane
     if (step === 0) {
       const g = flexChild(pane, "Brand", 6, 4)
@@ -132,6 +143,25 @@ export class SpecsFXOnboardingUI extends BaseScriptComponent {
       button(flexChild(pane, "SkipRow", 12, 2.6), "Btn_SkipIntro", "Skip intro", 12, 2.4, () => this._onSkip.invoke(), {shape: "Capsule", style: "Ghost", role: "Caption"})
       this.dots(pane, 0)
     } else if (step === 1) {
+      makeText(flexChild(pane, "Title", W - 4, 3), "Where are we shooting?", "Headline1", W - 4, 3)
+      makeText(flexChild(pane, "Body", W - 4, 2.6), "Build in a virtual studio, or direct the shot in your real room.", "Body", W - 4, 2.6, {color: INK2})
+      const row = flexBox(pane, "Modes", "row", W - 4, 12, {gap: 1.4, justify: FlexJustify.Center, align: FlexAlign.Center})
+      const cw = (W - 4 - 1.4) / 2
+      const modes: ["studio" | "real", string, string][] = [
+        ["studio", "Studio", "Backdrop walls, studio lights, a clean set"],
+        ["real", "Real world", "Your floor and tables: drops, floods, breaks"]
+      ]
+      for (const m of modes) {
+        const cell = flexChild(row, "Mode_" + m[0], cw, 11)
+        roundedRect(cell, "Bg", cw, 11, {colors: m[0] === "real" ? ["#c4efff", "#d9f7e8"] : [IRIDESCENT[0], IRIDESCENT[1]], radius: 1.6, alpha: 1})
+        button(cell, "Btn_Mode_" + m[0], "", cw, 11, () => this._onMode.invoke(m[0]), {style: "Ghost"})
+        stack(cell, cw - 2, 9, [
+          {text: m[1], role: "Headline1", h: 3, color: ON_LIGHT},
+          {text: m[2], role: "Caption", h: 3.4, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75), wrap: true}
+        ])
+      }
+      this.dots(pane, 1)
+    } else if (step === 2) {
       makeText(flexChild(pane, "Title", W - 4, 3), "What are we shooting?", "Headline1", W - 4, 3)
       makeText(flexChild(pane, "Body", W - 4, 2.6), "Pick a sample, or turn a product photo into 3D (Tripo3D).", "Body", W - 4, 2.6, {color: INK2})
       const row = flexBox(pane, "Choices", "row", W - 4, 9, {gap: 1.2, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -151,31 +181,36 @@ export class SpecsFXOnboardingUI extends BaseScriptComponent {
           {text: it[1], role: "Caption", h: 2}
         ])
       }
-      this.dots(pane, 1)
+      this.dots(pane, 2)
     } else {
-      makeText(flexChild(pane, "Title", W - 4, 3), "Pick a starting look", "Headline1", W - 4, 3)
-      makeText(flexChild(pane, "Body", W - 4, 2.4), "You can change everything later in the studio.", "Body", W - 4, 2.4, {color: INK2})
-      const grid = flexBox(pane, "Looks", "row", W - 4, 13, {gap: 1, wrap: true, justify: FlexJustify.Center, align: FlexAlign.Center})
+      makeText(flexChild(pane, "Title", W - 4, 3), "How do you want to start?", "Headline1", W - 4, 3)
+      button(flexChild(pane, "NewRow", W - 4, 3.6), "Btn_Look_empty", "+  Start new (empty timeline)", W - 10, 3.4, () => this._onLook.invoke("empty"), {
+        shape: "Capsule",
+        style: "Primary",
+        role: "Subheadline"
+      })
+      makeText(flexChild(pane, "Body", W - 4, 1.8), "or start from a template", "Caption", W - 4, 1.8, {color: INK2})
+      const grid = flexBox(pane, "Looks", "row", W - 4, 10.2, {gap: 1, wrap: true, justify: FlexJustify.Center, align: FlexAlign.Center})
       const lookCols = TEMPLATES.length > 4 ? 3 : 2
       const tw = (W - 4 - (lookCols - 1)) / lookCols - 0.1
       for (const t of TEMPLATES) {
-        const cell = flexChild(grid, "Look_" + t.id, tw, 6)
+        const cell = flexChild(grid, "Look_" + t.id, tw, 4.6)
         const bd = BACKDROPS.filter((b) => b.id === t.backdrop)[0]
         const colors = t.backdrop === "irid" ? IRIDESCENT : [bd.swatch[0], bd.swatch[1]]
-        roundedRect(cell, "Swatch", tw, 6, {colors, radius: 1.4, alpha: 1})
-        button(cell, "Btn_Look_" + t.id, "", tw, 6, () => this._onLook.invoke(t.id), {style: "Ghost"})
-        stack(cell, tw - 1.6, 5, [
+        roundedRect(cell, "Swatch", tw, 4.6, {colors, radius: 1.2, alpha: 1})
+        button(cell, "Btn_Look_" + t.id, "", tw, 4.6, () => this._onLook.invoke(t.id), {style: "Ghost"})
+        stack(cell, tw - 1.6, 4.2, [
           {text: t.name, role: "Subheadline", h: 2, align: "left", color: ON_LIGHT},
           {text: t.sub, role: "Caption", h: 1.8, align: "left", color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75)}
         ])
       }
-      this.dots(pane, 2)
+      this.dots(pane, 3)
     }
   }
 
   private dots(pane: SceneObject, idx: number): void {
     const row = flexBox(pane, "Dots", "row", 10, 1.2, {gap: 0.6, justify: FlexJustify.Center, align: FlexAlign.Center})
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const w = i === idx ? 2.4 : 0.8
       const c = flexChild(row, "Dot" + i, w, 0.8)
       roundedRect(c, "D", w, 0.8, {color: i === idx ? new vec4(1, 1, 1, 1) : INK3, radius: 0.4, z: 0.1})

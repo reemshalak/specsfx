@@ -128,3 +128,35 @@ Xmas blizzard, New Year fireworks, summer ocean, Valentine's glitter. Each one s
 - Pills moved closer, to (22,-28,-55), after the arm-reach test showed the far-right spot was out of reach.
 - The arm-reach test (DC08_RecordIKReach) is still untested at the new spot: the run never reports in the preview.
 - All other LEAF tests pass.
+
+## Update 2026-11-24: real-world UX rebuild
+- **Guided start:**
+  - Real world no longer opens the studio windows.
+  - Start → Real world → product → template / Start new, then a floor reticle (pink ring + dot) follows your hand ray or gaze on the surface.
+  - It has the Asset Library "Tap" hint (Hint Variety Pack) and a "Pinch to place it here" label.
+  - Pinch → the product drops onto the spot.
+- **Transform handles (SpecsFXGizmo):** Unity/Blender-style handles on whatever is selected.
+  - Move: red X / green Y / blue Z arrows plus a yellow floor square.
+  - Rotate: three rings.
+  - Scale: a white cube.
+  - Drawn on top, sized by distance, driven by the exact hand ray (axis/plane maths, no far-field drift).
+  - The old frame's corner spheres and ring were decoration only and are gone.
+- **Compact real-world toolbar (SpecsFXRealBarUI):** one small glass bar beside the product with a status line.
+  - Move / Rotate / Scale / Set key / Effects / Timeline / Record / Windows.
+  - Effects and Timeline open only that window.
+- **Clean take:** Record in real world hides every authoring aid until the take ends (toolbar, handles, outline, effect orbs, labels, ghost, windows).
+- **Tests:**
+  - `WRL06_GuidedRealWorld` (place, floor drag, X arrow, ring, scale cube, toolbar) passes.
+  - `DEMO01_RealWorldShot` (the demo run, 40 s) passes.
+  - Regression: DC01, DC02, VFX03, VFX05, WRL02, WRL04, WRL05 and HERO01 pass.
+- **Demo video:**
+  - `tools/record_demo.sh` screen-records the Lens Studio window while DEMO01 runs and writes `~/Desktop/SpecsFX_CanCrash_demo.mp4`.
+  - Lens Studio has no way to save its preview as video.
+  - Needs macOS Screen Recording permission for the app that runs it.
+- **Real-world size (2026-11-24):**
+  - In real world the product's 1.0× is life size: the can is 12.2 cm, the serum 10 cm and the perfume 11 cm.
+  - How: each product's model height is measured from its mesh bounds; the models are about 2× life.
+  - Toolbar **1:1** snaps to life size; **Giant** animates to 8× life (the CGI-ad look, a ~1 m can). The scale cube goes up to 25× life (~3 m). The status line shows the height, e.g. "8.0× life · 98 cm tall".
+  - Effects parented to the product scale with it.
+  - The Asset Library has no "real-world scale" setting: Specs units are already cm.
+  - Tests: WRL06 checks 12.2 cm / ~98 cm / back to 12.2 cm.

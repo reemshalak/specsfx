@@ -53,7 +53,7 @@ export class WRL02_RealWorldModeScenario extends Scenario {
     a.addPreset("ocean", 0)
     a.addPreset("floorbreak", 0)
     a.addPreset("drop", 0)
-    a.seek(0.6)
+    a.seek(0.3) // mid-fall: real gravity reaches the water at ~0.55 s
     await sleep(300)
     const dropY = obj("ProductMotion").getTransform().getLocalPosition().y
     a.seek(2)
@@ -62,7 +62,7 @@ export class WRL02_RealWorldModeScenario extends Scenario {
     const breakOn = obj("FX_world_break").isEnabledInHierarchy
     const water = obj("Water").getTransform().getLocalScale().x
     const chunkY = obj("Chunk0").getTransform().getLocalPosition().y
-    log(`WRL02 effects @2s: ocean=${oceanOn} water spread ${water.toFixed(2)} | break=${breakOn} chunk0 y ${chunkY.toFixed(1)} | drop y@0.6s ${dropY.toFixed(1)} cm`)
+    log(`WRL02 effects @2s: ocean=${oceanOn} water spread ${water.toFixed(2)} | break=${breakOn} chunk0 y ${chunkY.toFixed(1)} | drop y@0.3s ${dropY.toFixed(1)} cm`)
     if (!oceanOn) failures.push("Ocean flood not shown")
     if (!breakOn) failures.push("Floor break not shown")
     if (water < 0.5) failures.push(`ocean did not spread (scale ${water.toFixed(2)})`)

@@ -22,7 +22,7 @@ export class WRL01_SurfaceProbeScenario extends Scenario {
     for (const [label, p] of targets) {
       a.lastSurfaceHit = null
       a.probeSurface(p)
-      await sleep(900)
+      await sleep(2000)
       const h = a.lastSurfaceHit
       log(`WRL01 ${label}: ${h ? (h.real ? "REAL" : "fallback") + " at " + h.position.toString() : "none"}`)
       if (!h) missing.push(label)

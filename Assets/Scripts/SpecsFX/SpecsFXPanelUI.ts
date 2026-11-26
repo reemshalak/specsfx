@@ -65,6 +65,10 @@ export interface PanelView {
   locked: boolean
   realWorld: boolean
   placing: boolean
+  /** Scale slider max (10× in real world) */
+  scaleMax: number
+  /** keyframe times (s) on the current selection */
+  keyTimes: number[]
   scaleFactor: number
   yawDeg: number
   backdrop: BackdropId
@@ -122,6 +126,14 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
   private _onFxColor = new Event<number>()
   private _onLock = new Event<boolean>()
   private _onRealWorld = new Event<boolean>()
+  private _onSetKey = new Event<void>()
+  private _onClearKeys = new Event<void>()
+  get onSetKey(): PublicApi<void> {
+    return this._onSetKey.publicApi()
+  }
+  get onClearKeys(): PublicApi<void> {
+    return this._onClearKeys.publicApi()
+  }
   private _onPlaceSurface = new Event<void>()
   private _onTextEdit = new Event<string>()
   private _onTextFont = new Event<number>()
@@ -405,7 +417,8 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     const selLabel = v.fxName ? "Effect: " + v.fxName + "  (drag its handle to move it)" : "Selected: " + (v.selectedName || "SpecsFX_Product") + "  (pinch any object or effect handle)"
     makeText(flexChild(pane, "Sel", W, 2.4), selLabel, "Caption", W, 2.4, {align: "left", color: INK2})
     this.toggleRow(pane, "Lock in place", v.locked, (b) => this._onLock.invoke(b))
-    this.sliderRow(pane, "Scale", SCALE_MIN, SCALE_MAX, v.scaleFactor, (x) => Math.round(x * 100) + "%", (x) => this._onScale.invoke(x))
+    this.keyRow(pane, v.keyTimes)
+    this.sliderRow(pane, "Scale", SCALE_MIN, v.scaleMax, v.scaleFactor, (x) => Math.round(x * 100) + "%", (x) => this._onScale.invoke(x))
     this.sliderRow(pane, "Rotate", -180, 180, v.yawDeg, (x) => Math.round(x) + "°", (x) => this._onRotate.invoke(x))
     if (v.fxName && v.fxTintable) this.fxColorRow(pane, v.fxTint)
     else if (v.fxName) makeText(flexChild(pane, "NoTint", W, 2.4), "This effect keeps its own colours.", "Caption", W, 2.4, {align: "left", color: INK3})
@@ -441,6 +454,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     const v = this.view!
     const W = this.inner()
     this.toggleRow(pane, "Lock in place", v.locked, (b) => this._onLock.invoke(b))
+    this.keyRow(pane, v.keyTimes)
     const fonts = flexBox(pane, "Fonts", "row", W, 3.4, {gap: 0.6, justify: FlexJustify.Start, align: FlexAlign.Center})
     makeText(flexChild(fonts, "Label", 6, 2.6), "Font", "Subheadline", 6, 2.6, {align: "left"})
     const fw = (W - 6 - TEXT_FONTS.length * 0.6) / TEXT_FONTS.length
@@ -448,7 +462,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
       const b = button(flexChild(fonts, "F_" + i, fw, 3), "Btn_TextFont_" + i, f, fw, 3, () => this._onTextFont.invoke(i), {shape: "Capsule", role: "Caption", toggle: true})
       b.onInitialized.add(() => (b.isOn = i === v.fxFont))
     })
-    this.sliderRow(pane, "Size", SCALE_MIN, SCALE_MAX, v.scaleFactor, (x) => Math.round(x * 100) + "%", (x) => this._onScale.invoke(x))
+    this.sliderRow(pane, "Size", SCALE_MIN, v.scaleMax, v.scaleFactor, (x) => Math.round(x * 100) + "%", (x) => this._onScale.invoke(x))
     this.sliderRow(pane, "Rotate", -180, 180, v.yawDeg, (x) => Math.round(x) + "°", (x) => this._onRotate.invoke(x))
     this.sliderRow(pane, "Depth", 0.1, 4, v.fxDepth, (x) => x.toFixed(1) + " cm", (x) => this._onTextDepth.invoke(x))
     this.fxColorRow(pane, v.fxTint)
@@ -486,6 +500,16 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     this.draft = text.substring(0, 40)
     if (this.draftText) this.draftText.text = '"' + this.draft + '"'
     this._onTextEdit.invoke(this.draft)
+  }
+
+  /** ◆ Set key at the playhead / Clear, with the existing key times. */
+  private keyRow(pane: SceneObject, times: number[]): void {
+    const W = this.inner()
+    const row = flexBox(pane, "Row_Keys", "row", W, 3.2, {gap: 0.6, justify: FlexJustify.Start, align: FlexAlign.Center})
+    button(flexChild(row, "SetKey", 9.6, 3), "Btn_SetKey", "◆ Set key", 9.6, 2.8, () => this._onSetKey.invoke(), {shape: "Capsule", role: "Caption", style: "Primary"})
+    button(flexChild(row, "ClearKeys", 6.4, 3), "Btn_ClearKeys", "Clear", 6.4, 2.8, () => this._onClearKeys.invoke(), {shape: "Capsule", role: "Caption", style: "Ghost"})
+    const label = times.length ? "◆ " + times.map((t) => t.toFixed(1) + "s").join(" · ") : "Move it, set keys at different times"
+    makeText(flexChild(row, "KeyTimes", W - 17.6, 2.8), label, "Caption", W - 17.6, 2.8, {align: "left", color: INK2})
   }
 
   /** Colour swatches for the selected library effect: ↺ original + FX_COLORS. */

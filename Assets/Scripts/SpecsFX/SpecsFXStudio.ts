@@ -30,12 +30,17 @@ export interface ShotModifiers {
   opacity: number
   unboxP: number
   beatPulse: number
-  /** product height offset in cm (Drop in preset) */
+  /** product height offset in cm (Drop in preset / floating) */
   dropY: number
+  /** product tilt in degrees (tumble, settle, wave rock) */
+  tiltX: number
+  tiltZ: number
+  /** virtual-camera shake amplitude in cm (impacts) */
+  shake: number
 }
 
 export function neutralModifiers(): ShotModifiers {
-  return {orbitDeg: 0, dolly: 0, tiltDeg: 0, twistDeg: 0, scaleMul: 1, squash: 0, yawDeg: 0, opacity: 1, unboxP: -1, beatPulse: 0, dropY: 0}
+  return {orbitDeg: 0, dolly: 0, tiltDeg: 0, twistDeg: 0, scaleMul: 1, squash: 0, yawDeg: 0, opacity: 1, unboxP: -1, beatPulse: 0, dropY: 0, tiltX: 0, tiltZ: 0, shake: 0}
 }
 
 const BACKDROP_TEX: {[k: string]: Texture} = {
@@ -254,6 +259,30 @@ export class SpecsFXStudio extends BaseScriptComponent {
   }
 
   // ---------------- product ----------------
+  /**
+   * Height (cm) of the product mesh at product-root scale 1, from the meshes' local bounds mapped
+   * into the product root's space (works while hidden, ignores the current scale).
+   */
+  productHeightAtUnit(): number {
+    const root = this.activeProduct === "serum" ? this.productSerum : this.activeProduct === "can" ? this.productCan : this.activeProduct === "perfume" ? this.productPerfume : this.productPhoto
+    const inv = this.product.getTransform().getInvertedWorldTransform()
+    let lo = Infinity, hi = -Infinity
+    const walk = (o: SceneObject) => {
+      for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
+        const a = v.localAabbMin(), b = v.localAabbMax()
+        const m = inv.mult(o.getTransform().getWorldTransform())
+        for (const x of [a.x, b.x]) for (const y of [a.y, b.y]) for (const z of [a.z, b.z]) {
+          const py = m.multiplyPoint(new vec3(x, y, z)).y
+          lo = Math.min(lo, py)
+          hi = Math.max(hi, py)
+        }
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
+    }
+    walk(root)
+    return hi > lo ? hi - lo : 0
+  }
+
   setProduct(id: ProductId): void {
     this.activeProduct = id
     this.productSerum.enabled = id === "serum"
@@ -449,9 +478,11 @@ export class SpecsFXStudio extends BaseScriptComponent {
     const sxz = m.scaleMul * (1 + m.squash * 0.5) * (1 + m.beatPulse)
     const sy = m.scaleMul * (1 - m.squash) * (1 + m.beatPulse)
     if (!this.dropping) {
-      pm.setLocalPosition(new vec3(0, m.dropY, 0))
+      // drop heights are real cm: a giant (scaled-up) product still falls from ~1.5 m, not 8× that
+      const ws = Math.max(0.05, this.product.getTransform().getWorldScale().y)
+      pm.setLocalPosition(new vec3(0, m.dropY / ws, 0))
       pm.setLocalScale(new vec3(sxz, sy, sxz))
-      pm.setLocalRotation(quat.fromEulerAngles(0, (m.yawDeg * Math.PI) / 180, 0))
+      pm.setLocalRotation(quat.fromEulerAngles((m.tiltX * Math.PI) / 180, (m.yawDeg * Math.PI) / 180, (m.tiltZ * Math.PI) / 180))
     }
     for (const mat of this.productMats) {
       const pass = mat.mainPass as any
@@ -484,6 +515,10 @@ export class SpecsFXStudio extends BaseScriptComponent {
       off = new vec3(off.x, yUp, off.z).uniformScale(1 - 0.45 * m.dolly)
       const ct = this.virtualCamera.getTransform()
       let camPos = c.add(off)
+      if (m.shake > 0.01) {
+        // impact shake: fast, irregular, decaying (sells the force of a hit)
+        camPos = camPos.add(new vec3(Math.sin(this.t * 61) + 0.5 * Math.sin(this.t * 97), Math.sin(this.t * 73 + 1), Math.sin(this.t * 53 + 2) * 0.5).uniformScale(m.shake))
+      }
       if (this.draggingCamera) camPos = ct.getWorldPosition()
       const fwd = camPos.sub(c).normalize()
       let rot = quat.lookAt(fwd, vec3.up())

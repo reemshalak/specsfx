@@ -2,15 +2,15 @@
  * SpecsFXSelectable — makes any studio object selectable and manipulable with
  * SIK: a box collider + Interactable + InteractableManipulation (one-hand drag
  * to move, two-hand to rotate/scale — two-handed scaling is "feel unproven").
- * A selected object shows a handle frame (edge bars, corner handles, rotation
- * ring). Scale/rotation sliders in the Product tab act on the current selection.
+ * A selected object shows an outline frame; the working move / rotate / scale
+ * handles are SpecsFXGizmo. Scale/rotation sliders in the Product tab act on the current selection.
  *
  * Owns: collider/interactable setup and the selection-frame visual for one object.
  * Must not: decide what selection means — it reports to the `onSelect` callback.
  */
 import {Interactable} from "SpectaclesInteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import {InteractableManipulation} from "SpectaclesInteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
-import {addVisual, boxMesh, child, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
+import {addVisual, boxMesh, child, unlitMaterial} from "./SpecsFXMeshes"
 import {hexToVec4} from "./SpecsFXData"
 
 export interface SelectableOptions {
@@ -28,10 +28,13 @@ export interface SelectableOptions {
 /** Scale range for the Scale slider and two-hand pinch, relative to the authored scale. */
 export const SCALE_MIN = 0.25
 export const SCALE_MAX = 3
+/** Real-world mode: FOOH-style giant products (relative to life size; 40× ≈ a 5 m can) */
+export const SCALE_MAX_REAL = 40
+/** the CGI-ad "giant product" look and the real-world starting size, relative to life size (~1 m can) */
+export const GIANT_SCALE = 8
 
 let frameMat: Material | null = null
 let lockMat: Material | null = null
-let handleMat: Material | null = null
 
 export class SpecsFXSelectable {
   readonly root: SceneObject
@@ -103,6 +106,12 @@ export class SpecsFXSelectable {
     this.frame.enabled = this.selectedFlag || this.hovered
   }
 
+  /** Change the two-hand pinch scale range (relative to the authored scale). */
+  setScaleRange(min: number, max: number): void {
+    this.manipulation.minimumScaleFactor = min
+    this.manipulation.maximumScaleFactor = max
+  }
+
   // ---------------- lock ----------------
   get locked(): boolean {
     return this.lockedFlag
@@ -151,11 +160,42 @@ export class SpecsFXSelectable {
     this.frame.enabled = was || this.selectedFlag || this.hovered
   }
 
+  private authoredScale: vec3 | null = null
+
+  /**
+   * Re-base the scale factor: factor 1 becomes `k` × the authored scale (real world: life size).
+   * k = 1 restores the authored base. Keeps the object at factor 1 afterwards.
+   */
+  setBaseMultiplier(k: number): void {
+    if (!this.authoredScale) this.authoredScale = this.baseScale
+    this.baseScale = this.authoredScale.uniformScale(k)
+    this.root.getTransform().setLocalScale(this.baseScale)
+  }
+
+  authoredScaleX(): number {
+    return (this.authoredScale ?? this.baseScale).x
+  }
+
   /** Slider-driven uniform scale, 0.25..3 relative to the authored scale. */
   setScaleFactor(f: number): void {
     if (this.lockedFlag) return
     const s = this.baseScale.uniformScale(f)
     this.root.getTransform().setLocalScale(s)
+  }
+
+  /** World centre of the grab box (where the gizmo sits). */
+  centerWorld(): vec3 {
+    return this.hitHolder.getTransform().getWorldPosition()
+  }
+
+  /** Approx. world radius of the grab box. */
+  boundsRadius(): number {
+    const ws = this.root.getTransform().getWorldScale()
+    return (this.size.length / 2) * Math.max(ws.x, ws.y, ws.z)
+  }
+
+  get scaleMax(): number {
+    return this.manipulation.maximumScaleFactor
   }
 
   getScaleFactor(): number {
@@ -180,7 +220,6 @@ export class SpecsFXSelectable {
     if (!frameMat) frameMat = unlitMaterial(new vec4(1, 1, 1, 0.9))
     if (!lockMat) lockMat = unlitMaterial(hexToVec4("#ff8fb8"))
     const edgeMat = this.lockedFlag ? lockMat : frameMat
-    if (!handleMat) handleMat = unlitMaterial(hexToVec4("#FFFC00"))
     const f = child(this.root, this.label + "_HandleFrame", this.center)
     const hx = this.size.x / 2 + 0.6, hy = this.size.y / 2 + 0.6, hz = this.size.z / 2 + 0.6
     const t = 0.25
@@ -193,16 +232,7 @@ export class SpecsFXSelectable {
       const o = child(f, "Edge" + i++, b[0])
       addVisual(o, boxMesh(b[1].x, b[1].y, b[1].z), edgeMat)
     }
-    // corner scale handles (top corners)
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const o = child(f, "ScaleHandle", new vec3(sx * hx, hy, sz * hz))
-      addVisual(o, sphereMesh(0.9), handleMat)
-    }
-    // rotation ring at the base + move handle on top
-    const ring = child(f, "RotateRing", new vec3(0, -hy, 0))
-    addVisual(ring, torusMesh(Math.max(hx, hz) + 2, 0.3), frameMat)
-    const grip = child(f, "MoveHandle", new vec3(0, hy + 2.2, 0))
-    addVisual(grip, boxMesh(5, 0.8, 0.8), handleMat)
+    // (move / rotate / scale handles are the separate SpecsFXGizmo — the frame only outlines)
     return f
   }
 }

@@ -17,12 +17,12 @@
  */
 import animate from "SpectaclesInteractionKit.lspkg/Utils/animate"
 import {SpecsFXState, Suggestion, Clip, Shot} from "./SpecsFXState"
-import {ASK_FALLBACK_QUESTIONS, BackdropId, CameraRatio, FX_COLORS, PRESET_BY_ID, ProductId, RATIOS, TEMPLATES, TIMELINE_LEN, TabId, hexToVec4} from "./SpecsFXData"
+import {ASK_FALLBACK_QUESTIONS, BackdropId, CameraRatio, FX_COLORS, PRESET_BY_ID, PRODUCTS, ProductId, RATIOS, TEMPLATES, TIMELINE_LEN, TabId, hexToVec4} from "./SpecsFXData"
 import {SpecsFXStudio, neutralModifiers} from "./SpecsFXStudio"
 import {SpecsFXLights} from "./SpecsFXLights"
 import {SpecsFXEffects} from "./SpecsFXEffects"
 import {SpecsFXAudio} from "./SpecsFXAudio"
-import {SpecsFXSelectable} from "./SpecsFXSelectable"
+import {GIANT_SCALE, SCALE_MAX, SCALE_MAX_REAL, SCALE_MIN, SpecsFXSelectable} from "./SpecsFXSelectable"
 import {SpecsFXWorld, SurfaceHit} from "./SpecsFXWorld"
 import {SIK} from "SpectaclesInteractionKit.lspkg/SIK"
 import {InteractorTriggerType} from "SpectaclesInteractionKit.lspkg/Core/Interactor/Interactor"
@@ -40,6 +40,9 @@ import {SpecsFXPillsUI} from "./SpecsFXPillsUI"
 import {SpecsFXGuideUI} from "./SpecsFXGuideUI"
 import {SpecsFXLoadingUI} from "./SpecsFXLoadingUI"
 import {SpecsFXLabelsUI} from "./SpecsFXLabelsUI"
+import {GizmoMode, SpecsFXGizmo} from "./SpecsFXGizmo"
+import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
+import {addVisual, child, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
 
 @component
 export class SpecsFXApp extends BaseScriptComponent {
@@ -144,6 +147,9 @@ export class SpecsFXApp extends BaseScriptComponent {
   lastSurfaceHit: SurfaceHit | null = null
   private realWorldOn = false
   private placing = false
+  /** placement only accepts a pinch that STARTS after arming (not the release of the arming tap) */
+  private placingArmedAt = 0
+  private placingSawPress = false
   /** max distance (cm, horizontal) a real-surface placement may move the set from the viewer */
   private maxPlaceDistance = 400
   private homePositions: vec3[] = []
@@ -156,6 +162,19 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** yaw (rad) the window group is turned to face the placed product */
   private layoutYaw = 0
   private floatBase: {pos: vec3; rot: quat}[] = []
+  /** Unity-style move / rotate / scale handles on the selection */
+  gizmo: SpecsFXGizmo | null = null
+  /** compact real-world toolbar (the studio windows stay hidden until asked for) */
+  realBar: SpecsFXRealBarUI | null = null
+  /** floor reticle shown while placing in real world */
+  private reticle: SceneObject | null = null
+  private reticleHit: vec3 | null = null
+  private reticleBusy = false
+  private hintTap: SceneObject | null = null
+  private hintDrag: SceneObject | null = null
+  private hintDragUntil = 0
+  /** which studio windows are open in real world */
+  realOpen = {effects: false, timeline: false, studio: false}
   private ghostBase = vec3.zero()
   private ghostStudioBase = vec3.zero()
   private clock = 0
@@ -242,6 +261,8 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.createEvent("LateUpdateEvent").bind(() => {
       for (const sel of this.allSelectables) if (sel.locked) sel.enforceLock()
       if (this.placing) this.pollPlacementPinch()
+      if (this.gizmo) this.gizmo.update()
+      this.updateRealHints()
     })
   }
 
@@ -290,6 +311,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.labels.attach("Camera", this.studio.virtualCamera, "Camera 1 · 16:9", new vec3(0, 7, 0))
     this.labels.setVisible("Camera", false)
     this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
+    this.buildRealWorldUI()
     this.guide.hide()
     if (this.debugSkipOnboarding) {
       this.skipOnboarding()
@@ -306,6 +328,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.onboarding.onProduct.add((id) => this.pickProduct(id))
     this.onboarding.onLook.add((id) => this.pickLook(id))
     this.onboarding.onSkip.add(() => this.skipOnboarding())
+    this.onboarding.onMode.add((m) => this.pickMode(m))
     // tabs + panel
     this.tabBar.onTab.add((t) => this.setTab(t))
     this.panel.onPresetTap.add((pid) => this.addPreset(pid))
@@ -325,6 +348,8 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.panel.onRimColor.add((i) => this.setRimColor(i))
     this.panel.onFxColor.add((i) => this.setSelectedEffectTint(i))
     this.panel.onLock.add((on) => this.setSelectedLocked(on))
+    this.panel.onSetKey.add(() => this.setKeyframe())
+    this.panel.onClearKeys.add(() => this.clearKeyframes())
     this.panel.onRealWorld.add((on) => this.setRealWorld(on))
     this.panel.onPlaceSurface.add(() => this.armPlacement())
     this.panel.onTextEdit.add((txt) => this.setEffectText(this.selectedEffectName(), txt, false))
@@ -422,6 +447,19 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.state.emit("onboarding")
   }
 
+  /** "studio" or "real" (real world), chosen at the start. */
+  startMode: "studio" | "real" = "studio"
+
+  /** Onboarding: where are we shooting? */
+  pickMode(m: "studio" | "real"): void {
+    this.audio.play("click")
+    this.startMode = m
+    this.state.onboardingStep = 1
+    this.onboarding.showStep(2, this.state.product)
+    this.state.emit("onboarding")
+    sfxLog("App", "start mode: " + m)
+  }
+
   pickProduct(id: ProductId): void {
     this.audio.play("click")
     if (id === "photo") {
@@ -430,7 +468,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       this.setProduct(id)
     }
     this.state.onboardingStep = 2
-    this.onboarding.showStep(2, this.state.product)
+    this.onboarding.showStep(3, this.state.product)
     this.state.emit("onboarding")
   }
 
@@ -438,8 +476,18 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.audio.play("click")
     this.state.vibe = id
     this.state.onboardingStep = 3
-    this.onboarding.showHint(true)
-    this.studio.setTableGlow(true)
+    if (this.startMode === "real") {
+      // real world: the room is the set — place on the floor / a table with a pinch
+      // the room is the set: no studio windows yet — just a reticle on your floor and a pinch hint
+      this.onboarding.hide()
+      this.setRealWorld(true) // also sizes the product to life size
+      this.beginPlacing()
+      this.showPlacementHints(true)
+    } else {
+      this.onboarding.setHintText("Pinch the glowing spot to place your product")
+      this.onboarding.showHint(true)
+      this.studio.setTableGlow(true)
+    }
     this.state.emit("onboarding")
     sfxLog("App", "look '" + id + "' picked — waiting for the placement-spot pinch")
   }
@@ -455,7 +503,8 @@ export class SpecsFXApp extends BaseScriptComponent {
       this.state.productPlaced = true
       this.state.applyTemplate(this.state.vibe)
       this.syncAll()
-      this.openStudio(false)
+      if (this.realWorldOn) this.openRealWorld()
+      else this.openStudio(false)
       this.state.emit("onboarding")
       sfxLog("App", "product placed; template '" + this.state.vibe + "' applied")
     })
@@ -541,6 +590,8 @@ export class SpecsFXApp extends BaseScriptComponent {
       fxFont: this.effects.fontOf(this.selectedEffectName()),
       fxDepth: this.effects.depthOf(this.selectedEffectName()),
       locked: sel ? sel.locked : false,
+      scaleMax: this.realWorldOn ? SCALE_MAX_REAL : SCALE_MAX,
+      keyTimes: sel ? this.keyframeTimes(sel.label) : [],
       realWorld: this.realWorldOn,
       placing: this.placing,
       scaleFactor: sel ? sel.getScaleFactor() : 1,
@@ -568,6 +619,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.selected = s
     s.setSelected(true)
     this.state.selectedName = s.label
+    this.attachGizmo(s)
     this.state.emit("selection")
     // effect handles open the Product tab, where the Scale / Rotate sliders and colour swatches live
     if (s.label.indexOf("FX_") === 0 && this.state.tab !== "product") this.setTab("product")
@@ -687,7 +739,14 @@ export class SpecsFXApp extends BaseScriptComponent {
   setRealWorld(on: boolean): void {
     this.realWorldOn = on
     this.studio.setRealWorld(on)
-    if (!on) this.layoutYaw = 0
+    for (const s of this.allSelectables) s.setScaleRange(SCALE_MIN, on ? SCALE_MAX_REAL : SCALE_MAX)
+    if (!on) {
+      this.layoutYaw = 0
+      if (this.realBar) this.realBar.setVisible(false)
+      this.showPlacementHints(false)
+    }
+    if (this.gizmo) this.gizmo.setScaleMax(on ? SCALE_MAX_REAL : SCALE_MAX)
+    this.applyLifeSize()
     this.applyLayout()
     this.audio.play("click")
     sfxLog("World", on ? "real-world mode ON (virtual floor + backdrop hidden)" : "studio mode")
@@ -697,8 +756,15 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   /** Arm placement: the next pinch on empty space (not on UI) places the set on the surface hit. */
-  armPlacement(): void {
+  /** Arm surface placement: the next fresh pinch on empty space places the set. */
+  private beginPlacing(): void {
     this.placing = true
+    this.placingArmedAt = getTime()
+    this.placingSawPress = false
+  }
+
+  armPlacement(): void {
+    this.beginPlacing()
     this.audio.play("click")
     this.toast("Pinch the spot on your floor or table where the product should go.")
     sfxLog("World", "placement armed — waiting for a pinch on a surface")
@@ -706,8 +772,11 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   private pollPlacementPinch(): void {
+    if (getTime() - this.placingArmedAt < 0.35) return
     for (const it of SIK.InteractionManager.getTargetingInteractors()) {
-      const released = it.previousTrigger !== InteractorTriggerType.None && it.currentTrigger === InteractorTriggerType.None
+      const pressed = it.previousTrigger === InteractorTriggerType.None && it.currentTrigger !== InteractorTriggerType.None
+      if (pressed && !it.currentInteractable) this.placingSawPress = true
+      const released = this.placingSawPress && it.previousTrigger !== InteractorTriggerType.None && it.currentTrigger === InteractorTriggerType.None
       if (!released || it.currentInteractable || !it.startPoint || !it.direction) continue
       const start = it.startPoint
       this.placing = false
@@ -722,6 +791,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** Place the set (product, lights, effects) so the product base sits on a surface hit. */
   placeOnSurface(h: SurfaceHit): void {
     this.placing = false
+    this.showPlacementHints(false)
     this.lastSurfaceHit = h
     const cam = this.mainCamera ? this.mainCamera.getTransform().getWorldPosition() : vec3.zero()
     let target = h.position
@@ -740,7 +810,8 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.applyLayout()
     this.audio.play("drop")
     sfxLog("World", "set placed on " + (h.real ? "REAL surface" : "virtual floor (fallback)") + " at " + target)
-    this.toast(h.real ? "Placed on your surface." : "Placed on the virtual floor (real surfaces work on Specs).")
+    if (this.state.onboardingStep === 3 && !this.state.productPlaced) this.placeProduct()
+    else this.toast(h.real ? "Placed on your surface." : "Placed on the virtual floor (real surfaces work on Specs).")
     this.state.emit("transform")
     if (this.state.tab === "set") this.refreshPanel()
   }
@@ -765,7 +836,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     if (this.ghost) {
       if (!this.realWorldOn) this.ghostBase = this.ghostStudioBase
       else {
-        const side = yawQ.multiplyVec3(new vec3(30, 24, 0))
+        const side = yawQ.multiplyVec3(new vec3(-34, 26, 0))
         const world = this.studio.product.getTransform().getWorldPosition().add(side)
         const parent = this.ghost.getParent()
         this.ghostBase = parent ? parent.getTransform().getInvertedWorldTransform().multiplyPoint(world) : world
@@ -798,11 +869,391 @@ export class SpecsFXApp extends BaseScriptComponent {
     })
   }
 
+  // ======================= real-world authoring UI =======================
+  private buildRealWorldUI(): void {
+    this.gizmo = new SpecsFXGizmo(this.mainCamera ?? null)
+    this.gizmo.onChange = (kind) => this.onGizmoChange(kind)
+    this.gizmo.onDragState = (on) => {
+      if (on) this.audio.play("click")
+    }
+    this.realBar = new SpecsFXRealBarUI(this.sceneObject)
+    this.realBar.onAction = (a) => this.realAction(a)
+    // floor reticle: a glowing ring + dot that lies on the surface you are pointing at
+    const r = (this.reticle = global.scene.createSceneObject("SpecsFX_PlaceReticle"))
+    const ringMat = unlitMaterial(new vec4(1, 0.82, 0.93, 0.95), {twoSided: true})
+    addVisual(child(r, "Ring"), torusMesh(9, 0.45, 8, 56), ringMat)
+    addVisual(child(r, "Ring2"), torusMesh(5, 0.25, 8, 40), unlitMaterial(new vec4(0.72, 0.92, 1, 0.9), {twoSided: true}))
+    addVisual(child(r, "Dot"), sphereMesh(0.9), unlitMaterial(new vec4(1, 1, 1, 1)))
+    r.enabled = false
+    // Asset Library hint sprites (Hint Variety Pack): animated pinch "Tap" and "Drag" hands
+    this.hintTap = this.findByName("RealHint_Tap")
+    this.hintDrag = this.findByName("RealHint_Drag")
+    for (const h of [this.hintTap, this.hintDrag]) if (h) h.enabled = false
+    const holder = this.findByName("SpecsFX_RealHints")
+    if (holder) holder.enabled = true
+  }
+
+  private findByName(name: string): SceneObject | null {
+    const walk = (o: SceneObject): SceneObject | null => {
+      if (o.name === name) return o
+      for (let i = 0; i < o.getChildrenCount(); i++) {
+        const f = walk(o.getChild(i))
+        if (f) return f
+      }
+      return null
+    }
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
+      const f = walk(global.scene.getRootObject(i))
+      if (f) return f
+    }
+    return null
+  }
+
+  private showPlacementHints(on: boolean): void {
+    if (this.reticle) this.reticle.enabled = on
+    if (this.hintTap) this.hintTap.enabled = on
+    if (this.realBar) this.realBar.placeLabel.enabled = on
+    if (on) {
+      this.reticleHit = null
+      this.toast("Look at your floor (or a table) and pinch where the product should land.")
+    }
+  }
+
+  /** Reticle follows the hand ray (or your gaze) onto the surface; hint sprites face you. */
+  private updateRealHints(): void {
+    const cam = this.mainCamera ? this.mainCamera.getTransform() : null
+    if (this.placing && this.reticle && this.reticle.enabled && this.world && cam && !this.reticleBusy) {
+      let start = cam.getWorldPosition()
+      let dir = cam.forward.uniformScale(-1)
+      for (const it of SIK.InteractionManager.getTargetingInteractors()) {
+        if (it.startPoint && it.direction && it.isActive()) {
+          start = it.startPoint
+          dir = it.direction
+          break
+        }
+      }
+      this.reticleBusy = true
+      this.world.hit(start, start.add(dir.normalize().uniformScale(600)), (h) => {
+        this.reticleBusy = false
+        if (!h || !this.reticle) return
+        this.reticleHit = h.position
+        const t = this.reticle.getTransform()
+        t.setWorldPosition(h.position.add(h.normal.uniformScale(0.6)))
+        t.setWorldRotation(quat.rotationFromTo(new vec3(0, 1, 0), h.normal))
+        // constant on-screen size: ~9 cm ring at 1 m, bigger further away
+        const k = Math.max(0.6, cam.getWorldPosition().distance(h.position) / 100) * (1 + 0.12 * Math.sin(this.clock * 5))
+        t.setWorldScale(new vec3(k, k, k))
+      })
+    }
+    const face = (o: SceneObject | null, at: vec3, size: number) => {
+      if (!o || !o.enabled || !cam) return
+      const t = o.getTransform()
+      t.setWorldPosition(at)
+      const d = cam.getWorldPosition().sub(at)
+      t.setWorldRotation(quat.lookAt(d.normalize(), new vec3(0, 1, 0)))
+      t.setWorldScale(new vec3(size, size, size))
+    }
+    if (this.reticle && this.reticle.enabled && cam) {
+      const base = this.reticle.getTransform().getWorldPosition()
+      const k = Math.max(0.6, cam.getWorldPosition().distance(base) / 100)
+      face(this.hintTap, base.add(new vec3(0, (14 + 2 * Math.sin(this.clock * 3)) * k, 0)), 9 * k)
+      if (this.realBar) face(this.realBar.placeLabel, base.add(new vec3(0, 26 * k, 0)), k)
+    }
+    if (this.hintDrag && this.hintDrag.enabled) {
+      if (getTime() > this.hintDragUntil || !this.gizmo || !this.gizmo.attached) this.hintDrag.enabled = false
+      else {
+        const p = this.gizmo.handlePosition(this.gizmo.mode === "move" ? "floor" : this.gizmo.mode === "rotate" ? "ringY" : "scale")
+        if (p && cam) face(this.hintDrag, p.add(new vec3(0, 9, 0)), 9 * Math.max(0.6, cam.getWorldPosition().distance(p) / 100))
+      }
+    }
+  }
+
+  /** After the product lands in real world: compact toolbar + handles on the product. */
+  private openRealWorld(): void {
+    this.lights.setVisible(false)
+    this.studio.showCamera(false)
+    for (const r of this.floatInRoots) r.enabled = false
+    if (this.pills) this.pills.getSceneObject().enabled = false
+    this.realOpen = {effects: false, timeline: false, studio: false}
+    this.applyLifeSize()
+    this.placeRealBar()
+    if (this.realBar) this.realBar.setVisible(true)
+    const prod = this.productSelectable()
+    if (prod) this.select(prod)
+    this.setGizmoMode("move")
+    if (this.hintDrag) {
+      this.hintDrag.enabled = true
+      this.hintDragUntil = getTime() + 6
+    }
+    this.refreshRealBar()
+    this.guide.say("Spec", "It's on your floor, ad-size. Drag the yellow square to slide it, pull the white cube (Scale) to make it even bigger, 1:1 for real size.", [])
+  }
+
+  /** Float the toolbar between you and the product, a little below eye level, facing you. */
+  private placeRealBar(): void {
+    if (!this.realBar || !this.mainCamera) return
+    const cam = this.mainCamera.getTransform()
+    const eye = cam.getWorldPosition()
+    const prod = this.studio.product.getTransform().getWorldPosition()
+    let flat = new vec3(prod.x - eye.x, 0, prod.z - eye.z)
+    if (flat.length < 1) flat = new vec3(0, 0, -1)
+    flat = flat.normalize()
+    const side = new vec3(0, 1, 0).cross(flat).normalize()
+    const pos = eye.add(flat.uniformScale(48)).add(new vec3(0, -24, 0)).add(side.uniformScale(-24))
+    const t = this.realBar.root.getTransform()
+    t.setWorldPosition(pos)
+    const toEye = eye.sub(pos).normalize()
+    t.setWorldRotation(quat.lookAt(toEye, new vec3(0, 1, 0)))
+  }
+
+  // ---------------- real-world size ----------------
+  private unitHeights: {[id: string]: number} = {}
+
+  /** Life-size multiplier for the current product: real height ÷ modelled height. */
+  lifeSizeMultiplier(): number {
+    const id = this.state.product
+    const def = PRODUCTS.filter((p) => p.id === id)[0]
+    const prod = this.productSelectable()
+    if (!def || !prod) return 1
+    if (!this.unitHeights[id]) {
+      const h = this.studio.productHeightAtUnit() // mesh height at product-root scale 1
+      if (h > 0) this.unitHeights[id] = h
+    }
+    const h = this.unitHeights[id]
+    return h > 0 ? def.realHeightCm / (h * prod.authoredScaleX()) : 1
+  }
+
+
+  /** Real world: the product's 1.0× is life size. Studio: the authored size. */
+  applyLifeSize(): void {
+    const prod = this.productSelectable()
+    if (!prod) return
+    const k = this.realWorldOn ? this.lifeSizeMultiplier() : 1
+    prod.setBaseMultiplier(k)
+    // CGI / FOOH ads show the product huge: real world starts at the Giant size (1:1 = life size)
+    if (this.realWorldOn) prod.setScaleFactor(GIANT_SCALE)
+    this.state.productScalePct = Math.round(prod.getScaleFactor() * 100)
+    sfxLog("World", this.realWorldOn ? "giant start: " + this.productHeightCm().toFixed(0) + " cm tall (" + GIANT_SCALE + "× life; model ×" + k.toFixed(2) + ")" : "studio size")
+  }
+
+  /** Current product height in cm. */
+  productHeightCm(): number {
+    const prod = this.productSelectable()
+    const id = this.state.product
+    const def = PRODUCTS.filter((p) => p.id === id)[0]
+    if (!prod || !def) return 0
+    return this.realWorldOn ? def.realHeightCm * prod.getScaleFactor() : this.studio.productHeightAtUnit() * prod.root.getTransform().getWorldScale().y
+  }
+
+  private sizeText(sel: SpecsFXSelectable): string {
+    if (sel.label === "SpecsFX_Product" && this.realWorldOn) {
+      const f = sel.getScaleFactor()
+      const h = this.productHeightCm()
+      const hs = h >= 100 ? (h / 100).toFixed(2) + " m" : Math.round(h) + " cm"
+      return (Math.abs(f - 1) < 0.03 ? "Life size" : f.toFixed(1) + "× life") + " · " + hs + " tall"
+    }
+    return "Scale " + sel.getScaleFactor().toFixed(1) + "×"
+  }
+
+  /** Smoothly scale the product to `f` × life size (1:1 / Giant buttons). */
+  scaleProductTo(f: number): void {
+    const prod = this.productSelectable()
+    if (!prod || prod.locked) return
+    const from = prod.getScaleFactor()
+    animate({
+      duration: 0.8,
+      easing: "ease-in-out-cubic",
+      update: (p) => {
+        prod.setScaleFactor(from + (f - from) * p)
+        this.state.emit("transform")
+        if (this.realBar) this.realBar.setStatus(this.sizeText(prod))
+      }
+    })
+    this.audio.play("whoosh")
+  }
+
+  private productSelectable(): SpecsFXSelectable | null {
+    return this.allSelectables.filter((x) => x.label === "SpecsFX_Product")[0] ?? null
+  }
+
+  private attachGizmo(s: SpecsFXSelectable | null): void {
+    if (!this.gizmo) return
+    // the backdrop and virtual camera keep their own controls; everything else gets handles
+    const ok = s && s.label !== "Backdrop" && s.label !== "PlacementSpot"
+    this.gizmo.setScaleMax(this.realWorldOn ? SCALE_MAX_REAL : SCALE_MAX)
+    this.gizmo.attach(ok ? s : null)
+    this.refreshRealBar()
+  }
+
+  setGizmoMode(m: GizmoMode): void {
+    if (!this.gizmo) return
+    this.gizmo.setMode(m)
+    if (!this.gizmo.attached) this.attachGizmo(this.selected ?? this.productSelectable())
+    this.refreshRealBar()
+  }
+
+  private lastGizmoRefresh = 0
+  private onGizmoChange(kind: string): void {
+    this.state.emit("transform")
+    const sel = this.selectedOrProduct()
+    if (sel && sel.label === "SpecsFX_Product") this.state.productScalePct = Math.round(sel.getScaleFactor() * 100)
+    // keep the inspector sliders in step, at most ~6×/s while dragging
+    if (this.state.tab === "product" && getTime() - this.lastGizmoRefresh > 0.16) {
+      this.lastGizmoRefresh = getTime()
+      this.refreshPanel()
+    }
+    if (kind === "scale" && this.realBar) this.realBar.setStatus(this.sizeText(sel))
+  }
+
+  private refreshRealBar(): void {
+    if (!this.realBar) return
+    const sel = this.gizmo && this.gizmo.attached ? this.gizmo.attached : null
+    const nice = (l: string) => (l === "SpecsFX_Product" ? "Product" : l.indexOf("FX_") === 0 ? l.substring(3).replace("text_", "Text ") : l)
+    const tool = this.gizmo ? this.gizmo.mode : "move"
+    const how =
+      tool === "move" ? "drag the yellow square or an arrow" : tool === "rotate" ? "drag a ring to turn it" : "pull the white cube to resize"
+    let msg = sel ? nice(sel.label) + " · " + how : "Pinch your product or an effect to select it"
+    if (this.selected && this.selected.locked) msg = nice(this.selected.label) + " is locked"
+    this.realBar.setStatus(msg)
+    this.realBar.setActive(tool, this.realOpen, this.state.recording)
+  }
+
+  /** The float-in root that holds a window (Window_Left / Window_TabBar live under LeftDock). */
+  private windowRoot(name: string): SceneObject | null {
+    for (const r of this.floatInRoots) {
+      if (r.name === name) return r
+      for (let i = 0; i < r.getChildrenCount(); i++) if (r.getChild(i).name === name) return r
+    }
+    return null
+  }
+
+  private setWindowOpen(name: string, on: boolean): void {
+    const r = this.windowRoot(name)
+    if (r) r.enabled = on
+  }
+
+  /** Toolbar taps. */
+  realAction(a: RealBarAction): void {
+    this.audio.play("click")
+    if (a === "move" || a === "rotate" || a === "scale") this.setGizmoMode(a)
+    else if (a === "key") this.setKeyframe()
+    else if (a === "life") this.scaleProductTo(1)
+    else if (a === "giant") this.scaleProductTo(GIANT_SCALE)
+    else if (a === "record") this.record()
+    else if (a === "effects") {
+      this.realOpen.effects = !this.realOpen.effects
+      if (this.realOpen.effects) this.setTab("presets")
+    } else if (a === "timeline") {
+      this.realOpen.timeline = !this.realOpen.timeline
+    } else if (a === "studio") {
+      this.realOpen.studio = !this.realOpen.studio
+      const on = this.realOpen.studio
+      if (this.pills) this.pills.getSceneObject().enabled = on
+      this.lights.setVisible(on)
+      this.studio.showCamera(on)
+    }
+    if (a === "effects" || a === "timeline" || a === "studio") {
+      const o = this.realOpen
+      for (const r of this.floatInRoots) r.enabled = o.studio
+      if (o.effects) this.setWindowOpen("Window_Left", true)
+      if (o.timeline) this.setWindowOpen("Window_Timeline", true)
+    }
+    this.applyLayout()
+    this.refreshRealBar()
+  }
+
+  /**
+   * Clean take: while recording in real world, hide every authoring aid (toolbar, handles, outline,
+   * effect grab orbs, labels, the ghost guide, open windows) so the recorded shot is just the
+   * product, the effects and the room. Everything comes back when the take ends.
+   */
+  private cleanSaved: {windows: boolean[]; ghost: boolean} | null = null
+  private setCleanTake(on: boolean): void {
+    if (!this.realWorldOn) return
+    if (on) {
+      this.cleanSaved = {windows: this.floatInRoots.map((r) => r.enabled), ghost: this.ghost ? this.ghost.enabled : false}
+      for (const r of this.floatInRoots) r.enabled = false
+      if (this.realBar) this.realBar.setVisible(false)
+      if (this.gizmo) this.gizmo.root.enabled = false
+      if (this.selected) this.selected.setSelected(false)
+      this.effects.setHandlesVisible(false)
+      this.labels.getSceneObject().enabled = false
+      if (this.ghost) this.ghost.enabled = false
+      if (this.hintDrag) this.hintDrag.enabled = false
+      this.guide.hide()
+    } else if (this.cleanSaved) {
+      this.floatInRoots.forEach((r, i) => (r.enabled = this.cleanSaved!.windows[i]))
+      if (this.realBar) this.realBar.setVisible(true)
+      if (this.gizmo) this.gizmo.attach(this.selected)
+      if (this.selected) this.selected.setSelected(true)
+      this.effects.setHandlesVisible(true)
+      this.labels.getSceneObject().enabled = true
+      if (this.ghost) this.ghost.enabled = this.cleanSaved.ghost
+      this.cleanSaved = null
+    }
+  }
+
+  get isCleanTake(): boolean {
+    return this.cleanSaved !== null
+  }
+
+  // ======================= keyframes =======================
+  /** pose keyframes per selectable label, sorted by time (local transform of the object) */
+  private keyframes: {[label: string]: {t: number; pos: vec3; rot: quat; scale: vec3}[]} = {}
+
+  /** Record the selected object's pose at the playhead (replaces a key within 0.05 s). */
+  setKeyframe(): void {
+    const s = this.selectedOrProduct()
+    const t = s.root.getTransform()
+    const time = this.state.time
+    const list = (this.keyframes[s.label] = (this.keyframes[s.label] ?? []).filter((k) => Math.abs(k.t - time) > 0.05))
+    list.push({t: time, pos: t.getLocalPosition(), rot: t.getLocalRotation(), scale: t.getLocalScale()})
+    list.sort((a, b) => a.t - b.t)
+    this.audio.play("click")
+    this.toast("◆ Key set on " + s.label + " at " + time.toFixed(1) + " s (" + list.length + " keys)")
+    sfxLog("Timeline", "keyframe " + s.label + " @" + time.toFixed(2) + "s → " + list.length + " keys")
+    if (this.state.tab === "product") this.refreshPanel()
+  }
+
+  clearKeyframes(): void {
+    const s = this.selectedOrProduct()
+    delete this.keyframes[s.label]
+    this.toast("Keys cleared on " + s.label)
+    if (this.state.tab === "product") this.refreshPanel()
+  }
+
+  keyframeTimes(label: string): number[] {
+    return (this.keyframes[label] ?? []).map((k) => k.t)
+  }
+
+  /** Pose every keyframed object at timeline time t (linear position/scale, slerped rotation). */
+  private applyKeyframes(t: number): void {
+    for (const label of Object.keys(this.keyframes)) {
+      const keys = this.keyframes[label]
+      const sel = this.allSelectables.filter((x) => x.label === label)[0]
+      if (!sel || keys.length === 0 || sel.locked) continue
+      let a = keys[0], b = keys[keys.length - 1]
+      for (let i = 0; i < keys.length - 1; i++) if (t >= keys[i].t && t <= keys[i + 1].t) {
+        a = keys[i]
+        b = keys[i + 1]
+      }
+      let u = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 0
+      if (t <= keys[0].t) (a = keys[0]), (b = keys[0]), (u = 0)
+      if (t >= keys[keys.length - 1].t) (a = keys[keys.length - 1]), (b = a), (u = 0)
+      const e = u * u * (3 - 2 * u) // ease in/out between keys
+      const tr = sel.root.getTransform()
+      tr.setLocalPosition(vec3.lerp(a.pos, b.pos, e))
+      tr.setLocalScale(vec3.lerp(a.scale, b.scale, e))
+      tr.setLocalRotation(quat.slerp(a.rot, b.rot, e))
+    }
+  }
+
   // ======================= lock =======================
   /** Lock / unlock the current selection in place. */
   setSelectedLocked(on: boolean): void {
     const s = this.selectedOrProduct()
     s.setLocked(on)
+    this.attachGizmo(s)
     this.audio.play("click")
     sfxLog("App", (on ? "locked " : "unlocked ") + s.label)
     this.state.emit("transform")
@@ -847,6 +1298,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   setProduct(id: ProductId): void {
     this.state.product = id
     this.studio.setProduct(id)
+    if (this.realWorldOn) this.applyLifeSize()
     this.state.emit("product")
     if (this.state.onboardingStep >= 4) this.refreshPanel()
   }
@@ -963,6 +1415,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   seek(t: number): void {
     this.state.setTime(t)
     this.effects.clearParticles()
+    if (this.state.productPlaced) this.applyKeyframes(this.state.time)
   }
 
   moveClip(id: number, start: number): void {
@@ -983,17 +1436,21 @@ export class SpecsFXApp extends BaseScriptComponent {
       return
     }
     this.state.recording = true
+    this.setCleanTake(true)
     this.state.time = 0
     this.effects.clearParticles()
     this.studio.setTally(true)
     this.audio.play("record")
     this.play()
-    this.guide.say("Spec", "Recording. I'll save it when the timeline ends.", [])
+    if (!this.realWorldOn) this.guide.say("Spec", "Recording. I'll save it when the timeline ends.", [])
+    this.refreshRealBar()
     sfxLog("App", "recording started")
   }
 
   private finishRecording(): void {
     this.state.recording = false
+    this.setCleanTake(false)
+    this.refreshRealBar()
     this.studio.setTally(false)
     const n = this.state.shots.length + 1
     this.state.shots.push({name: "Take " + n, len: TIMELINE_LEN, ratio: this.state.cameraRatio, example: false, libraryUrl: ""})
@@ -1217,6 +1674,7 @@ export class SpecsFXApp extends BaseScriptComponent {
         if (s.recording) this.finishRecording()
       }
     }
+    if (s.productPlaced && s.playing) this.applyKeyframes(s.time)
     if (s.productPlaced) {
       const active = s.activeClips(s.time)
       const live = s.playing || s.time > 0.001

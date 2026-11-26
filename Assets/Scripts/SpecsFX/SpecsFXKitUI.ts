@@ -8,6 +8,7 @@
  * Snap yellow only as a tiny highlight). Must not: hold app state.
  * Only UI modules import this file (Hard Rule 3: UIKit lives in *UI.ts).
  */
+import "./SpecsFXTheme"
 import {FlexLayout} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
 import {FlexItem} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
 import {FlexAlign, FlexDirection, FlexJustify, FlexWrap} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
@@ -190,6 +191,7 @@ export interface ButtonOpts {
   role?: TextRole
   labelColor?: vec4
   iconSize?: number
+  wrap?: boolean
 }
 
 /** UIKit Button with a width-budgeted raw-Text label (and optional leading icon). */
@@ -327,6 +329,7 @@ export interface StackLine {
   align?: "left" | "center" | "right"
   icon?: Texture
   iconSize?: number
+  wrap?: boolean
 }
 
 /**
@@ -344,7 +347,7 @@ export function stack(parent: SceneObject, w: number, h: number, lines: StackLin
       icon(cell, l.icon, l.iconSize ?? l.h)
       out.push(null)
     } else {
-      out.push(makeText(cell, l.text, l.role, w, l.h, {align: l.align, color: l.color}))
+      out.push(makeText(cell, l.text, l.role, w, l.h, {align: l.align, color: l.color, wrap: l.wrap}))
     }
   }
   return out

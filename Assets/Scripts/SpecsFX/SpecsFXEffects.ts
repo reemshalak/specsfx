@@ -16,6 +16,7 @@ import {SpecsFXSelectable} from "./SpecsFXSelectable"
 import {addVisual, boxMesh, child, cylinderMesh, pbrMaterial, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
 import {TEXT_BLOCKS, hexToVec4, presetLibs} from "./SpecsFXData"
 import {sfxLog} from "./SpecsFXLog"
+import {dropIntoWater, dropOnSurface, floatState, impactShake} from "./SpecsFXPhysics"
 
 type Kind = "drop" | "fire" | "petal" | "ring" | "cream" | "boom" | "drip" | "spark"
 
@@ -175,6 +176,8 @@ export class SpecsFXEffects extends BaseScriptComponent {
       const sel = new SpecsFXSelectable(h, "FX_" + name, {size: new vec3(7, 7, 7)}, (s) => this.onSelect(s))
       this.fxSelectables.push(sel)
       this.selByName[name] = sel
+      // real-world effects (flood, floor break) slide along the floor plane when dragged
+      if (name.indexOf("world_") === 0) sel.manipulation.enableYTranslation = false
       if (this.textInner[name]) {
         // text blocks are grabbed by their words: no orb, grab box fitted to the text
         orb.enabled = false
@@ -183,6 +186,19 @@ export class SpecsFXEffects extends BaseScriptComponent {
       }
       fx.enabled = true
       h.enabled = false
+    }
+    // Hole In The Ground ships a cartoon rainbow material: re-skin the crater walls as rough rock
+    const crater = this.lib["crater"]
+    if (crater) {
+      const rock = pbrMaterial(hexToVec4("#8a7f73"), 0, 0.95)
+      const visit = (o: SceneObject) => {
+        if (o.name === "Hole") {
+          const r = o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+          if (r) r.mainMaterial = rock
+        }
+        for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+      }
+      visit(crater)
     }
     // the water-waves material ships on a square plane; give it a round pool (Ø ~60 cm) instead
     const rip = this.lib["ripples"]
@@ -225,6 +241,11 @@ export class SpecsFXEffects extends BaseScriptComponent {
 
   // ---------------- real-world effects (built at runtime, animated by clip progress) ----------------
   private animators: {[name: string]: (p: number) => void} = {}
+  /** timeline time of the current drop's first impact (null = no drop playing) */
+  private impactT: number | null = null
+  /** current ocean water level above the surface (cm), or null when no flood is playing */
+  private waterY: number | null = null
+  private contactFired: {[clipId: number]: number} = {}
 
   private buildWorldEffects(root: SceneObject): void {
     const base = new vec3(0, -this.emitterHeight, 0) // product base (on the surface in real-world mode)
@@ -239,7 +260,9 @@ export class SpecsFXEffects extends BaseScriptComponent {
     this.animators["world_ocean"] = (p) => {
       const spread = 0.05 + 0.95 * ease(Math.min(1, p / 0.45))
       sheet.getTransform().setLocalScale(new vec3(spread, 1, spread))
-      sheet.getTransform().setLocalPosition(new vec3(0, -1 + 7 * ease(Math.min(1, p / 0.7)), 0))
+      const level = -1 + 7 * ease(Math.min(1, p / 0.7))
+      sheet.getTransform().setLocalPosition(new vec3(0, level, 0))
+      this.waterY = level
       const r = 0.3 + 5.2 * ease(Math.min(1, p / 0.45))
       foam.getTransform().setLocalScale(new vec3(r, 1, r))
       foam.getTransform().setLocalPosition(new vec3(0, -0.5 + 7 * ease(Math.min(1, p / 0.7)), 0))
@@ -248,10 +271,11 @@ export class SpecsFXEffects extends BaseScriptComponent {
     // (Glow, not darkness: the Specs display is additive, so a dark hole would be invisible.)
     const brk = child(root, "LVFX_world_break", base)
     const magmaMat = unlitMaterial(hexToVec4("#ff7a2e", 0.95), {blend: BlendMode.Add})
-    const pit = child(brk, "MagmaPit", new vec3(0, 0.2, 0))
-    addVisual(pit, cylinderMesh(30, 0.4, 64), magmaMat)
-    const core = child(brk, "MagmaCore", new vec3(0, 0.5, 0))
-    addVisual(core, cylinderMesh(16, 0.4, 48), unlitMaterial(hexToVec4("#ffe08a", 1), {blend: BlendMode.Add}))
+    // magma glows at the bottom of the crater (seen through the hole), not on the floor surface
+    const pit = child(brk, "MagmaPit", new vec3(0, -38, 0))
+    addVisual(pit, cylinderMesh(17, 0.4, 64), magmaMat)
+    const core = child(brk, "MagmaCore", new vec3(0, -37.6, 0))
+    addVisual(core, cylinderMesh(9, 0.4, 48), unlitMaterial(hexToVec4("#ffe08a", 1), {blend: BlendMode.Add}))
     const cracks: SceneObject[] = []
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + (i % 2) * 0.2
@@ -274,6 +298,13 @@ export class SpecsFXEffects extends BaseScriptComponent {
       for (const c of cracks) c.getTransform().setLocalScale(new vec3(1, 1, Math.max(0.001, crackP)))
       const open = ease(Math.max(0, Math.min(1, (p - 0.15) / 0.35)))
       pit.getTransform().setLocalScale(new vec3(Math.max(0.001, open), 1, Math.max(0.001, open)))
+      // the crater (Hole In The Ground: hole mesh + floor occluder) opens with the pit
+      const crater = this.lib["crater"]
+      if (crater) {
+        // the ground gives way fast: fully open within the first 20% of the break
+        const c = p <= 0 ? 0 : 0.15 + 0.85 * ease(Math.min(1, p / 0.2))
+        crater.getTransform().setLocalScale(this.libScale["crater"].uniformScale(Math.max(0.001, c)))
+      }
       const pulse = 0.85 + 0.15 * Math.sin(p * 40)
       core.getTransform().setLocalScale(new vec3(Math.max(0.001, open * pulse), 1, Math.max(0.001, open * pulse)))
       // chunks: burst at 25% of the clip, arc up (peak ~0.5–0.8 m) and land by 75%, then rest
@@ -384,6 +415,18 @@ export class SpecsFXEffects extends BaseScriptComponent {
     const h = this.handles[name]
     if (h) h.enabled = on
     else this.lib[name].enabled = on
+  }
+
+  /** Show / hide the pink grab orbs + rings (hidden for a clean recorded take). */
+  setHandlesVisible(on: boolean): void {
+    for (const name of Object.keys(this.handles)) {
+      const h = this.handles[name]
+      const show = on && !this.textInner[name]
+      for (let i = 0; i < h.getChildrenCount(); i++) {
+        const c = h.getChild(i)
+        if (c.name === "HandleOrb" || c.name === "HandleRing") c.enabled = show
+      }
+    }
   }
 
   /** Library effect names (for UI / tests). */
@@ -533,11 +576,52 @@ export class SpecsFXEffects extends BaseScriptComponent {
     for (const c of allClips) if (t < c.start) this.fired[c.id] = false
     const spawnKinds: {[k: string]: number} = {}
     this.syncLibrary(active)
+    for (const c of allClips) if (t < c.start) this.contactFired[c.id] = -1
+    // pre-pass: water level (ocean) and drop physics, so other effects can react to the impact
+    this.waterY = null
+    const ocean = active.filter((c) => c.pid === "ocean")[0]
+    if (ocean && this.animators["world_ocean"]) this.animators["world_ocean"](Math.max(0, Math.min(1, (t - ocean.start) / ocean.len)))
+    this.impactT = null
+    const drop = active.filter((c) => c.pid === "drop")[0]
+    if (drop) {
+      const s = t - drop.start
+      const st = this.waterY !== null ? dropIntoWater(s, this.waterY) : dropOnSurface(s)
+      m.dropY += st.y
+      m.tiltX += st.tiltX
+      m.tiltZ += st.tiltZ
+      m.squash += st.squash
+      m.shake = Math.max(m.shake, impactShake(st.sinceImpact, this.waterY !== null ? 0.7 : 1.4))
+      this.impactT = drop.start + st.impactAt
+      // one burst per contact (first contact = big; later bounces = small)
+      if (playing && st.contactIndex >= 0 && (this.contactFired[drop.id] ?? -1) < st.contactIndex) {
+        this.contactFired[drop.id] = st.contactIndex
+        if (this.waterY !== null) this.splashBurst(this.waterY)
+        else this.dustBurst(st.contactIndex === 0 ? 1 : 0.35)
+      }
+    } else if (ocean && this.waterY !== null) {
+      // no drop: the product floats on the flood (dip → bob → wave tilt)
+      const f = floatState(t, this.waterY - 6)
+      m.dropY += Math.max(0, f.y)
+      m.tiltX += f.tiltX * Math.min(1, Math.max(0, this.waterY) / 4)
+      m.tiltZ += f.tiltZ * Math.min(1, Math.max(0, this.waterY) / 4)
+    }
     for (const c of active) {
+      if (c.pid === "ocean" || c.pid === "drop") continue
       const usesLib = this.hasLibrary(c.pid)
       const libs = presetLibs(c.pid)
       if (libs.length && this.animators[libs[0]]) {
-        this.animators[libs[0]](Math.max(0, Math.min(1, (t - c.start) / c.len)))
+        let p = Math.max(0, Math.min(1, (t - c.start) / c.len))
+        // floor break reacts to the drop: it starts at the moment of impact
+        if (libs[0] === "world_break" && this.impactT !== null && this.impactT > c.start) {
+          const span = Math.max(0.5, c.start + c.len - this.impactT)
+          p = Math.max(0, Math.min(1, (t - this.impactT) / span))
+          if (p > 0) {
+            m.shake = Math.max(m.shake, impactShake(t - this.impactT, 2.2))
+            // the product embeds into the crater it made
+            m.dropY -= 9 * ease(Math.min(1, (t - this.impactT) / 0.3))
+          }
+        }
+        this.animators[libs[0]](p)
         continue
       }
       if (this.textInner[c.pid]) {
@@ -582,18 +666,6 @@ export class SpecsFXEffects extends BaseScriptComponent {
         case "drip":
           spawnKinds["drip"] = 9
           break
-        case "drop": {
-          // falls from ~1.2 m above with two soft bounces
-          const fall = Math.min(1, p / 0.45)
-          let y = 120 * (1 - fall * fall)
-          if (p > 0.45) {
-            const b = (p - 0.45) / 0.55
-            y = Math.abs(Math.sin(b * Math.PI * 2)) * 14 * (1 - b)
-          }
-          m.dropY += y
-          if (p > 0.43 && p < 0.5) spawnKinds["ring"] = 3
-          break
-        }
         case "beat":
           m.beatPulse += Math.max(0, Math.sin(t * Math.PI * 4)) * 0.05
           break
@@ -765,6 +837,75 @@ export class SpecsFXEffects extends BaseScriptComponent {
     p.mat.mainPass.blendMode = blend
     p.obj.enabled = true
     this.place(p, 1)
+  }
+
+  /** Impact dust: low, radial, soft puffs + a ground ring (reads as weight hitting the floor). */
+  private dustBurst(strength: number): void {
+    this.onSfx("drop")
+    const {base} = this.anchor()
+    const n = Math.round(46 * strength)
+    for (let i = 0; i < n; i++) {
+      const p = this.take()
+      if (!p) return
+      const a = Math.random() * Math.PI * 2, sp = this.rnd(35, 90) * strength
+      p.kind = "boom"
+      p.alive = true
+      p.age = 0
+      p.rmv.mesh = this.sphere
+      p.pos = base.add(new vec3(Math.cos(a) * 6, 1, Math.sin(a) * 6))
+      p.vel = new vec3(Math.cos(a) * sp, this.rnd(8, 30) * strength, Math.sin(a) * sp)
+      p.g = -30
+      p.life = this.rnd(0.9, 1.6)
+      p.r = this.rnd(1.2, 2.8) * (0.6 + strength * 0.4)
+      p.floorY = base.y
+      p.color = hexToVec4(Math.random() < 0.5 ? "#efe9df" : "#d9d2c8", 0.75)
+      p.mat.mainPass.blendMode = BlendMode.Normal
+      p.obj.enabled = true
+      this.place(p, 1)
+    }
+    this.spawn("ring")
+  }
+
+  /** Water entry: a crown of droplets thrown up and out + expanding ripple rings on the surface. */
+  private splashBurst(waterY: number): void {
+    this.onSfx("drop")
+    const {base} = this.anchor()
+    const surf = base.add(new vec3(0, waterY, 0))
+    for (let i = 0; i < 60; i++) {
+      const p = this.take()
+      if (!p) return
+      const a = Math.random() * Math.PI * 2, out = this.rnd(25, 70)
+      p.kind = "drop"
+      p.alive = true
+      p.age = 0
+      p.rmv.mesh = this.sphere
+      p.pos = surf.add(new vec3(Math.cos(a) * 7, 0.5, Math.sin(a) * 7))
+      p.vel = new vec3(Math.cos(a) * out, this.rnd(110, 200), Math.sin(a) * out)
+      p.g = -520
+      p.life = this.rnd(0.6, 1)
+      p.r = this.rnd(0.35, 0.8)
+      p.floorY = surf.y - 1
+      p.color = hexToVec4("#d6f1ff", 0.95)
+      p.mat.mainPass.blendMode = BlendMode.Normal
+      p.obj.enabled = true
+      this.place(p, 1)
+    }
+    for (let i = 0; i < 3; i++) {
+      const r = this.take()
+      if (!r) return
+      r.kind = "ring"
+      r.alive = true
+      r.age = -i * 0.25
+      r.rmv.mesh = this.ring
+      r.pos = surf.add(new vec3(0, 0.4, 0))
+      r.vel = vec3.zero()
+      r.g = 0
+      r.life = 1.9
+      r.r = 3
+      r.floorY = -1e9
+      r.color = new vec4(1, 1, 1, 0.9)
+      r.obj.enabled = true
+    }
   }
 
   private burst(): void {

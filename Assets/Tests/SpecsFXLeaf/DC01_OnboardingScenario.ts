@@ -25,6 +25,8 @@ export class DC01_OnboardingScenario extends Scenario {
 
     await ix.tap("Btn_Start", 600)
     expect(a.onboardingStep, "Start → step 1").toBe(1)
+    await ix.tap("Btn_Mode_studio", 600)
+    expect(a.onboardingStep, "mode pick → still choosing").toBe(1)
 
     await ix.tap("Btn_Product_can", 600)
     expect(a.onboardingStep, "product pick → step 2").toBe(2)

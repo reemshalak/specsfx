@@ -21,6 +21,13 @@ import {VFX05_TextEditLockScenario} from "./VFX05_TextEditLockScenario"
 import {VFX06_TypeModeShowcaseScenario} from "./VFX06_TypeModeShowcaseScenario"
 import {WRL01_SurfaceProbeScenario} from "./WRL01_SurfaceProbeScenario"
 import {WRL02_RealWorldModeScenario} from "./WRL02_RealWorldModeScenario"
+import {WRL03_PhysicsScenario} from "./WRL03_PhysicsScenario"
+import {WRL04_RealWorldStartScenario} from "./WRL04_RealWorldStartScenario"
+import {ONB01_StepShowcaseScenario} from "./ONB01_StepShowcaseScenario"
+import {WRL05_KeyframesScenario} from "./WRL05_KeyframesScenario"
+import {HERO01_CanCrashScenario} from "./HERO01_CanCrashScenario"
+import {WRL06_GuidedRealWorldScenario} from "./WRL06_GuidedRealWorldScenario"
+import {DEMO01_RealWorldShotScenario} from "./DEMO01_RealWorldShotScenario"
 
 @component
 export class LeafIndex extends BaseScriptComponent {
@@ -46,6 +53,13 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "VFX05_TextEditLock", typename: VFX05_TextEditLockScenario.getTypeName()},
     {id: "VFX06_TypeModeShowcase", typename: VFX06_TypeModeShowcaseScenario.getTypeName()},
     {id: "WRL01_SurfaceProbe", typename: WRL01_SurfaceProbeScenario.getTypeName()},
-    {id: "WRL02_RealWorldMode", typename: WRL02_RealWorldModeScenario.getTypeName(), parameters: {keep: "0"}}
+    {id: "WRL02_RealWorldMode", typename: WRL02_RealWorldModeScenario.getTypeName(), parameters: {keep: "0"}},
+    {id: "WRL03_Physics", typename: WRL03_PhysicsScenario.getTypeName(), parameters: {keep: "0"}},
+    {id: "WRL04_RealWorldStart", typename: WRL04_RealWorldStartScenario.getTypeName()},
+    {id: "ONB01_StepShowcase", typename: ONB01_StepShowcaseScenario.getTypeName(), parameters: {step: "3"}},
+    {id: "WRL05_Keyframes", typename: WRL05_KeyframesScenario.getTypeName()},
+    {id: "HERO01_CanCrash", typename: HERO01_CanCrashScenario.getTypeName(), parameters: {at: "1.2"}},
+    {id: "WRL06_GuidedRealWorld", typename: WRL06_GuidedRealWorldScenario.getTypeName(), parameters: {keep: "1", stop: "none"}},
+    {id: "DEMO01_RealWorldShot", typename: DEMO01_RealWorldShotScenario.getTypeName(), parameters: {pace: "1.2"}}
   ]
 }
