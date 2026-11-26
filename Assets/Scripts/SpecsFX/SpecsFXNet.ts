@@ -138,8 +138,8 @@ export class SpecsFXNet {
   }
 
   /** Upload a shot manifest; resolves with a public URL or a stand-in link. */
-  async uploadShot(manifest: string, productId: string): Promise<UploadResult> {
-    const id = productId + "-" + Date.now().toString(36)
+  async uploadShot(manifest: string, productId: string, fileId?: string): Promise<UploadResult> {
+    const id = fileId || productId + "-" + Date.now().toString(36)
     const standIn = "https://specsfx.app/library/" + id + ".glb"
     if (!hasSupabase()) {
       await wait(1400)

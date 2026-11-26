@@ -15,7 +15,7 @@ export class DC08_RecordIKScenario extends Scenario {
     await sleep(500)
     const a = app()
     await ensureStudio(new SpecsFXInteractor())
-    if (a.isRecording) await waitUntil(() => !a.isRecording, 15000)
+    if (a.isRecording) await waitUntil(() => !a.isRecording, 20000)
     const rec = DiagnosticRecorder.getInstance()
     rec.reset()
     const ik = createIKInteractor()
@@ -25,7 +25,7 @@ export class DC08_RecordIKScenario extends Scenario {
     const report = rec.getAll().length ? rec.toReport() : "none"
     log("DC08-IK diagnostics: " + report)
     expect(a.isRecording, "IK pinch on Record started recording").toBe(true)
-    await waitUntil(() => !a.isRecording, 16000)
+    await waitUntil(() => !a.isRecording, 20000)
     await sleep(400)
     expect(a.shots.length).toBe(n0 + 1)
     expect(rec.getAll().length, "reach diagnostics for Btn_Record: " + report).toBe(0)

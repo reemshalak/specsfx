@@ -45,6 +45,8 @@ export class DEMO01_RealWorldShotScenario extends Scenario {
     await ix.tap("Btn_Real_move", pace)
     // clean take
     await ix.tap("Btn_Real_record", 300)
+    if (!a.isCountingDown) throw new Error("Record take did not count down")
+    await waitUntil(() => !a.isCountingDown, 4500, () => "countdown never ended")
     if (!a.isRecording) throw new Error("Record did not start")
     if (obj("Window_RealBar").enabled) throw new Error("toolbar still visible during the take")
     await waitUntil(() => !a.isRecording, 20000, () => "take did not finish")

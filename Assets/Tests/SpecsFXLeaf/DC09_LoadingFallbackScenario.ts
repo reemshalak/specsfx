@@ -49,7 +49,16 @@ export class DC09_LoadingFallbackScenario extends Scenario {
     log(`DC09 voice fallback seen: "${voiceFallback}"`)
     if (voiceFallback === "") failures.push("Ask Spec: no Voice fallback recorded")
     await step("Tripo3D", async () => openTab(ix, "Product"), "Btn_PhotoTo3D", "Tripo3D", "Tripo3D:", 8000)
-    await step("Upload", async () => {}, "Btn_SendLibrary", "Upload", "Upload:", 8000)
+    if (a.sync.enabled) {
+      // Supabase keys present: the upload really happens — loading card, then a real library link
+      const w = watch(() => card.isEnabledInHierarchy)
+      await ix.tap("Btn_SendLibrary", 100)
+      await waitUntil(() => w.seen() && !card.enabled && a.lastLibraryUrl.indexOf("supabase.co") >= 0, 12000, () => `upload: card seen=${w.seen()} url="${a.lastLibraryUrl}"`).catch(() => {})
+      w.stop()
+      log(`DC09 Upload (keys present): cardSeen=${w.seen()} url=${a.lastLibraryUrl}`)
+      if (!w.seen()) failures.push("Upload: loading card never shown")
+      if (a.lastLibraryUrl.indexOf("supabase.co") < 0) failures.push("Upload: no real library link (" + a.lastFallbackUsed + ")")
+    } else await step("Upload", async () => {}, "Btn_SendLibrary", "Upload", "Upload:", 8000)
     if (failures.length) throw new Error("DC09 failures: " + failures.join("; "))
   }
 }

@@ -125,6 +125,8 @@ export class SpecsFXStudio extends BaseScriptComponent {
   private unboxBox: SceneObject
   private frameBars: SceneObject[] = []
   private frustum: SceneObject[] = []
+  /** inner 90% action-safe guide (like Blender's safe areas / AE's title-action safe) */
+  private safeBars: SceneObject[] = []
   private frameMat: Material
   private tally: SceneObject
   private tallyMat: Material
@@ -147,6 +149,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
     this.buildTable()
     this.buildBackdrop()
     this.buildCamera()
+    this.buildSafeFrame()
     this.buildUnbox()
     this.selectables.push(
       new SpecsFXSelectable(this.product, "SpecsFX_Product", {size: new vec3(16, 27, 16), center: new vec3(0, 13.5, 0), lockY: true}, (s) => this.onSelect(s))
@@ -241,12 +244,22 @@ export class SpecsFXStudio extends BaseScriptComponent {
       addVisual(c, sphereMesh(0.55), cornerMat)
       this.frameBars.push(c)
     }
-    const lineMat = unlitMaterial(new vec4(1, 1, 1, 0.18), {blend: BlendMode.Normal, depthWrite: false})
+    // frustum: lens → frame corners, thick and tinted so the shot volume reads at arm's length
+    const lineMat = unlitMaterial(new vec4(0.72, 0.93, 1, 0.6), {blend: BlendMode.Normal, depthWrite: false})
     for (let i = 0; i < 4; i++) {
       const l = child(this.virtualCamera.getParent() ?? this.cameraFrame, "FrustumLine" + i)
-      addVisual(l, boxMesh(0.08, 0.08, 1), lineMat)
+      addVisual(l, boxMesh(0.28, 0.28, 1), lineMat)
       l.enabled = false
       this.frustum.push(l)
+    }
+  }
+
+  private buildSafeFrame(): void {
+    const safeMat = unlitMaterial(new vec4(1, 0.82, 0.93, 0.55), {blend: BlendMode.Normal, depthWrite: false})
+    for (let i = 0; i < 4; i++) {
+      const b = child(this.cameraFrame, "SafeEdge" + i)
+      addVisual(b, boxMesh(1, 1, 1), safeMat)
+      this.safeBars.push(b)
     }
   }
 
@@ -297,6 +310,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
   private collectMaterials(o: SceneObject): void {
     const visuals = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
     for (const v of visuals) {
+      if (!v.mainMaterial) continue
       const m = v.mainMaterial.clone()
       v.mainMaterial = m
       this.productMats.push(m)
@@ -310,8 +324,18 @@ export class SpecsFXStudio extends BaseScriptComponent {
       for (let i = this.productPhoto.getChildrenCount() - 1; i >= 0; i--) this.productPhoto.getChild(i).destroy()
       const o = asset.tryInstantiate(this.productPhoto, material)
       if (!o) return false
-      o.getTransform().setLocalScale(new vec3(25, 25, 25))
+      // untextured meshes (e.g. Hunyuan3D-2 "white mesh") arrive without a material: give them the studio PBR
+      const paint = (n: SceneObject) => {
+        for (const v of n.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) if (!v.mainMaterial) v.mainMaterial = material
+        for (let i = 0; i < n.getChildrenCount(); i++) paint(n.getChild(i))
+      }
+      paint(o)
+      // generated models come in any size: normalise to the ~22 cm studio product height
+      o.getTransform().setLocalScale(vec3.one())
       this.setProduct("photo")
+      const h = this.productHeightAtUnit()
+      const s = h > 0.001 ? 22 / h : 25
+      o.getTransform().setLocalScale(new vec3(s, s, s))
       return true
     } catch (e) {
       sfxLog("Tripo3D", "instantiate failed: " + e)
@@ -411,8 +435,10 @@ export class SpecsFXStudio extends BaseScriptComponent {
     this.virtualCamera.enabled = on
   }
 
+  /** Recording look: tally light on and the camera frame turns red. */
   setTally(on: boolean): void {
     this.tally.enabled = on
+    if (this.frameMat) this.frameMat.mainPass.baseColor = on ? new vec4(1, 0.36, 0.42, 1) : new vec4(1, 1, 1, 0.95)
   }
 
   // ---------------- set ----------------
@@ -455,6 +481,13 @@ export class SpecsFXStudio extends BaseScriptComponent {
     }
     const corners = [new vec3(-w / 2, h / 2, 0), new vec3(w / 2, h / 2, 0), new vec3(-w / 2, -h / 2, 0), new vec3(w / 2, -h / 2, 0)]
     for (let i = 0; i < 4; i++) this.frameBars[4 + i].getTransform().setLocalPosition(corners[i])
+    const sw = w * 0.9, sh = h * 0.9, st = th * 0.5
+    const spos = [new vec3(0, sh / 2, 0), new vec3(0, -sh / 2, 0), new vec3(-sw / 2, 0, 0), new vec3(sw / 2, 0, 0)]
+    const sscl = [new vec3(sw, st, st), new vec3(sw, st, st), new vec3(st, sh, st), new vec3(st, sh, st)]
+    for (let i = 0; i < this.safeBars.length; i++) {
+      this.safeBars[i].getTransform().setLocalPosition(spos[i])
+      this.safeBars[i].getTransform().setLocalScale(sscl[i])
+    }
   }
 
   /** Frame width/height in cm for the current ratio and lens (used by UI readouts/tests). */

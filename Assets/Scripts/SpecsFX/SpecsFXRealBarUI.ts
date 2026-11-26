@@ -64,7 +64,7 @@ export class SpecsFXRealBarUI {
       }
     }
     row("RealBar_Tools", [["move", "Move", ICON_MOVE], ["rotate", "Rotate", ICON_ROTATE], ["scale", "Scale", ICON_SCALE], ["life", "1:1", ICON_LIFE], ["giant", "Giant", ICON_GIANT]])
-    row("RealBar_Shot", [["key", "Key", ICON_KEY], ["effects", "Effects", ICON_FX], ["timeline", "Timeline", ICON_TIMELINE], ["record", "Record", ICON_REC], ["studio", "Windows", ICON_STUDIO]])
+    row("RealBar_Shot", [["key", "Key", ICON_KEY], ["effects", "Effects", ICON_FX], ["timeline", "Timeline", ICON_TIMELINE], ["record", "Record take", ICON_REC], ["studio", "Windows", ICON_STUDIO]])
     this.root.enabled = false
     this.placeLabel = global.scene.createSceneObject("RealHint_Label")
     this.placeLabel.createComponent("Component.Canvas")
@@ -97,7 +97,7 @@ export class SpecsFXRealBarUI {
     if (this.labels.timeline) this.labels.timeline.textFill.color = open.timeline ? on : off
     if (this.labels.studio) this.labels.studio.textFill.color = open.studio ? on : off
     if (this.labels.record) {
-      this.labels.record.text = recording ? "REC…" : "Record"
+      this.labels.record.text = recording ? "REC…" : "Record take"
       this.labels.record.textFill.color = recording ? hex("#ff6b7a") : off
     }
   }

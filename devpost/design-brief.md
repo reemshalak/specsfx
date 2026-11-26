@@ -102,6 +102,20 @@ The same studio also lets VFX artists, directors and actors visualise a scene in
 - Log every API call, timeout and fallback with a clear prefix (for example `[SpecsFX][Tripo3D]`, `[SpecsFX][AI]`, `[SpecsFX][Upload]`) so problems are easy to find in Lens Studio logs.
 - Floating, smooth interactions and animations are wanted. Polish them after the basic flow works.
 
+## Web library and sync
+
+A companion web page (`web/`) holds the creator's takes and mirrors the live scene.
+
+- **Library:** every take sent with "Send to library" shows as a card with the product, ratio, length, date and preset clips. Each card has downloads for the manifest and the product `.glb`. It uses the same frosted-glass look as the mockup.
+- **Live studio, both ways:**
+  - The Lens shows a 4-letter session code in Shots; type it on the page to pair.
+  - Dragging, turning or resizing the product on the page, or changing the backdrop, moves the Lens scene within about a second, with easing.
+  - Changes made in the Lens show up on the page.
+  - Both sides share one Supabase row per session.
+- **Works without keys:** the page shows labelled sample cards and "Sync not connected", and the Lens hides sync quietly. Offline, both keep working locally and retry in the background.
+- **Logic proven:** pairing, easing, the write throttle and the offline fallback are covered by the LEAF test `SYNC01_LiveSync` and `web/sync-test.html`.
+- **Needs keys to prove:** the real round trip to Supabase, and Realtime on device.
+
 ## Done criteria
 Each one can be checked in Lens Studio's preview.
 1. The onboarding runs: welcome, pick a product, pick a starting look, pinch the table, and the product drops in with the studio windows floating in.

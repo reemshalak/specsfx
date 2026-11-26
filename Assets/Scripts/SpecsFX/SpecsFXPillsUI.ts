@@ -58,10 +58,10 @@ export class SpecsFXPillsUI extends BaseScriptComponent {
   onAwake(): void {
     this.sceneObject.createComponent("Component.Canvas")
     const h = this.pillHeight
-    const widths = [10.5, 8, 10.5, 14.5]
+    const widths = [13.5, 8, 10.5, 14.5]
     const total = widths.reduce((a, b) => a + b, 0) + this.gap * 3
     const row = flexBox(this.sceneObject, "Pills", "row", total, h + 0.4, {gap: this.gap, justify: FlexJustify.Center, align: FlexAlign.Center})
-    const rec = button(flexChild(row, "RecordCell", widths[0], h), "Btn_Record", "Record", widths[0], h, () => this._onRecord.invoke(), {
+    const rec = button(flexChild(row, "RecordCell", widths[0], h), "Btn_Record", "Record take", widths[0], h, () => this._onRecord.invoke(), {
       shape: "Capsule",
       icon: ICON_REC,
       role: "Subheadline"
@@ -96,7 +96,7 @@ export class SpecsFXPillsUI extends BaseScriptComponent {
 
   setRecording(on: boolean, t: number): void {
     if (!this.recText) return
-    this.recText.text = on ? "REC " + fmtTime(t) : "Record"
+    this.recText.text = on ? "REC " + fmtTime(t) : "Record take"
     this.recText.textFill.color = on ? this.recordColor : new vec4(1, 1, 1, 1)
   }
 

@@ -439,6 +439,24 @@ export class SpecsFXEffects extends BaseScriptComponent {
     return this.handles[name] ?? null
   }
 
+  /** Outliner eye: effects hidden by the user stay off even while their clips play. */
+  private libHidden: {[name: string]: boolean} = {}
+
+  setLibHidden(name: string, hidden: boolean): void {
+    this.libHidden[name] = hidden
+    if (hidden && this.libOn[name]) {
+      this.libOn[name] = false
+      this.setLibVisible(name, false)
+    } else if (!hidden) {
+      // let the next evaluate turn it back on if a clip is active
+      this.libOn[name] = false
+    }
+  }
+
+  isLibHidden(name: string): boolean {
+    return !!this.libHidden[name]
+  }
+
   /** Is the effect currently playing (visible)? */
   isLibOn(name: string): boolean {
     return !!this.libOn[name]
@@ -528,7 +546,7 @@ export class SpecsFXEffects extends BaseScriptComponent {
     const want: {[name: string]: boolean} = {}
     for (const c of active) for (const l of presetLibs(c.pid)) if (this.lib[l]) want[l] = true
     for (const name of Object.keys(this.lib)) {
-      const on = !!want[name]
+      const on = !!want[name] && !this.libHidden[name]
       if (on !== this.libOn[name]) {
         this.libOn[name] = on
         this.setLibVisible(name, on)

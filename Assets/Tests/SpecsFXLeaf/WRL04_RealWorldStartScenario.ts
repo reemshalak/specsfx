@@ -30,7 +30,15 @@ export class WRL04_RealWorldStartScenario extends Scenario {
     const hit = a.lastSurfaceHit
     log(`WRL04 surface hit: ${hit ? (hit.real ? "REAL (World Query)" : "fallback floor") + " " + v3(hit.position) : "none"}`)
     if (!hit) failures.push("no surface hit")
-    else if (base.distance(hit.position) > 3) failures.push(`product base ${v3(base)} not on the surface hit ${v3(hit.position)}`)
+    else {
+      // placement is capped at 4 m from you (a far hit is pulled in along the same line, same floor height)
+      const cam = a.mainCamera.getTransform().getWorldPosition()
+      const far = new vec3(hit.position.x - cam.x, 0, hit.position.z - cam.z).length > 400
+      const placedFlat = new vec3(base.x - cam.x, 0, base.z - cam.z).length
+      if (!far && base.distance(hit.position) > 3) failures.push(`product base ${v3(base)} not on the surface hit ${v3(hit.position)}`)
+      if (far && (Math.abs(base.y - hit.position.y) > 3 || Math.abs(placedFlat - 400) > 5)) failures.push(`far hit not clamped to 4 m on the floor (base ${v3(base)}, ${placedFlat.toFixed(0)} cm)`)
+      if (far) log("WRL04 far real hit → clamped to " + placedFlat.toFixed(0) + " cm")
+    }
     if (a.timelineClips.length !== 0) failures.push(`Start new should leave the timeline empty (${a.timelineClips.length} clips)`)
     if (a.product !== "can") failures.push(`product ${a.product}, expected can`)
     if (failures.length) throw new Error("WRL04 failures: " + failures.join("; "))

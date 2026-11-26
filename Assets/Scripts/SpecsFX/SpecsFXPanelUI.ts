@@ -80,6 +80,8 @@ export interface PanelView {
   rimColor: number
   shots: PanelShot[]
   libraryUrl: string
+  /** web live-sync pairing line, e.g. "Web sync code ABCD · connected" */
+  syncLine?: string
 }
 
 export interface PresetDrop {
@@ -116,6 +118,11 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
   private _onTemplate = new Event<string>()
   private _onProduct = new Event<ProductId>()
   private _onFromPhoto = new Event<void>()
+  /** "Describe a product": a prompt, or "@voice" / "@keyboard" to capture one */
+  private _onDescribe = new Event<string>()
+  get onDescribe(): PublicApi<string> {
+    return this._onDescribe.publicApi()
+  }
   private _onScale = new Event<number>()
   private _onRotate = new Event<number>()
   private _onBackdrop = new Event<BackdropId>()
@@ -409,11 +416,15 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
         {text: it[1], role: "Caption", h: 1.8}
       ])
     }
-    button(flexChild(pane, "PhotoRow", W, 3), "Btn_PhotoTo3D", "Photo to 3D with Tripo3D", W * 0.75, 2.8, () => this._onFromPhoto.invoke(), {
-      icon: ICON_PHOTO,
-      shape: "Capsule",
-      role: "Caption"
-    })
+    // make a product in 3D: from the sample photo, or describe it (voice / keyboard / idea chips)
+    const gen = flexBox(flexChild(pane, "GenRow", W, 3), "Gen", "row", W, 3, {gap: 0.6, justify: FlexJustify.Center, align: FlexAlign.Center})
+    const gw = (W - 1.2) / 3
+    button(flexChild(gen, "PhotoCell", gw, 2.8), "Btn_PhotoTo3D", "From photo", gw, 2.8, () => this._onFromPhoto.invoke(), {icon: ICON_PHOTO, shape: "Capsule", role: "Caption", iconSize: 1.4})
+    button(flexChild(gen, "SpeakCell", gw, 2.8), "Btn_DescribeVoice", "Describe (voice)", gw, 2.8, () => this._onDescribe.invoke("@voice"), {shape: "Capsule", role: "Caption"})
+    button(flexChild(gen, "KbCell", gw, 2.8), "Btn_DescribeKeyboard", "Type it", gw, 2.8, () => this._onDescribe.invoke("@keyboard"), {shape: "Capsule", role: "Caption"})
+    const ideas = ["neon energy drink can", "matte black perfume", "glass skincare dropper"]
+    const chips = flexBox(flexChild(pane, "IdeaRow", W, 2.8), "Ideas", "row", W, 2.8, {gap: 0.5, justify: FlexJustify.Center, align: FlexAlign.Center})
+    ideas.forEach((t, i) => button(flexChild(chips, "Idea" + i, (W - 1) / 3, 2.6), "Btn_DescribeIdea_" + i, t, (W - 1) / 3, 2.4, () => this._onDescribe.invoke(t), {shape: "Capsule", style: "Ghost", role: "Caption"}))
     const selLabel = v.fxName ? "Effect: " + v.fxName + "  (drag its handle to move it)" : "Selected: " + (v.selectedName || "SpecsFX_Product") + "  (pinch any object or effect handle)"
     makeText(flexChild(pane, "Sel", W, 2.4), selLabel, "Caption", W, 2.4, {align: "left", color: INK2})
     this.toggleRow(pane, "Lock in place", v.locked, (b) => this._onLock.invoke(b))
@@ -642,6 +653,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
       })
     }
     button(flexChild(pane, "Plan", W, 3), "Btn_PlanShot", "+ Plan next shot", 14, 2.8, () => this._onPlanShot.invoke(), {shape: "Capsule", role: "Caption"})
+    if (v.syncLine) makeText(flexChild(pane, "SyncCode", W, 2.4), v.syncLine, "Caption", W, 2.4, {wrap: true})
     makeText(flexChild(pane, "Link", W, 4), v.libraryUrl ? "Download link: " + v.libraryUrl : "Record a shot, then send it to your library for a download link.", "Caption", W, 4, {
       wrap: true,
       color: v.libraryUrl ? new vec4(1, 1, 1, 1) : INK3

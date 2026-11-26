@@ -160,3 +160,8 @@ Xmas blizzard, New Year fireworks, summer ocean, Valentine's glitter. Each one s
   - Effects parented to the product scale with it.
   - The Asset Library has no "real-world scale" setting: Specs units are already cm.
   - Tests: WRL06 checks 12.2 cm / ~98 cm / back to 12.2 cm.
+- **Record take (2026-11-26):**
+  - "Record take" counts 3-2-1, then plays the take clean, with a red camera frame, a REC bar and a progress fill.
+  - It ends on a card with a still of the shot and two buttons: Replay (plays the take again without saving) and Send to library.
+  - Takes mirror to the web Shots tab and library through the bucket: `shots/<code>-<take>-recorded|sent.json`. The page refreshes every 8 s and shows one card per take.
+- **Live web studio:** `web/` is the full studio (three.js), library and storyboard, paired on code DEMO. The real round trip is tested by SYNC02. End to end by E2E01. Offline by SYNC03 and `?offline=1`.

@@ -1,6 +1,7 @@
 import {scenariosIndex} from "Leaf.lspkg/Scenarios/decorator/ScenarioIndexDecorator"
 import {ScenarioMetadata} from "Leaf.lspkg/Scenarios/scenario/ScenarioMetadata"
 import {DC01_OnboardingScenario} from "./DC01_OnboardingScenario"
+import {EDIT01_EditorToolsScenario} from "./EDIT01_EditorToolsScenario"
 import {DC02_SelectManipulateScenario} from "./DC02_SelectManipulateScenario"
 import {DC02_TwoHandScaleScenario} from "./DC02_TwoHandScaleScenario"
 import {DC03_LightsScenario} from "./DC03_LightsScenario"
@@ -28,6 +29,12 @@ import {WRL05_KeyframesScenario} from "./WRL05_KeyframesScenario"
 import {HERO01_CanCrashScenario} from "./HERO01_CanCrashScenario"
 import {WRL06_GuidedRealWorldScenario} from "./WRL06_GuidedRealWorldScenario"
 import {DEMO01_RealWorldShotScenario} from "./DEMO01_RealWorldShotScenario"
+import {SYNC01_LiveSyncScenario} from "./SYNC01_LiveSyncScenario"
+import {SYNC02_LiveRoundTripScenario} from "./SYNC02_LiveRoundTripScenario"
+import {E2E01_FullRunScenario} from "./E2E01_FullRunScenario"
+import {SYNC03_OfflineScenario} from "./SYNC03_OfflineScenario"
+import {GEN01_Gen3DScenario} from "./GEN01_Gen3DScenario"
+import {GEN02_LoadGeneratedScenario} from "./GEN02_LoadGeneratedScenario"
 
 @component
 export class LeafIndex extends BaseScriptComponent {
@@ -60,6 +67,13 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "WRL05_Keyframes", typename: WRL05_KeyframesScenario.getTypeName()},
     {id: "HERO01_CanCrash", typename: HERO01_CanCrashScenario.getTypeName(), parameters: {at: "1.2"}},
     {id: "WRL06_GuidedRealWorld", typename: WRL06_GuidedRealWorldScenario.getTypeName(), parameters: {keep: "1", stop: "none"}},
-    {id: "DEMO01_RealWorldShot", typename: DEMO01_RealWorldShotScenario.getTypeName(), parameters: {pace: "1.2"}}
+    {id: "DEMO01_RealWorldShot", typename: DEMO01_RealWorldShotScenario.getTypeName(), parameters: {pace: "1.2"}},
+    {id: "SYNC01_LiveSync", typename: SYNC01_LiveSyncScenario.getTypeName()},
+    {id: "SYNC02_LiveRoundTrip", typename: SYNC02_LiveRoundTripScenario.getTypeName(), parameters: {wait: "30"}},
+    {id: "E2E01_FullRun", typename: E2E01_FullRunScenario.getTypeName()},
+    {id: "SYNC03_Offline", typename: SYNC03_OfflineScenario.getTypeName()},
+    {id: "GEN01_Gen3D", typename: GEN01_Gen3DScenario.getTypeName()},
+    {id: "GEN02_LoadGenerated", typename: GEN02_LoadGeneratedScenario.getTypeName(), parameters: {url: "https://cchapydovpouxbedfdmb.supabase.co/storage/v1/object/public/specsfx-library/products/gen-mwy1wrd4-selftest.glb"}},
+    {id: "EDIT01_EditorTools", typename: EDIT01_EditorToolsScenario.getTypeName()}
   ]
 }

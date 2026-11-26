@@ -41,6 +41,10 @@ import {SpecsFXGuideUI} from "./SpecsFXGuideUI"
 import {SpecsFXLoadingUI} from "./SpecsFXLoadingUI"
 import {SpecsFXLabelsUI} from "./SpecsFXLabelsUI"
 import {GizmoMode, SpecsFXGizmo} from "./SpecsFXGizmo"
+import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
+import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
+import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
+import {SpecsFXEditor} from "./SpecsFXEditor"
 import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
 import {addVisual, child, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
 
@@ -162,10 +166,18 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** yaw (rad) the window group is turned to face the placed product */
   private layoutYaw = 0
   private floatBase: {pos: vec3; rot: quat}[] = []
+  /** live sync with the web library page (Supabase scene_state row) */
+  readonly sync = new SpecsFXSync()
+  private syncTarget: {pos: vec3; rot: quat; scale: number} | null = null
+  private nextSyncOffer = 0
   /** Unity-style move / rotate / scale handles on the selection */
   gizmo: SpecsFXGizmo | null = null
   /** compact real-world toolbar (the studio windows stay hidden until asked for) */
   realBar: SpecsFXRealBarUI | null = null
+  /** edit layer: undo/redo, delete, duplicate, shading, outliner, panels, guide, clean take */
+  editor: SpecsFXEditor | null = null
+  /** the user moved the ghost: keep it where they put it */
+  private ghostPinned = false
   /** floor reticle shown while placing in real world */
   private reticle: SceneObject | null = null
   private reticleHit: vec3 | null = null
@@ -216,9 +228,21 @@ export class SpecsFXApp extends BaseScriptComponent {
   get isPlaying(): boolean {
     return this.state.playing
   }
+  /** true from the 3-2-1 countdown until the take ends */
   get isRecording(): boolean {
-    return this.state.recording
+    return this.state.recording || this.countingDown
   }
+  get isCountingDown(): boolean {
+    return this.countingDown
+  }
+  get takeCardVisible(): boolean {
+    return !!this.recordUI && this.recordUI.cardVisible
+  }
+  recordUI: SpecsFXRecordUI | null = null
+  private countingDown = false
+  private replaying = false
+  private takeStill: Texture | null = null
+  private takeStillTried = false
   get shots(): Shot[] {
     return this.state.shots.slice()
   }
@@ -312,6 +336,8 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.labels.setVisible("Camera", false)
     this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
     this.buildRealWorldUI()
+    this.sync.onRemote = (row) => this.applyRemoteScene(row)
+    this.sync.start()
     this.guide.hide()
     if (this.debugSkipOnboarding) {
       this.skipOnboarding()
@@ -336,6 +362,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.panel.onTemplate.add((id) => this.applyTemplate(id))
     this.panel.onProduct.add((id) => this.setProduct(id))
     this.panel.onFromPhoto.add(() => this.fromPhoto())
+    this.panel.onDescribe.add((p) => this.describeProduct(p))
     this.panel.onScale.add((f) => this.setSelectedScale(f))
     this.panel.onRotate.add((d) => this.setSelectedYaw(d))
     this.panel.onBackdrop.add((b) => this.setBackdrop(b))
@@ -366,11 +393,11 @@ export class SpecsFXApp extends BaseScriptComponent {
     // timeline
     this.timeline.onPlayToggle.add(() => (this.state.playing ? this.pause() : this.play()))
     this.timeline.onSeek.add((t) => this.seek(t))
-    this.timeline.onClipMove.add((e) => this.state.moveClip(e.id, e.start))
-    this.timeline.onClipResize.add((e) => this.state.resizeClip(e.id, e.len))
+    this.timeline.onClipMove.add((e) => this.moveClip(e.id, e.start))
+    this.timeline.onClipResize.add((e) => this.resizeClip(e.id, e.len))
     this.timeline.onClipRemove.add((id) => {
       this.audio.play("click")
-      this.state.removeClip(id)
+      this.removeClip(id)
     })
     // pills
     this.pills.onRecord.add(() => this.record())
@@ -549,6 +576,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       })
       ev.reset(delay + 0.01)
     }
+    if (this.editor) this.editor.show()
     const ev2 = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
     ev2.bind(() => this.guide.say("Spec, your guide", "Your studio is ready. Drag any preset onto the timeline or straight onto the product, then press Record.", []))
     ev2.reset(instant ? 0.1 : 1.1)
@@ -604,7 +632,8 @@ export class SpecsFXApp extends BaseScriptComponent {
       rim: s.rim,
       rimColor: s.rimColor,
       shots: s.shots.map((x) => ({name: x.name, len: x.len, ratio: x.ratio, example: x.example, libraryUrl: x.libraryUrl})),
-      libraryUrl: s.lastLibraryUrl
+      libraryUrl: s.lastLibraryUrl,
+      syncLine: "Web sync code " + this.sync.code + " · " + this.sync.status
     })
   }
 
@@ -621,6 +650,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.state.selectedName = s.label
     this.attachGizmo(s)
     this.state.emit("selection")
+    if (this.editor) this.editor.refresh()
     // effect handles open the Product tab, where the Scale / Rotate sliders and colour swatches live
     if (s.label.indexOf("FX_") === 0 && this.state.tab !== "product") this.setTab("product")
     else if (this.state.tab === "product") this.refreshPanel()
@@ -833,7 +863,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       t.setLocalRotation(yawQ.multiply(base.rot))
     }
     // the ghost guide: beside the windows in the studio; hovering beside the placed product in real world
-    if (this.ghost) {
+    if (this.ghost && !this.ghostPinned) {
       if (!this.realWorldOn) this.ghostBase = this.ghostStudioBase
       else {
         const side = yawQ.multiplyVec3(new vec3(-34, 26, 0))
@@ -842,6 +872,7 @@ export class SpecsFXApp extends BaseScriptComponent {
         this.ghostBase = parent ? parent.getTransform().getInvertedWorldTransform().multiplyPoint(world) : world
       }
     }
+    if (this.editor && this.editor.barShown) this.editor.layout()
   }
 
   /** Horizontal yaw (rad) from the viewer toward the product; 0 = straight ahead (-Z). */
@@ -869,15 +900,108 @@ export class SpecsFXApp extends BaseScriptComponent {
     })
   }
 
+  // ======================= web live sync =======================
+  /** The Lens's scene as a scene_state row (product pose is local to the set, cm / deg / factor). */
+  sceneRow(): SceneRow {
+    const s = this.state
+    const prod = this.productSelectable()
+    const p = this.studio.product.getTransform().getLocalPosition()
+    return {
+      code: this.sync.code,
+      product: s.product,
+      x: Math.round(p.x * 10) / 10,
+      y: Math.round(p.y * 10) / 10,
+      z: Math.round(p.z * 10) / 10,
+      rot_y: prod ? prod.getYawDeg() : 0,
+      scale: prod ? Math.round(prod.getScaleFactor() * 100) / 100 : 1,
+      backdrop: s.backdrop,
+      key_light: s.key,
+      fill_light: s.fill,
+      rim_light: s.rim,
+      clips: s.clips.map((c) => ({preset: c.pid, track: c.track, start: c.start, len: c.len})),
+      real_world: this.realWorldOn,
+      updated_by: "lens",
+      rev: 0
+    }
+  }
+
+  /** A row the web wrote: switch product / backdrop / lights now, ease the pose over ~0.5 s. */
+  applyRemoteScene(row: SceneRow): void {
+    const s = this.state
+    if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume")) this.setProduct(row.product as ProductId)
+    if (row.backdrop && row.backdrop !== s.backdrop && !this.realWorldOn) this.setBackdrop(row.backdrop as BackdropId)
+    if (typeof row.key_light === "number" && row.key_light !== s.key) this.setLight("key", row.key_light, false)
+    if (typeof row.fill_light === "number" && row.fill_light !== s.fill) this.setLight("fill", row.fill_light, false)
+    if (typeof row.rim_light === "number" && row.rim_light !== s.rim) this.setLight("rim", row.rim_light, false)
+    if (Array.isArray(row.clips)) {
+      const want = JSON.stringify(row.clips.map((c) => [c.preset, Math.round(c.start * 100), Math.round(c.len * 100)]))
+      const have = JSON.stringify(s.clips.map((c) => [c.pid, Math.round(c.start * 100), Math.round(c.len * 100)]))
+      if (want !== have) {
+        s.clips = []
+        for (const c of row.clips) if (c && PRESET_BY_ID[c.preset]) s.addClip(c.preset, num(c.start, 0), num(c.len, PRESET_BY_ID[c.preset].len), true)
+        this.timeline.setClips(s.clips)
+        s.emit("clips")
+        sfxLog("Sync", "timeline from web: " + s.clips.length + " clips")
+      }
+    }
+    const prod = this.productSelectable()
+    if (!prod || prod.locked) return
+    const cur = this.studio.product.getTransform().getLocalPosition()
+    const pos = new vec3(num(row.x, cur.x), num(row.y, cur.y), num(row.z, cur.z))
+    const yaw = num(row.rot_y, prod.getYawDeg())
+    // target rotation = authored rotation + yaw (same convention as setYawDeg)
+    const before = this.studio.product.getTransform().getLocalRotation()
+    prod.setYawDeg(yaw)
+    const rot = this.studio.product.getTransform().getLocalRotation()
+    this.studio.product.getTransform().setLocalRotation(before)
+    this.syncTarget = {pos, rot, scale: num(row.scale, prod.getScaleFactor())}
+  }
+
+  private updateSync(dt: number): void {
+    const prod = this.productSelectable()
+    if (this.syncTarget && prod) {
+      const t = this.studio.product.getTransform()
+      const k = 1 - Math.exp(-dt * 7)
+      const pos = vec3.lerp(t.getLocalPosition(), this.syncTarget.pos, k)
+      t.setLocalPosition(pos)
+      t.setLocalRotation(quat.slerp(t.getLocalRotation(), this.syncTarget.rot, k))
+      const f = prod.getScaleFactor()
+      prod.setScaleFactor(f + (this.syncTarget.scale - f) * k)
+      if (pos.distance(this.syncTarget.pos) < 0.05 && Math.abs(prod.getScaleFactor() - this.syncTarget.scale) < 0.005) this.syncTarget = null
+      return // don't echo the web's change back while easing
+    }
+    if (!this.state.productPlaced || !this.sync.enabled) return
+    if (this.clock >= this.nextSyncOffer) {
+      this.nextSyncOffer = this.clock + 0.5
+      this.sync.offer(this.sceneRow())
+    }
+    this.sync.tick(getTime())
+  }
+
+  get isSyncEasing(): boolean {
+    return this.syncTarget !== null
+  }
+
   // ======================= real-world authoring UI =======================
   private buildRealWorldUI(): void {
     this.gizmo = new SpecsFXGizmo(this.mainCamera ?? null)
     this.gizmo.onChange = (kind) => this.onGizmoChange(kind)
     this.gizmo.onDragState = (on) => {
       if (on) this.audio.play("click")
+      if (!this.editor || !this.gizmo) return
+      if (on) this.editor.beginPose(this.gizmo.attached)
+      else if (this.gizmo.attached) this.editor.endPose(this.gizmo.attached, this.gizmo.mode + " " + this.gizmo.attached.label.replace("SpecsFX_", ""))
     }
     this.realBar = new SpecsFXRealBarUI(this.sceneObject)
+    this.recordUI = new SpecsFXRecordUI()
+    this.recordUI.onReplay = () => this.replayTake()
+    this.recordUI.onSend = () => {
+      this.recordUI!.hideAll()
+      this.sendToLibrary(this.state.shots.length - 1)
+    }
+    this.recordUI.onClose = () => this.recordUI!.hideAll()
     this.realBar.onAction = (a) => this.realAction(a)
+    this.editor = new SpecsFXEditor(this, this.sceneObject)
     // floor reticle: a glowing ring + dot that lies on the surface you are pointing at
     const r = (this.reticle = global.scene.createSceneObject("SpecsFX_PlaceReticle"))
     const ringMat = unlitMaterial(new vec4(1, 0.82, 0.93, 0.95), {twoSided: true})
@@ -978,6 +1102,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.applyLifeSize()
     this.placeRealBar()
     if (this.realBar) this.realBar.setVisible(true)
+    if (this.editor) this.editor.show()
     const prod = this.productSelectable()
     if (prod) this.select(prod)
     this.setGizmoMode("move")
@@ -1167,12 +1292,15 @@ export class SpecsFXApp extends BaseScriptComponent {
    * effect grab orbs, labels, the ghost guide, open windows) so the recorded shot is just the
    * product, the effects and the room. Everything comes back when the take ends.
    */
-  private cleanSaved: {windows: boolean[]; ghost: boolean} | null = null
+  private cleanSaved: {windows: boolean[]; ghost: boolean; pills: boolean} | null = null
   private setCleanTake(on: boolean): void {
-    if (!this.realWorldOn) return
+    // the user's choice (Edit bar → Clean): hide the UI for the take, or keep it in
+    if (on && this.editor && !this.editor.cleanTake) return
     if (on) {
-      this.cleanSaved = {windows: this.floatInRoots.map((r) => r.enabled), ghost: this.ghost ? this.ghost.enabled : false}
+      this.cleanSaved = {windows: this.floatInRoots.map((r) => r.enabled), ghost: this.ghost ? this.ghost.enabled : false, pills: this.pills ? this.pills.getSceneObject().enabled : false}
       for (const r of this.floatInRoots) r.enabled = false
+      if (this.pills) this.pills.getSceneObject().enabled = false
+      if (this.editor) this.editor.setChromeHidden(true)
       if (this.realBar) this.realBar.setVisible(false)
       if (this.gizmo) this.gizmo.root.enabled = false
       if (this.selected) this.selected.setSelected(false)
@@ -1189,6 +1317,8 @@ export class SpecsFXApp extends BaseScriptComponent {
       this.effects.setHandlesVisible(true)
       this.labels.getSceneObject().enabled = true
       if (this.ghost) this.ghost.enabled = this.cleanSaved.ghost
+      if (this.pills) this.pills.getSceneObject().enabled = this.cleanSaved.pills
+      if (this.editor) this.editor.setChromeHidden(false)
       this.cleanSaved = null
     }
   }
@@ -1248,6 +1378,50 @@ export class SpecsFXApp extends BaseScriptComponent {
     }
   }
 
+  // ======================= editor host API (SpecsFXEditor) =======================
+  get selection(): SpecsFXSelectable | null {
+    return this.selected
+  }
+
+  get selectables(): SpecsFXSelectable[] {
+    return this.allSelectables
+  }
+
+  /** Add a runtime selectable (duplicated props). */
+  registerSelectable(s: SpecsFXSelectable): void {
+    this.allSelectables.push(s)
+    s.setScaleRange(SCALE_MIN, this.realWorldOn ? SCALE_MAX_REAL : SCALE_MAX)
+  }
+
+  deselect(): void {
+    if (this.selected) this.selected.setSelected(false)
+    this.selected = null
+    this.state.selectedName = ""
+    this.attachGizmo(null)
+    this.state.emit("selection")
+    if (this.editor) this.editor.refresh()
+  }
+
+  /** After undo / redo / lock: keep sliders, toolbar and the product size readout in step. */
+  afterEdit(): void {
+    const p = this.productSelectable()
+    if (p) this.state.productScalePct = Math.round(p.getScaleFactor() * 100)
+    this.state.emit("transform")
+    if (this.state.onboardingStep >= 4) this.refreshPanel()
+    this.refreshRealBar()
+  }
+
+  notify(msg: string): void {
+    this.toast(msg)
+  }
+
+  /** Where the ghost hovers (local to its parent); it then stays there in both modes. */
+  setGhostBase(local: vec3): void {
+    this.ghostBase = local
+    this.ghostStudioBase = local
+    this.ghostPinned = true
+  }
+
   // ======================= lock =======================
   /** Lock / unlock the current selection in place. */
   setSelectedLocked(on: boolean): void {
@@ -1283,12 +1457,14 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   setSelectedScale(f: number): void {
+    if (this.editor) this.editor.notePose(this.selectedOrProduct(), "scale")
     this.selectedOrProduct().setScaleFactor(f)
     if (this.selectedOrProduct().label === "SpecsFX_Product") this.state.productScalePct = Math.round(f * 100)
     this.state.emit("transform")
   }
 
   setSelectedYaw(deg: number): void {
+    if (this.editor) this.editor.notePose(this.selectedOrProduct(), "rotate")
     this.selectedOrProduct().setYawDeg(deg)
     if (this.selectedOrProduct().label === "SpecsFX_Product") this.state.productRotateDeg = Math.round(deg)
     this.state.emit("transform")
@@ -1304,6 +1480,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   setBackdrop(id: BackdropId): void {
+    if (this.editor && id !== this.state.backdrop) this.editor.noteSet("backdrop " + id)
     this.audio.play("click")
     this.state.backdrop = id
     this.studio.setBackdrop(id)
@@ -1319,6 +1496,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   setLight(which: "key" | "fill" | "rim", v: number, refreshPanel: boolean = true): void {
+    if (this.editor) this.editor.noteSet(which + " light", "light:" + which)
     this.state[which] = Math.round(Math.max(0, Math.min(100, v)))
     this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
     this.state.emit("lights")
@@ -1326,6 +1504,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   setRimColor(i: number): void {
+    if (this.editor) this.editor.noteSet("rim colour")
     this.audio.play("click")
     this.state.rimColor = i
     this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
@@ -1362,6 +1541,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     const p = PRESET_BY_ID[pid]
     if (!p) return null
     const s = start ?? this.state.time
+    if (this.editor) this.editor.noteSet("add " + p.name)
     const c = this.state.addClip(pid, Math.min(s, TIMELINE_LEN - Math.min(p.len, TIMELINE_LEN)))
     if (!c) {
       this.toast("Up to three camera moves can run at once")
@@ -1391,6 +1571,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   applyTemplate(id: string): void {
+    if (this.editor) this.editor.noteSet("template " + id)
     if (!this.state.applyTemplate(id)) return
     this.audio.play("click")
     this.syncAll()
@@ -1419,30 +1600,62 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   moveClip(id: number, start: number): void {
+    if (this.editor) this.editor.noteSet("move clip", "clipmove:" + id)
     this.state.moveClip(id, start)
   }
   resizeClip(id: number, len: number): void {
+    if (this.editor) this.editor.noteSet("resize clip", "clipsize:" + id)
     this.state.resizeClip(id, len)
   }
   removeClip(id: number): void {
+    const c = this.state.clips.filter((x) => x.id === id)[0]
+    if (this.editor && c) this.editor.noteSet("remove " + c.name)
     this.state.removeClip(id)
   }
 
   // ======================= record / shots =======================
+  /** "Record take": 3 · 2 · 1, then the take plays clean from 0 with a red frame and progress. */
   record(): void {
-    if (this.state.recording) return
+    if (this.state.recording || this.countingDown) return
     if (!this.state.productPlaced) {
       this.toast("Place your product first")
       return
     }
+    this.countingDown = true
+    this.setCleanTake(true) // clean take starts with the countdown so the shot is framed clean
+    this.pause()
+    this.guide.hide()
+    if (this.recordUI && this.mainCamera) this.recordUI.placeInFront(this.mainCamera.getTransform())
+    this.refreshRealBar()
+    sfxLog("App", "record take: countdown 3-2-1")
+    for (let i = 0; i < 3; i++) {
+      const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+      ev.bind(() => {
+        if (this.recordUI) this.recordUI.showCount(3 - i)
+        this.audio.play("click")
+      })
+      ev.reset(i * 1.0 + 0.01)
+    }
+    const go = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+    go.bind(() => this.startTake())
+    go.reset(3.0)
+  }
+
+  private startTake(): void {
+    this.countingDown = false
+    this.takeStill = null
+    this.takeStillTried = false
+    if (this.recordUI) this.recordUI.showRecording(true)
     this.state.recording = true
-    this.setCleanTake(true)
     this.state.time = 0
     this.effects.clearParticles()
     this.studio.setTally(true)
     this.audio.play("record")
     this.play()
-    if (!this.realWorldOn) this.guide.say("Spec", "Recording. I'll save it when the timeline ends.", [])
+    if (!this.isCleanTake) {
+      this.guide.say("Spec", "Recording with the UI in the take. I'll save it when the timeline ends.", [])
+      this.toast("Recording · UI kept (Clean is off)")
+    }
     this.refreshRealBar()
     sfxLog("App", "recording started")
   }
@@ -1455,12 +1668,74 @@ export class SpecsFXApp extends BaseScriptComponent {
     const n = this.state.shots.length + 1
     this.state.shots.push({name: "Take " + n, len: TIMELINE_LEN, ratio: this.state.cameraRatio, example: false, libraryUrl: ""})
     this.audio.play("saved")
-    this.toast("Shot saved · " + TIMELINE_LEN + "s · " + this.state.cameraRatio)
-    this.guide.say("Spec", "Nice take. It's in Shots, ready to send to your library.", [])
+    this.showTakeCard()
+    this.mirrorTake(this.state.shots.length - 1, "recorded")
     this.state.emit("shots")
     this.refreshPanel()
     this.refreshCamera()
     sfxLog("App", "recording saved as shot " + n)
+  }
+
+  private showTakeCard(): void {
+    const shot = this.state.shots[this.state.shots.length - 1]
+    if (!this.recordUI || !shot) return
+    const prod = PRODUCTS.filter((p) => p.id === this.state.product)[0]
+    this.recordUI.showCard(shot.name + " saved", shot.len + " s · " + shot.ratio + " · " + (prod ? prod.name : this.state.product) + " · in Shots", this.takeStill)
+  }
+
+  /** Grab a still of the shot mid-take for the end card (main camera render target copy; may be unavailable). */
+  private captureTakeStill(): void {
+    this.takeStillTried = true
+    try {
+      const cam = this.mainCamera ? (this.mainCamera.getComponent("Component.Camera") as Camera) : null
+      const rt = cam ? cam.renderTarget : null
+      if (rt) this.takeStill = ProceduralTextureProvider.createFromTexture(rt)
+      sfxLog("App", this.takeStill ? "take still captured" : "no render target for a take still")
+    } catch (e) {
+      this.takeStill = null
+      sfxLog("App", "take still unavailable: " + e)
+    }
+  }
+
+  /** Play the last take again, clean, without saving a new shot. */
+  replayTake(): void {
+    if (this.state.recording || this.countingDown) return
+    if (this.recordUI) this.recordUI.hideAll()
+    this.replaying = true
+    this.state.time = 0
+    this.effects.clearParticles()
+    this.setCleanTake(true)
+    this.play()
+    sfxLog("App", "replaying take")
+  }
+
+  get isReplaying(): boolean {
+    return this.replaying
+  }
+
+  /** Mirror a take to the web (Shots + library) as shots/<code>-<take>-<status>.json in the bucket. */
+  private takeIds: {[i: number]: string} = {}
+  private mirrorTake(idx: number, status: "recorded" | "sent"): void {
+    const shot = this.state.shots[idx]
+    if (!shot || !this.sync.enabled) return
+    const takeId = (this.takeIds[idx] = this.takeIds[idx] || this.sync.code + "-" + Date.now().toString(36))
+    this.net.uploadShot(this.takeManifest(idx, takeId, status), this.state.product, takeId + "-" + status).then((r) => {
+      sfxLog("Sync", "take " + shot.name + " mirrored to the web (" + status + ")" + (r.ok ? "" : " — " + r.reason))
+    })
+  }
+
+  private takeManifest(idx: number, takeId: string, status: string): string {
+    const shot = this.state.shots[idx]
+    return JSON.stringify({
+      app: "SpecsFX Studio",
+      takeId,
+      status,
+      code: this.sync.code,
+      recordedAt: new Date().toISOString(),
+      shot: shot ? {name: shot.name, len: shot.len, ratio: shot.ratio} : null,
+      productAsset: "GeneratedMeshes/" + (this.state.product === "can" ? "SodaCan" : this.state.product === "perfume" ? "PerfumeBottle" : "SerumBottle") + ".glb",
+      scene: JSON.parse(this.state.describe())
+    })
   }
 
   planShot(): void {
@@ -1595,29 +1870,99 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.refreshPanel()
   }
 
-  // ======================= Tripo3D + upload =======================
-  fromPhoto(): void {
-    if (this.busy["tripo"]) return
-    this.busy["tripo"] = true
-    this.state.lastLoadingShown = "Tripo3D"
-    this.showLoading("Turning your photo into 3D…", "Hang on… Tripo3D takes a minute. The bundled model stays in place.", 0.02)
-    this.net
-      .tripoFromSample((p, line) => this.loading.setProgress(p, line))
-      .then((r) => {
-        this.busy["tripo"] = false
-        this.loading.hideLoading()
-        if (r.ok && r.asset && this.studio.attachPhotoModel(r.asset, this.gltfMaterial)) {
+  // ======================= 3D generation (Hunyuan → Snap3D / Tripo → bundled) + upload =======================
+  private gen3d: SpecsFXGen3D | null = null
+  /** last generation result, for tests: provider + reasons */
+  lastGen3D: {provider: string; reasons: string[]; url: string} | null = null
+
+  /** Load a generated GLB by URL into the product slot (e.g. a finished gen3d job). Resolves true when shown. */
+  loadProductFromUrl(url: string): Promise<boolean> {
+    if (!this.gen3d) this.gen3d = new SpecsFXGen3D(this.net)
+    return this.gen3d
+      .loadGlb(url)
+      .then((asset) => {
+        const ok = this.studio.attachPhotoModel(asset, this.gltfMaterial)
+        if (ok) {
           this.state.product = "photo"
           this.state.photoModelReady = true
-          this.toast("Your 3D product is ready")
           this.state.emit("product")
-        } else {
-          this.state.lastFallbackUsed = "Tripo3D: " + (r.reason || "instantiate failed")
-          this.toast("Tripo3D unavailable (" + (r.reason || "error") + ") — keeping the bundled " + (this.state.product === "photo" ? "serum" : this.state.product))
-          if (this.state.product === "photo") this.setProduct("serum")
         }
-        if (this.state.onboardingStep >= 4) this.refreshPanel()
+        sfxLog("Gen3D", (ok ? "loaded " : "could not show ") + url)
+        return ok
       })
+      .catch((e) => {
+        sfxLog("Gen3D", "GLB load failed: " + e)
+        return false
+      })
+  }
+
+  /** Image-to-3D from the uploaded sample product photo. */
+  fromPhoto(): void {
+    this.generateProduct("image", "")
+  }
+
+  /** "Describe a product": a prompt, or "@voice" / "@keyboard" to capture one first. */
+  describeProduct(p: string): void {
+    if (p === "@voice") {
+      this.showLoading("Describe your product…", "Hang on… listening. Say something like “a neon energy drink can”.")
+      this.voice
+        .listen()
+        .then((t) => this.generateProduct("text", t))
+        .catch((e) => {
+          this.loading.hideLoading()
+          sfxLog("Gen3D", "no voice prompt (" + e + ") — try Type it or an idea chip")
+          this.toast("Couldn't hear a description — tap Type it or an idea")
+        })
+      return
+    }
+    if (p === "@keyboard") {
+      try {
+        require("LensStudio:TextInputModule")
+        const options = new TextInputSystem.KeyboardOptions()
+        options.enablePreview = true
+        options.keyboardType = TextInputSystem.KeyboardType.Text
+        options.returnKeyType = TextInputSystem.ReturnKeyType.Done
+        let typed = ""
+        options.onTextChanged = (text: string) => (typed = text)
+        options.onReturnKeyPressed = () => {
+          global.textInputSystem.dismissKeyboard()
+          if (typed.trim()) this.generateProduct("text", typed.trim())
+        }
+        global.textInputSystem.requestKeyboard(options)
+      } catch (e) {
+        sfxLog("Gen3D", "system keyboard unavailable here (" + e + ") — use an idea chip or voice")
+        this.toast("Keyboard opens on Specs — tap an idea here")
+      }
+      return
+    }
+    if (p.trim()) this.generateProduct("text", p.trim())
+  }
+
+  private generateProduct(mode: Gen3DMode, prompt: string): void {
+    if (this.busy["gen3d"]) return
+    this.busy["gen3d"] = true
+    if (!this.gen3d) this.gen3d = new SpecsFXGen3D(this.net)
+    this.state.lastLoadingShown = "Tripo3D"
+    this.showLoading(mode === "text" ? "Making “" + prompt + "” in 3D…" : "Turning your photo into 3D…", "Hang on… this takes about a minute. The current model stays in place.", 0.02)
+    this.gen3d.generate(mode, prompt, (p, line) => this.loading.setProgress(p, line)).then((r) => {
+      this.busy["gen3d"] = false
+      this.loading.hideLoading()
+      this.lastGen3D = {provider: r.provider, reasons: r.reasons, url: r.url}
+      if (r.ok && r.asset && this.studio.attachPhotoModel(r.asset, this.gltfMaterial)) {
+        this.state.product = "photo"
+        this.state.photoModelReady = true
+        const who = r.provider === "hunyuan" ? "Hunyuan 3D" : r.provider === "snap3d" ? "Snap3D" : "Tripo3D"
+        this.toast("Your 3D product is ready (" + who + ")")
+        this.state.emit("product")
+      } else {
+        const why = r.reasons.join("; ") || "instantiate failed"
+        // keep the old "Tripo3D:" prefix for the photo path so the fallback card / tests read the same
+        this.state.lastFallbackUsed = (mode === "image" ? "Tripo3D: " : "Gen3D: ") + why
+        this.toast("3D generation unavailable — keeping the bundled " + (this.state.product === "photo" ? "serum" : this.state.product))
+        if (this.state.product === "photo") this.setProduct("serum")
+      }
+      if (this.state.onboardingStep >= 4) this.refreshPanel()
+    })
   }
 
   sendToLibrary(shotIndex: number): void {
@@ -1627,13 +1972,9 @@ export class SpecsFXApp extends BaseScriptComponent {
     const shot = this.state.shots[idx]
     this.state.lastLoadingShown = "Upload"
     this.showLoading("Sending to your library…", "Hang on… uploading the product asset and the shot.")
-    const manifest = JSON.stringify({
-      app: "SpecsFX Studio",
-      shot: shot ? {name: shot.name, len: shot.len, ratio: shot.ratio} : null,
-      productAsset: "GeneratedMeshes/" + (this.state.product === "can" ? "SodaCan" : this.state.product === "perfume" ? "PerfumeBottle" : "SerumBottle") + ".glb",
-      scene: JSON.parse(this.state.describe())
-    })
-    this.net.uploadShot(manifest, this.state.product).then((r) => {
+    const takeId = (this.takeIds[idx] = this.takeIds[idx] || this.sync.code + "-" + Date.now().toString(36))
+    const manifest = this.takeManifest(idx, takeId, "sent")
+    this.net.uploadShot(manifest, this.state.product, takeId + "-sent").then((r) => {
       this.busy["upload"] = false
       this.loading.hideLoading()
       this.state.lastLibraryUrl = r.url
@@ -1672,9 +2013,18 @@ export class SpecsFXApp extends BaseScriptComponent {
         s.time = TIMELINE_LEN
         this.pause()
         if (s.recording) this.finishRecording()
+        else if (this.replaying) {
+          this.replaying = false
+          this.setCleanTake(false)
+          this.showTakeCard()
+        }
       }
     }
     if (s.productPlaced && s.playing) this.applyKeyframes(s.time)
+    if (s.recording && this.recordUI) {
+      this.recordUI.setProgress(s.time, TIMELINE_LEN)
+      if (!this.takeStillTried && s.time >= TIMELINE_LEN * 0.5) this.captureTakeStill()
+    }
     if (s.productPlaced) {
       const active = s.activeClips(s.time)
       const live = s.playing || s.time > 0.001
@@ -1694,7 +2044,8 @@ export class SpecsFXApp extends BaseScriptComponent {
       }
       this.pills.setRecording(s.recording, s.time)
     }
-    if (this.ghost) {
+    this.updateSync(dt)
+    if (this.ghost && !(this.editor && this.editor.ghostDragging)) {
       const b = Math.sin(this.clock * 1.96) * this.ghostBob
       this.ghost.getTransform().setLocalPosition(this.ghostBase.add(new vec3(0, b, 0)))
       this.ghost.getTransform().setLocalRotation(quat.fromEulerAngles(0, -0.5 + Math.sin(this.clock * 0.7) * 0.15, Math.sin(this.clock * 1.96) * 0.035))
@@ -1702,3 +2053,6 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 }
 
+function num(v: any, fallback: number): number {
+  return typeof v === "number" && isFinite(v) ? v : fallback
+}
