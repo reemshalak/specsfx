@@ -87,7 +87,7 @@ const MOVES: {[style: string]: Shot[]} = {
     [0, 1.8, [18, -2, 55, -4, -14], [19, -2, 30, -4, -10], "spin", 0],
     [1.8, 3.8, [26, 2, -25, -18, 6], [24, 2, 5, -12, 3], "whip", 0.5],
     [3.8, 7.6, [34, -2, -180, 2, 0], [32, -2, 180, 2, 0], "snap", 0],
-    [7.6, 9.0, [40, -2, 0, 55, 0], [38, -2, 25, 42, 0], "cut", 0],
+    [7.6, 9.0, [30, 2, 40, -10, 0], [28, 2, 15, -8, 0], "cut", 0], // low orbit (a top-down would only see the podium top)
     [9.0, 12.5, [52, 3, 16, 0, 0], [44, 3, 0, 0, 0], "cut", 0]
   ]
 }
@@ -370,7 +370,7 @@ export class SpecsFXLimeBurst {
     const target = b.eye.add(b.fwd.uniformScale(d)).add(b.up.uniformScale(h))
     const rot = quat
       .angleAxis(roll * R, b.fwd)
-      .multiply(quat.angleAxis(pitch * R, b.right))
+      .multiply(quat.angleAxis(-pitch * R, b.right))
       .multiply(quat.angleAxis(yaw * R, b.up))
       .multiply(b.rot)
     tr.setWorldRotation(rot)

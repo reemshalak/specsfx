@@ -2,7 +2,6 @@
  * SpecsFXBloom — the "Petal bloom" element (Blush Bloom template), using Blender-made premade assets
  * (Assets/SpecsFX/Bloom: a cupped rose-petal mesh and a satin cloth, built by devpost/blender/bloom_assets.py).
  *
- *  - Satin: the product sits on a folded satin sheet (the reference ads' velvet / satin set).
  *  - Petals: they swirl up out of the product's base, then fall like real petals: a slow drift down with
  *    a pendulum sway, the petal banking into each swing, a lazy spin, and some passing right by the lens.
  *
@@ -36,7 +35,6 @@ const hex = (h: string, a = 1) => new vec4(parseInt(h.substr(1, 2), 16) / 255, p
 
 export class SpecsFXBloom {
   private rig: SceneObject | null = null
-  private satin: SceneObject | null = null
   private petals: Petal[] = []
   private active = false
 
@@ -53,17 +51,6 @@ export class SpecsFXBloom {
     if (!this.rig) {
       sfxLog("VFX", "Bloom rig missing (SpecsFX_BloomRig)")
       return
-    }
-    this.satin = find(this.rig, "Bloom_Satin")
-    if (this.satin) {
-      // glossy satin sheen (the imported material shades flat): low roughness so the folds catch the rims + env
-      const sm = pbrMaterial(hex("#8c1446"), 0, 0.26)
-      const paint = (o: SceneObject) => {
-        const v = o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
-        if (v) v.mainMaterial = sm
-        for (let i = 0; i < o.getChildrenCount(); i++) paint(o.getChild(i))
-      }
-      paint(this.satin)
     }
     const src = find(this.rig, "Bloom_Petal")
     const mesh = src ? this.meshOf(src) : null
@@ -105,7 +92,7 @@ export class SpecsFXBloom {
       })
     }
     this.rig.enabled = false
-    sfxLog("VFX", "Bloom ready: " + N + " petals" + (this.satin ? " + satin" : ""))
+    sfxLog("VFX", "Bloom ready: " + N + " petals")
   }
 
   private meshOf(o: SceneObject): RenderMesh | null {
@@ -140,12 +127,6 @@ export class SpecsFXBloom {
     const ws = rt.getWorldScale().y || 1
     const u = (179 * k) / ws // Blender metres → local units (×179: same import scale as the hero products)
     const cm = k / ws // 1 cm in rig-local units
-    if (this.satin) {
-      const st = this.satin.getTransform()
-      st.setLocalPosition(base.add(new vec3(0, -0.6 * cm, 0)))
-      st.setLocalRotation(quat.angleAxis(0.5, new vec3(0, 1, 0))) // GLB is already Y-up: lies flat, folds run diagonally
-      st.setLocalScale(new vec3(u, u, u))
-    }
     const centre = base.add(new vec3(0, 11 * cm, 0))
     for (const p of this.petals) {
       const tt = t! - p.delay

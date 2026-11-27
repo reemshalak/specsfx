@@ -203,11 +203,11 @@ export const TEMPLATES: TemplateDef[] = [
     rim: 25,
     product: "perfume",
     title: "NOIR",
-    tints: {trail: 4},
+    tints: {bokeh: 4},
     clips: [
       ["limecam", 0, 12],
       ["look_noir", 0, 12],
-      ["trail", 3.8, 3.2],
+      ["bokeh", 2.6, 6.4],
       ["text_title", 9.2, 2.8]
     ]
   },

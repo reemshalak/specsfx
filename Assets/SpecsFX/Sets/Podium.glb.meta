@@ -1,0 +1,128 @@
+- !<AssetImportMetadata/fc1f69ae-514a-4011-beac-f318a9d496a8>
+  ImportedAssetIds:
+    .hidden/Podium: !<reference> f7b6ea1f-4f7e-4dd1-91cb-3238022e9f83
+    26ba073d67b9d0dd: !<reference> b7b90e83-6226-4e30-8229-cec418b31c25
+    657c264db4d38ac9: !<reference> ae1a740e-d2d1-48f5-9eba-f7b28aad31ab
+    78981a6a192d05bf: !<reference> 5aac8f15-61ce-4586-a610-6e5e09930f4b
+    88ab437fd121cc69: !<reference> 18be2662-567f-47be-a0e0-351aa4d107b0
+    Materials/Podium: !<reference> ee3d6019-6b86-45e8-85e6-5ef87c12756a
+    Materials/Podium|Podium|GraphPassInfo: !<reference> 696178e7-4e4c-4fe8-a2d8-786c6368bdb2
+    Meshes/Cylinder: !<reference> f7c7206e-aeb0-42ea-86a5-78aeab7f3c0a
+    Scene: !<reference> b4670acd-58a4-4c13-ab8c-8e19cf237838
+    b195aed8d83901e4: !<reference> 4ca6e30e-645a-4abf-8452-c403daeaa650
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> b4670acd-58a4-4c13-ab8c-8e19cf237838
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> f496c729-306e-4119-a963-09d96ae07d0a
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<SceneObject/18be2662-567f-47be-5f1f-cae55b2ef84f>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ae1a740e-d2d1-48f5-6145-084d7552ce54
+  Components:
+    []
+- !<RenderMeshVisual/4ca6e30e-645a-4abf-7bad-3bfc251559af>
+  PrefabRemaps:
+    []
+  Name: Cylinder
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ee3d6019-6b86-45e8-85e6-5ef87c12756a
+  Mesh: !<reference> f7c7206e-aeb0-42ea-86a5-78aeab7f3c0a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/5aac8f15-61ce-4586-59ef-91a1f66cf0b4>
+  PrefabRemaps:
+    []
+  Name: Podium
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -0.030000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4ca6e30e-645a-4abf-7bad-3bfc251559af
+- !<SceneObject/ae1a740e-d2d1-48f5-6145-084d7552ce54>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 5aac8f15-61ce-4586-59ef-91a1f66cf0b4
+  Components:
+    []
+- !<SceneObject/b7b90e83-6226-4e30-7dd6-313be74ce3da>
+  PrefabRemaps:
+    []
+  Name: Podium
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 18be2662-567f-47be-5f1f-cae55b2ef84f
+  Components:
+    []
+- !<ObjectPrefabAssetData/f496c729-306e-4119-a963-09d96ae07d0a>
+  Prototype: !<ObjectOwner/b8704ff4-7598-448d-8de7-689f6a6e0be7>
+    PackagePath: ""
+    objects:
+      - !<own> b7b90e83-6226-4e30-7dd6-313be74ce3da

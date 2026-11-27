@@ -38,6 +38,8 @@ export interface LookDef {
   backdrop: {hot: string; mid: string; edge: string}
   floor: {color: string; rough: number; metal: number}
   sweep: number
+  /** premade Blender set the product stands in (Assets/SpecsFX/Sets + Bloom): satin cloth, rippled water, or a podium on satin */
+  set?: {kind: "satin" | "water" | "podium"; color: string; rough: number; metal: number; base?: string}
   /** optional product recolour (glossy tint over the product's own textures), e.g. a pink bottle */
   tint?: string
 }
@@ -55,7 +57,8 @@ export const LOOKS: LookDef[] = [
     ambient: {color: "#b3e6cc", intensity: 0.08},
     env: {intensity: 0.9, box: "#f4fff0", room: "#04140a"},
     backdrop: {hot: "#2a9a5c", mid: "#167846", edge: "#000a05"},
-    floor: {color: "#05200f", rough: 0.6, metal: 0},
+    floor: {color: "#0c4a2a", rough: 0.6, metal: 0},
+    set: {kind: "water", color: "#0c4a2a", rough: 0.14, metal: 0.35},
     sweep: 10
   },
   {
@@ -70,7 +73,8 @@ export const LOOKS: LookDef[] = [
     ambient: {color: "#ffe0c0", intensity: 0.05},
     env: {intensity: 1.1, box: "#fff0d0", room: "#050302"},
     backdrop: {hot: "#5a3c1e", mid: "#24170b", edge: "#000000"},
-    floor: {color: "#060504", rough: 0.4, metal: 0.4},
+    floor: {color: "#1a1612", rough: 0.4, metal: 0.4},
+    set: {kind: "water", color: "#1a1612", rough: 0.12, metal: 0.55},
     sweep: 14
   },
   {
@@ -86,6 +90,7 @@ export const LOOKS: LookDef[] = [
     env: {intensity: 1.0, box: "#ffffff", room: "#cfd6de"},
     backdrop: {hot: "#ffffff", mid: "#eef1f4", edge: "#b9c2cc"},
     floor: {color: "#f1f2f4", rough: 0.55, metal: 0},
+    set: {kind: "podium", color: "#ffffff", rough: 0.35, metal: 0, base: "#e8ebef"},
     sweep: 6
   },
   {
@@ -100,7 +105,8 @@ export const LOOKS: LookDef[] = [
     ambient: {color: "#ffc8e0", intensity: 0.12},
     env: {intensity: 0.9, box: "#fff2e6", room: "#2a0f3a"},
     backdrop: {hot: "#ffb38a", mid: "#d0607a", edge: "#2a0f50"},
-    floor: {color: "#3a1230", rough: 0.6, metal: 0},
+    floor: {color: "#3a1450", rough: 0.6, metal: 0},
+    set: {kind: "podium", color: "#ffd6e8", rough: 0.3, metal: 0, base: "#3a1450"},
     sweep: 10
   },
   {
@@ -115,7 +121,8 @@ export const LOOKS: LookDef[] = [
     ambient: {color: "#ffd6e8", intensity: 0.18},
     env: {intensity: 1.0, box: "#fff4f8", room: "#5a1a3a"},
     backdrop: {hot: "#ffc2dc", mid: "#e0679e", edge: "#3a0a24"},
-    floor: {color: "#7a2a50", rough: 0.5, metal: 0.1},
+    floor: {color: "#8c1446", rough: 0.5, metal: 0.1},
+    set: {kind: "satin", color: "#8c1446", rough: 0.26, metal: 0},
     sweep: 8
   }
 ]
@@ -264,7 +271,7 @@ export class SpecsFXLook {
     if (!hex) return
     const col = hexToVec4(hex, 1)
     const walk = (o: SceneObject) => {
-      if (!o.enabled || /^(Handle|Edge|Unbox)/.test(o.name)) return // only the product variant that is showing, not its edit handles
+      if (!o.enabled || /^(Handle|Edge|Unbox|SpecsFX_|LVFX|FX_|VFX_)/.test(o.name)) return // only the product variant that is showing, not its edit handles
       for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
         if (!v.mainMaterial || !v.enabled) continue
         // glossy lacquered tint: drops the baked colour map, keeps the surface detail maps
@@ -285,10 +292,82 @@ export class SpecsFXLook {
   }
 
   castFrom(o: SceneObject): void {
+    if (o.name === "SpecsFX_SetRig") return // sets receive shadows (painted in showSet), they never cast
     for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
       if (o.name !== "Beads" && o.name.indexOf("_Hit") < 0) (v as any).meshShadowMode = MeshShadowMode.Caster
     }
     for (let i = 0; i < o.getChildrenCount(); i++) this.castFrom(o.getChild(i))
+  }
+
+  // ---------------------------------------------------------------- premade sets
+  private setRig: SceneObject | null | undefined = undefined
+  private setObjs: {[kind: string]: SceneObject} = {}
+  private setMats: {[key: string]: Material} = {}
+
+  private findSetRig(): SceneObject | null {
+    if (this.setRig !== undefined) return this.setRig
+    this.setRig = null
+    for (let i = 0; i < this.product.getChildrenCount(); i++) if (this.product.getChild(i).name === "SpecsFX_SetRig") this.setRig = this.product.getChild(i)
+    if (this.setRig) for (let i = 0; i < this.setRig.getChildrenCount(); i++) {
+      const c = this.setRig.getChild(i)
+      this.setObjs[c.name.replace("Set_", "").toLowerCase()] = c
+    }
+    return this.setRig
+  }
+
+  private paint(o: SceneObject, m: Material): void {
+    const v = o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (v) {
+      v.mainMaterial = m
+      ;(v as any).meshShadowMode = MeshShadowMode.Receiver
+    }
+    for (let i = 0; i < o.getChildrenCount(); i++) this.paint(o.getChild(i), m)
+  }
+
+  private setMat(key: string, hex: string, rough: number, metal: number): Material {
+    if (!this.setMats[key]) this.setMats[key] = pbrMaterial(hexToVec4(hex, 1), metal, rough)
+    return this.setMats[key]
+  }
+
+  /** Show the look's set (or none) and give it the look's materials; the flat floor hides under a set. */
+  private showSet(d: LookDef | null): void {
+    const rig = this.findSetRig()
+    if (!rig) return
+    const s = d ? d.set : undefined
+    rig.enabled = !!s
+    for (const k of Object.keys(this.setObjs)) this.setObjs[k].enabled = false
+    this.floor.enabled = !s
+    if (!s || !d) return
+    const main = s.kind === "podium" ? "satin" : s.kind
+    const mo = this.setObjs[main]
+    if (mo) {
+      mo.enabled = true
+      this.paint(mo, s.kind === "podium" ? this.setMat(d.id + "_base", s.base ?? d.floor.color, 0.28, 0) : this.setMat(d.id + "_set", s.color, s.rough, s.metal))
+    }
+    if (s.kind === "podium" && this.setObjs["podium"]) {
+      this.setObjs["podium"].enabled = true
+      this.paint(this.setObjs["podium"], this.setMat(d.id + "_pod", s.color, s.rough, s.metal))
+    }
+  }
+
+  /** Lay the set under the product, riding the camera move's frame (water ripples spread slowly). */
+  private placeSet(d: LookDef, t: number, base: vec3, k: number, up: vec3, fwd: vec3): void {
+    const s = d.set
+    if (!s || !this.setRig) return
+    const u = 179 * k // Blender metres → cm at the studio product size
+    const yaw = quat.angleAxis(0.5, vec3.up())
+    const tilt = quat.rotationFromTo(vec3.up(), up)
+    const podH = s.kind === "podium" ? 0.06 * u : 0
+    const lay = (o: SceneObject | undefined, y: number, scale: number) => {
+      if (!o) return
+      const tr = o.getTransform()
+      tr.setWorldPosition(base.add(up.uniformScale(y)))
+      tr.setWorldRotation(tilt.multiply(yaw))
+      tr.setWorldScale(new vec3(scale, scale, scale))
+    }
+    const main = s.kind === "podium" ? "satin" : s.kind
+    lay(this.setObjs[main], -0.6 * k - podH, s.kind === "water" ? u * (1 + 0.015 * t) : u)
+    if (s.kind === "podium") lay(this.setObjs["podium"], 0, u)
   }
 
   private apply(d: LookDef): void {
@@ -369,6 +448,7 @@ export class SpecsFXLook {
       if (this.current && !want) this.swapStudioLights(false)
       this.current = want
       this.root.enabled = !!want
+      this.showSet(d)
       this.tintProduct(d && d.tint ? d.tint : null)
       if (d) this.apply(d)
       else sfxLog("VFX", "look off")
@@ -411,6 +491,7 @@ export class SpecsFXLook {
     const bf = dd.length > 0.001 ? dd.normalize() : view
     bt.setWorldPosition(pc.add(bf.uniformScale(70)))
     bt.setWorldRotation(quat.lookAt(bf.uniformScale(-1), up))
+    this.placeSet(d, t, base, k, up, fwd)
     const ft = this.floor.getTransform()
     ft.setWorldPosition(base.add(up.uniformScale(-0.3 * k)))
     ft.setWorldRotation(quat.rotationFromTo(vec3.up(), up).multiply(quat.angleAxis(-Math.PI / 2, new vec3(1, 0, 0))))
