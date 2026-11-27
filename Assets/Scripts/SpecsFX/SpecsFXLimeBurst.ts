@@ -116,7 +116,10 @@ export class SpecsFXLimeBurst {
   /** The can's condensation beads import with a transmission material the Lens can't draw: use bright additive droplets. */
   private fixBeads(root: SceneObject): void {
     // additive specks: on Specs light only adds, so bright beads read as the sparkling highlights a bloom pass would give
-    const drop = pbrMaterial(new vec4(0.82, 0.92, 0.86, 1), 0.85, 0.04) // water beads: mirror-glossy, reflect the look's softboxes
+    // water beads: clear (label shows through), very glossy so the key + softboxes put a bright highlight on each bead
+    const drop = pbrMaterial(new vec4(0.72, 0.96, 0.8, 0.5), 0.15, 0.03)
+    drop.mainPass.blendMode = BlendMode.PremultipliedAlphaAuto
+    drop.mainPass.depthWrite = false
     const walk = (o: SceneObject) => {
       if (o.name === "Beads") for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.mainMaterial = drop
       for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))

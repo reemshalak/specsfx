@@ -1343,6 +1343,9 @@ export class SpecsFXApp extends BaseScriptComponent {
     for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
       const r = global.scene.getRootObject(i)
       if (r.name === "LeafDebugUICamera") r.enabled = on
+      // hand cursors / ray dots and hand meshes: hidden in clean takes and stills
+      if (r.name === "SpectaclesInteractionKit")
+        for (let j = 0; j < r.getChildrenCount(); j++) if (r.getChild(j).name.indexOf("Visuals") >= 0) r.getChild(j).enabled = on
     }
   }
 
@@ -1614,6 +1617,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** the Lime Burst rig (premium soda ad template) */
   limeBurst: SpecsFXLimeBurst | null = null
   look: SpecsFXLook | null = null
+  private orbsSaved: boolean[] | null = null
 
   play(): void {
     if (this.state.time >= TIMELINE_LEN - 0.01) this.state.time = 0
@@ -2080,6 +2084,15 @@ export class SpecsFXApp extends BaseScriptComponent {
         lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0)
       }
       this.studio.setAdVoid(lookOn || (!!this.limeBurst && this.limeBurst.isActive))
+      // the studio's light-orb handles are part of the editing set, not the ad: hide them while a look runs
+      const orbs = [this.lights.keyOrb, this.lights.fillOrb, this.lights.rimOrb]
+      if (lookOn && !this.orbsSaved) {
+        this.orbsSaved = orbs.map((o) => o.enabled)
+        orbs.forEach((o) => (o.enabled = false))
+      } else if (!lookOn && this.orbsSaved) {
+        orbs.forEach((o, i) => (o.enabled = this.orbsSaved![i]))
+        this.orbsSaved = null
+      } else if (lookOn) orbs.forEach((o) => o.enabled && (o.enabled = false))
       this.studio.applyModifiers(mods)
       this.lights.setRimBoost(live ? this.effects.rimBoost(active, s.time) : 0)
       this.audio.setBeat(s.playing && active.some((c) => c.pid === "beat"))

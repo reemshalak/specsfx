@@ -79,8 +79,8 @@ export const LOOKS: LookDef[] = [
       {color: "#e8f4ff", intensity: 0.6, at: [-28, 26, 40]},
       {color: "#fff4ec", intensity: 0.6, at: [28, 26, 40]}
     ],
-    top: 0.6,
-    ambient: {color: "#ffffff", intensity: 0.35},
+    top: 1.3,
+    ambient: {color: "#ffffff", intensity: 0.5},
     env: {intensity: 1.0, box: "#ffffff", room: "#cfd6de"},
     backdrop: {hot: "#ffffff", mid: "#eef1f4", edge: "#b9c2cc"},
     floor: {color: "#f1f2f4", rough: 0.55, metal: 0},
@@ -130,14 +130,22 @@ function makeTex(W: number, H: number, fn: (x: number, y: number) => number[]): 
   return tex
 }
 
+/** texture row (0..1) at and below which the backdrop becomes floor-coloured (row 0 = bottom of the wall) */
+const HORIZON_FADE_FROM = 0.74
+
 /** camera-facing vignette: bright hot spot slightly above centre, falling to dark edges */
 function backdropTex(d: LookDef): Texture {
   const hot = rgb(d.backdrop.hot), mid = rgb(d.backdrop.mid), edge = rgb(d.backdrop.edge)
+  // the lit floor renders at roughly 55% of its base colour (measured in the preview), so the wall fades to that tone
+  const floor = rgb(d.floor.color).map((x) => x * 0.55)
   return makeTex(64, 64, (x, y) => {
     const dx = (x + 0.5) / 64 - 0.5, dy = (y + 0.5) / 64 - 0.56
     const r = Math.sqrt(dx * dx * 2.2 + dy * dy * 1.4)
     const base = mix(edge, mid, smooth(1 - r / 0.62))
-    return mix(base, hot, Math.pow(Math.max(0, 1 - r / 0.25), 2))
+    const c = mix(base, hot, Math.pow(Math.max(0, 1 - r / 0.25), 2))
+    // seamless sweep: the lower part of the wall melts into the floor colour, so there is no hard horizon
+    const v = (y + 0.5) / 64
+    return mix(c, floor, smooth((HORIZON_FADE_FROM - v) / 0.22))
   })
 }
 
