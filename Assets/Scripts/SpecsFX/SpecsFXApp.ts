@@ -46,6 +46,7 @@ import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
 import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
 import {SpecsFXBloom} from "./SpecsFXBloom"
+import {SpecsFXRitual} from "./SpecsFXRitual"
 import {SpecsFXLook} from "./SpecsFXLook"
 import {SpecsFXEditor} from "./SpecsFXEditor"
 import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
@@ -342,6 +343,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.limeBurst = new SpecsFXLimeBurst(this.studio.getSceneObject(), this.studio.product, this.mainCamera ?? null)
     this.look = new SpecsFXLook(this.studio.product, this.mainCamera ?? null)
     this.bloom = new SpecsFXBloom(this.studio.getSceneObject(), this.studio.product)
+    this.ritual = new SpecsFXRitual(this.studio.product)
     this.sync.onRemote = (row) => this.applyRemoteScene(row)
     this.sync.start()
     this.guide.hide()
@@ -1620,6 +1622,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** the Lime Burst rig (premium soda ad template) */
   limeBurst: SpecsFXLimeBurst | null = null
   bloom: SpecsFXBloom | null = null
+  ritual: SpecsFXRitual | null = null
   look: SpecsFXLook | null = null
   private orbsSaved: boolean[] | null = null
 
@@ -2098,6 +2101,11 @@ export class SpecsFXApp extends BaseScriptComponent {
       let lookOn = false
       if (this.look) {
         lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0, this.limeBurst ? this.limeBurst.camFrame : null)
+      }
+      if (this.ritual && this.look) {
+        const rc = active.filter((c) => c.pid.indexOf("ritual_") === 0)[0]
+        const lookDef = this.look.activeLook
+        this.ritual.update(live && rc && lookOn ? rc.pid.substring(7) : null, rc ? s.time - rc.start : 0, this.look.frame, (lookDef && lookDef.liquid) || "#ffd24a")
       }
       this.studio.setAdVoid(lookOn || (!!this.limeBurst && this.limeBurst.isActive) || (!!this.bloom && this.bloom.isActive))
       // the studio's light-orb handles are part of the editing set, not the ad: hide them while a look runs

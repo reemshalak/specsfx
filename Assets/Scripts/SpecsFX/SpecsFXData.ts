@@ -34,6 +34,9 @@ export const MAX_CAMERA_MOVES = 3
 export const PRESETS: PresetDef[] = [
   {id: "orbit", name: "Orbit", cat: "Camera", track: "Camera", len: 5, h: ["#c4efff", "#ddd2ff"]},
   {id: "limecam", name: "Ad camera (4 shots)", cat: "Camera", track: "Camera", len: 12, h: ["#c8ff6a", "#3fd18a"]},
+  {id: "ritual_canopen", name: "Ritual: can opens", cat: "Elements", track: "VFX", len: 12, h: ["#ffd24a", "#ffffff"]},
+  {id: "ritual_lipstick", name: "Ritual: lipstick swivel", cat: "Elements", track: "VFX", len: 12, h: ["#e23a78", "#e2b46a"]},
+  {id: "ritual_spritz", name: "Ritual: perfume spritz", cat: "Elements", track: "VFX", len: 12, h: ["#fff3dc", "#e9cf96"]},
   {id: "bloom", name: "Petal bloom", cat: "Elements", track: "VFX", len: 12, h: ["#ff9cc4", "#7a0f3a"]},
   {id: "limeburst", name: "Lime burst", cat: "Elements", track: "VFX", len: 10.5, h: ["#d8ff7a", "#6fe08a"]},
   {id: "look_emerald", name: "Look: Emerald", cat: "Lights", track: "Lights", len: 12, h: ["#2a9a5c", "#0b3d1f"]},
@@ -207,7 +210,8 @@ export const TEMPLATES: TemplateDef[] = [
     clips: [
       ["limecam", 0, 12],
       ["look_noir", 0, 12],
-      ["bokeh", 2.6, 6.4],
+      ["ritual_spritz", 0, 12],
+      ["bokeh", 3.6, 5],
       ["text_title", 9.2, 2.8]
     ]
   },
@@ -225,7 +229,8 @@ export const TEMPLATES: TemplateDef[] = [
     clips: [
       ["limecam", 0, 12],
       ["look_blush", 0, 12],
-      ["bloom", 0, 12],
+      ["ritual_lipstick", 0, 12],
+      ["bloom", 3.4, 8.6],
       ["text_title", 9.2, 2.8]
     ]
   },
@@ -243,7 +248,8 @@ export const TEMPLATES: TemplateDef[] = [
     clips: [
       ["limecam", 0, 12],
       ["look_sunset", 0, 12],
-      ["bubbles", 2, 6],
+      ["ritual_canopen", 0, 12],
+      ["bubbles", 4.2, 4],
       ["fireworks", 8.5, 3],
       ["text_title", 9.2, 2.8]
     ]

@@ -416,7 +416,7 @@ export class SpecsFXEffects extends BaseScriptComponent {
     }
     const cam = this.adCam
     const look = cam.forward.uniformScale(-1)
-    ht.setWorldPosition(cam.getWorldPosition().add(look.uniformScale(60)).add(cam.up.uniformScale(-30)))
+    ht.setWorldPosition(cam.getWorldPosition().add(look.uniformScale(60)).add(cam.up.uniformScale(-40)))
     ht.setWorldRotation(cam.getWorldRotation())
     ht.setWorldScale(new vec3(1.5, 1.5, 1.5))
     const a = Math.min(1, lt / 0.7) * (lt > len - 0.4 ? Math.max(0, (len - lt) / 0.4) : 1)

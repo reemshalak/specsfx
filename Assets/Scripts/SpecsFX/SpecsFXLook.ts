@@ -35,11 +35,14 @@ export interface LookDef {
   ambient: {color: string; intensity: number}
   /** envmap intensity + softbox tint / room tint for the procedural studio HDRI */
   env: {intensity: number; box: string; room: string}
-  backdrop: {hot: string; mid: string; edge: string}
+  /** gobo = window-light pattern strength across the wall (0 = none) — soft "afternoon window" beauty light */
+  backdrop: {hot: string; mid: string; edge: string; gobo?: number}
   floor: {color: string; rough: number; metal: number}
   sweep: number
   /** premade Blender set the product stands in (Assets/SpecsFX/Sets + Bloom): satin cloth, rippled water, or a podium on satin */
-  set?: {kind: "satin" | "water" | "podium"; color: string; rough: number; metal: number; base?: string}
+  set?: {kind: "satin" | "water" | "podium"; color: string; rough: number; metal: number; base?: string; under?: "satin" | "water"}
+  /** ritual liquid colour (can-open ribbon / droplets) */
+  liquid?: string
   /** optional product recolour (glossy tint over the product's own textures), e.g. a pink bottle */
   tint?: string
 }
@@ -59,6 +62,7 @@ export const LOOKS: LookDef[] = [
     backdrop: {hot: "#2a9a5c", mid: "#167846", edge: "#000a05"},
     floor: {color: "#0c4a2a", rough: 0.6, metal: 0},
     set: {kind: "water", color: "#0c4a2a", rough: 0.14, metal: 0.35},
+    liquid: "#b8ff6a",
     sweep: 10
   },
   {
@@ -72,9 +76,9 @@ export const LOOKS: LookDef[] = [
     top: 0.3,
     ambient: {color: "#ffe0c0", intensity: 0.05},
     env: {intensity: 1.1, box: "#fff0d0", room: "#050302"},
-    backdrop: {hot: "#5a3c1e", mid: "#24170b", edge: "#000000"},
+    backdrop: {hot: "#b8803f", mid: "#2a1b0e", edge: "#000000", gobo: 1},
     floor: {color: "#1a1612", rough: 0.4, metal: 0.4},
-    set: {kind: "water", color: "#1a1612", rough: 0.12, metal: 0.55},
+    set: {kind: "podium", color: "#2e2823", rough: 0.85, metal: 0, base: "#1a1612", under: "water"},
     sweep: 14
   },
   {
@@ -98,31 +102,32 @@ export const LOOKS: LookDef[] = [
     name: "Sunset pop",
     key: {color: "#ffd0a8", intensity: 1.8, at: [-55, 35, -15], shadow: 0.85},
     rims: [
-      {color: "#ff4fa8", intensity: 1.6, at: [-24, 26, 46]},
-      {color: "#4fd8ff", intensity: 1.4, at: [24, 30, 46]}
+      {color: "#ff4fa8", intensity: 2.3, at: [-24, 26, 46]},
+      {color: "#4fd8ff", intensity: 2.1, at: [24, 30, 46]}
     ],
     top: 0.35,
-    ambient: {color: "#ffc8e0", intensity: 0.12},
+    ambient: {color: "#ffc8e0", intensity: 0.04},
     env: {intensity: 0.9, box: "#fff2e6", room: "#2a0f3a"},
-    backdrop: {hot: "#ffb38a", mid: "#d0607a", edge: "#2a0f50"},
+    backdrop: {hot: "#c0603a", mid: "#5a1838", edge: "#06020c"},
     floor: {color: "#3a1450", rough: 0.6, metal: 0},
     set: {kind: "podium", color: "#ffd6e8", rough: 0.3, metal: 0, base: "#3a1450"},
+    liquid: "#ffe36e",
     sweep: 10
   },
   {
     id: "blush",
     name: "Blush bloom (pink)",
-    key: {color: "#fff0f4", intensity: 1.7, at: [-50, 55, -20], shadow: 0.8},
+    key: {color: "#fff4f0", intensity: 2.3, at: [-50, 55, -20], shadow: 0.7},
     rims: [
       {color: "#ff7fb8", intensity: 1.5, at: [-24, 28, 46]},
       {color: "#fff4fa", intensity: 1.1, at: [24, 32, 46]}
     ],
     top: 0.6,
-    ambient: {color: "#ffd6e8", intensity: 0.18},
-    env: {intensity: 1.0, box: "#fff4f8", room: "#5a1a3a"},
-    backdrop: {hot: "#ffc2dc", mid: "#e0679e", edge: "#3a0a24"},
-    floor: {color: "#8c1446", rough: 0.5, metal: 0.1},
-    set: {kind: "satin", color: "#8c1446", rough: 0.26, metal: 0},
+    ambient: {color: "#ffe6ef", intensity: 0.5},
+    env: {intensity: 1.0, box: "#fff4f8", room: "#c98aa2"},
+    backdrop: {hot: "#ffe3ec", mid: "#f3b9cc", edge: "#b9708c", gobo: 0.8},
+    floor: {color: "#f9cbd9", rough: 0.5, metal: 0},
+    set: {kind: "satin", color: "#f9cbd9", rough: 0.3, metal: 0},
     sweep: 8
   }
 ]
@@ -166,7 +171,17 @@ function backdropTex(d: LookDef): Texture {
     const dx = (x + 0.5) / 64 - 0.5, dy = (y + 0.5) / 64 - 0.56
     const r = Math.sqrt(dx * dx * 2.2 + dy * dy * 1.4)
     const base = mix(edge, mid, smooth(1 - r / 0.62))
-    const c = mix(base, hot, Math.pow(Math.max(0, 1 - r / 0.25), 2))
+    let c = mix(base, hot, Math.pow(Math.max(0, 1 - r / 0.25), 2))
+    const g = d.backdrop.gobo ?? 0
+    if (g > 0) {
+      // a soft window: diagonal light shaft broken by mullions, falling across the wall
+      const u = (x + 0.5) / 64, w = (y + 0.5) / 64
+      const sx = u * 0.8 + w * 0.6 - 0.55 // diagonal coordinate
+      const shaft = smooth((0.22 - Math.abs(sx)) / 0.08)
+      const mull = Math.abs(Math.sin((u * 0.6 - w * 0.8) * 22)) > 0.92 || Math.abs(sx) < 0.012 ? 0.35 : 1
+      const lit = shaft * mull
+      c = c.map((ch, i) => ch * (1 - g * 0.45) + Math.min(1, hot[i] * 1.15) * g * 0.75 * lit)
+    }
     // seamless sweep: the lower part of the wall melts into the floor colour, so there is no hard horizon
     const v = (y + 0.5) / 64
     return mix(c, floor, smooth((HORIZON_FADE_FROM - v) / 0.22))
@@ -176,13 +191,15 @@ function backdropTex(d: LookDef): Texture {
 /** equirect "studio HDRI": dark room, a big key softbox, two strip boxes behind, a soft top panel */
 function envTex(d: LookDef): Texture {
   const room = rgb(d.env.room), box = rgb(d.env.box)
-  const W = 128, H = 64
+  const W = 256, H = 128
+  // tall, narrow STRIP softboxes → long vertical highlights on cylinders (not round blobs); cgi-product-ad §3
   const boxes: [number, number, number, number, number][] = [
     // [azimuth deg, elevation deg, half-width deg, half-height deg, strength]
-    [-60, 25, 28, 20, 1],
-    [150, 15, 8, 35, 0.9],
-    [-150, 15, 8, 35, 0.9],
-    [0, 80, 60, 10, 0.6]
+    [-65, 15, 7, 42, 1],
+    [-40, 15, 3, 42, 0.55],
+    [135, 12, 4, 45, 0.95],
+    [-135, 12, 4, 45, 0.95],
+    [0, 82, 50, 5, 0.5]
   ]
   return makeTex(W, H, (x, y) => {
     const az = ((x + 0.5) / W) * 360 - 180
@@ -191,7 +208,7 @@ function envTex(d: LookDef): Texture {
     for (const [bAz, bEl, hw, hh, s] of boxes) {
       let da = Math.abs(az - bAz)
       if (da > 180) da = 360 - da
-      const fx = smooth((hw - da) / 4), fy = smooth((hh - Math.abs(el - bEl)) / 4)
+      const fx = smooth((hw - da) / 1.5), fy = smooth((hh - Math.abs(el - bEl)) / 3)
       c = mix(c, box, fx * fy * s)
     }
     return c
@@ -300,6 +317,13 @@ export class SpecsFXLook {
   }
 
   // ---------------------------------------------------------------- premade sets
+  /** the set frame of the running look (product base, size, up, forward) for ritual effects */
+  frame: {base: vec3; k: number; up: vec3; fwd: vec3} | null = null
+
+  get activeLook(): LookDef | null {
+    return this.current ? LOOK_BY_ID[this.current] : null
+  }
+
   private setRig: SceneObject | null | undefined = undefined
   private setObjs: {[kind: string]: SceneObject} = {}
   private setMats: {[key: string]: Material} = {}
@@ -338,7 +362,7 @@ export class SpecsFXLook {
     for (const k of Object.keys(this.setObjs)) this.setObjs[k].enabled = false
     this.floor.enabled = !s
     if (!s || !d) return
-    const main = s.kind === "podium" ? "satin" : s.kind
+    const main = s.kind === "podium" ? s.under ?? "satin" : s.kind
     const mo = this.setObjs[main]
     if (mo) {
       mo.enabled = true
@@ -365,7 +389,7 @@ export class SpecsFXLook {
       tr.setWorldRotation(tilt.multiply(yaw))
       tr.setWorldScale(new vec3(scale, scale, scale))
     }
-    const main = s.kind === "podium" ? "satin" : s.kind
+    const main = s.kind === "podium" ? s.under ?? "satin" : s.kind
     lay(this.setObjs[main], -0.6 * k - podH, s.kind === "water" ? u * (1 + 0.015 * t) : u)
     if (s.kind === "podium") lay(this.setObjs["podium"], 0, u)
   }
@@ -491,6 +515,7 @@ export class SpecsFXLook {
     const bf = dd.length > 0.001 ? dd.normalize() : view
     bt.setWorldPosition(pc.add(bf.uniformScale(70)))
     bt.setWorldRotation(quat.lookAt(bf.uniformScale(-1), up))
+    this.frame = {base, k, up, fwd}
     this.placeSet(d, t, base, k, up, fwd)
     const ft = this.floor.getTransform()
     ft.setWorldPosition(base.add(up.uniformScale(-0.3 * k)))
