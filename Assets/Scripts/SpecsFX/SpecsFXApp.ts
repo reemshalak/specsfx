@@ -45,6 +45,7 @@ import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
 import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
 import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
+import {SpecsFXBloom} from "./SpecsFXBloom"
 import {SpecsFXLook} from "./SpecsFXLook"
 import {SpecsFXEditor} from "./SpecsFXEditor"
 import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
@@ -340,6 +341,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.buildRealWorldUI()
     this.limeBurst = new SpecsFXLimeBurst(this.studio.getSceneObject(), this.studio.product, this.mainCamera ?? null)
     this.look = new SpecsFXLook(this.studio.product, this.mainCamera ?? null)
+    this.bloom = new SpecsFXBloom(this.studio.getSceneObject(), this.studio.product)
     this.sync.onRemote = (row) => this.applyRemoteScene(row)
     this.sync.start()
     this.guide.hide()
@@ -933,7 +935,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** A row the web wrote: switch product / backdrop / lights now, ease the pose over ~0.5 s. */
   applyRemoteScene(row: SceneRow): void {
     const s = this.state
-    if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume" || row.product === "fizz")) this.setProduct(row.product as ProductId)
+    if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume" || row.product === "fizz" || row.product === "lipstick")) this.setProduct(row.product as ProductId)
     if (row.backdrop && row.backdrop !== s.backdrop && !this.realWorldOn) this.setBackdrop(row.backdrop as BackdropId)
     if (typeof row.key_light === "number" && row.key_light !== s.key) this.setLight("key", row.key_light, false)
     if (typeof row.fill_light === "number" && row.fill_light !== s.fill) this.setLight("fill", row.fill_light, false)
@@ -1612,10 +1614,12 @@ export class SpecsFXApp extends BaseScriptComponent {
     if (!t) return
     if (t.product && t.product !== this.state.product) this.setProduct(t.product)
     if (t.title) this.setEffectText("text_title", t.title, false)
+    if (t.tints) for (const pid of Object.keys(t.tints)) this.setEffectTint(pid, t.tints[pid])
   }
 
   /** the Lime Burst rig (premium soda ad template) */
   limeBurst: SpecsFXLimeBurst | null = null
+  bloom: SpecsFXBloom | null = null
   look: SpecsFXLook | null = null
   private orbsSaved: boolean[] | null = null
 
@@ -2069,6 +2073,13 @@ export class SpecsFXApp extends BaseScriptComponent {
     if (s.productPlaced) {
       const active = s.activeClips(s.time)
       const live = s.playing || s.time > 0.001
+      // ad camera running → the title is a flat end card locked to the camera (colour per look)
+      const adOn = live && active.some((c) => c.pid === "limecam")
+      const lk0 = active.filter((c) => c.pid.indexOf("look_") === 0)[0]
+      const camT = this.mainCamera ? this.mainCamera.getTransform() : null
+      this.effects.adCam = adOn ? camT : null
+      this.effects.adTitleColor = lk0 && lk0.pid === "look_noir" ? "#e9cf96" : "#fff6fa"
+      if (!adOn) this.effects.restoreAdTitle()
       const mods = live ? this.effects.evaluate(active, s.clips, s.time, s.playing, dt) : neutralModifiers()
       if (!live) this.effects.stopLibrary()
       const lk = active.filter((c) => c.pid.indexOf("look_") === 0)[0]
@@ -2080,11 +2091,15 @@ export class SpecsFXApp extends BaseScriptComponent {
         mods.yawDeg += extra.yawDeg
         mods.dropY += extra.dropY
       }
+      if (this.bloom) {
+        const bc = active.filter((c) => c.pid === "bloom")[0]
+        mods.yawDeg += this.bloom.update(live && bc ? s.time - bc.start : null)
+      }
       let lookOn = false
       if (this.look) {
         lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0, this.limeBurst ? this.limeBurst.camFrame : null)
       }
-      this.studio.setAdVoid(lookOn || (!!this.limeBurst && this.limeBurst.isActive))
+      this.studio.setAdVoid(lookOn || (!!this.limeBurst && this.limeBurst.isActive) || (!!this.bloom && this.bloom.isActive))
       // the studio's light-orb handles are part of the editing set, not the ad: hide them while a look runs
       const orbs = [this.lights.keyOrb, this.lights.fillOrb, this.lights.rimOrb]
       if (lookOn && !this.orbsSaved) {
@@ -2094,6 +2109,7 @@ export class SpecsFXApp extends BaseScriptComponent {
         orbs.forEach((o, i) => (o.enabled = this.orbsSaved![i]))
         this.orbsSaved = null
       } else if (lookOn) orbs.forEach((o) => o.enabled && (o.enabled = false))
+      this.effects.setEmitterGizmo(!lookOn) // the emitter ring + dot are editing gizmos, not part of the ad
       this.studio.applyModifiers(mods)
       this.lights.setRimBoost(live ? this.effects.rimBoost(active, s.time) : 0)
       this.audio.setBeat(s.playing && active.some((c) => c.pid === "beat"))

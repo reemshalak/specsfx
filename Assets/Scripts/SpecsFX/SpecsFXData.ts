@@ -6,7 +6,7 @@
 
 export type TrackId = "Camera" | "VFX" | "Lights" | "Audio"
 export type PresetCategory = "Camera" | "Elements" | "Material" | "Reveal" | "Text" | "Audio" | "Lights"
-export type ProductId = "serum" | "can" | "perfume" | "fizz" | "photo"
+export type ProductId = "serum" | "can" | "perfume" | "fizz" | "lipstick" | "photo"
 export type BackdropId = "room" | "green" | "studio" | "irid" | "sunset"
 export type CameraRatio = "9:16" | "1:1" | "16:9"
 export type TabId = "presets" | "product" | "set" | "lights" | "shots"
@@ -34,6 +34,7 @@ export const MAX_CAMERA_MOVES = 3
 export const PRESETS: PresetDef[] = [
   {id: "orbit", name: "Orbit", cat: "Camera", track: "Camera", len: 5, h: ["#c4efff", "#ddd2ff"]},
   {id: "limecam", name: "Ad camera (4 shots)", cat: "Camera", track: "Camera", len: 12, h: ["#c8ff6a", "#3fd18a"]},
+  {id: "bloom", name: "Petal bloom", cat: "Elements", track: "VFX", len: 12, h: ["#ff9cc4", "#7a0f3a"]},
   {id: "limeburst", name: "Lime burst", cat: "Elements", track: "VFX", len: 10.5, h: ["#d8ff7a", "#6fe08a"]},
   {id: "look_emerald", name: "Look: Emerald", cat: "Lights", track: "Lights", len: 12, h: ["#2a9a5c", "#0b3d1f"]},
   {id: "look_noir", name: "Look: Noir gold", cat: "Lights", track: "Lights", len: 12, h: ["#ffd9a0", "#24170b"]},
@@ -106,6 +107,8 @@ export interface TemplateDef {
   product?: ProductId
   /** optional: text for the Title text block */
   title?: string
+  /** effect tints this template applies: pid → FX_COLORS index */
+  tints?: {[pid: string]: number}
 }
 
 export const TEMPLATES: TemplateDef[] = [
@@ -200,10 +203,11 @@ export const TEMPLATES: TemplateDef[] = [
     rim: 25,
     product: "perfume",
     title: "NOIR",
+    tints: {trail: 4},
     clips: [
       ["limecam", 0, 12],
       ["look_noir", 0, 12],
-      ["trail", 1.2, 8],
+      ["trail", 3.8, 3.2],
       ["text_title", 9.2, 2.8]
     ]
   },
@@ -216,12 +220,12 @@ export const TEMPLATES: TemplateDef[] = [
     key: 18,
     fill: 8,
     rim: 25,
-    product: "perfume",
+    product: "lipstick",
     title: "BLOOM",
     clips: [
       ["limecam", 0, 12],
       ["look_blush", 0, 12],
-      ["flowers", 0, 12],
+      ["bloom", 0, 12],
       ["text_title", 9.2, 2.8]
     ]
   },
@@ -306,7 +310,8 @@ export const PRODUCTS: ProductDef[] = [
   {id: "serum", name: "Serum", realHeightCm: 10},
   {id: "can", name: "Soda can", realHeightCm: 12.2},
   {id: "perfume", name: "Perfume", realHeightCm: 11},
-  {id: "fizz", name: "Can (Specs Fizz)", realHeightCm: 12.2}
+  {id: "fizz", name: "Can (Specs Fizz)", realHeightCm: 12.2},
+  {id: "lipstick", name: "Lipstick (Blush)", realHeightCm: 8.5}
 ]
 
 /** Rim light colour swatches (hex), index 0 = default aqua. */

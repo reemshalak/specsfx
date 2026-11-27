@@ -385,6 +385,76 @@ export class SpecsFXEffects extends BaseScriptComponent {
     }
   }
 
+  // ---------------------------------------------------------------- ad end-card title
+  /** While an ad camera runs: the camera transform (the title becomes a flat, screen-locked end card). */
+  adCam: Transform | null = null
+  adTitleColor = "#ffffff"
+  private adLogged = false
+  private adSaved: {pos: vec3; rot: quat; scale: vec3; depth: number; font: number; mat: Material} | null = null
+
+  /** Flat serif title, centred in the lower third under the product, fading + settling in like an end card. */
+  private placeAdTitle(lt: number, len: number): void {
+    const name = "text_title"
+    const holder = this.handles[name] ?? this.lib[name]
+    const t = this.text3d(name)
+    const inner = this.textInner[name]
+    if (!holder || !t || !inner || !this.adCam) return
+    const ht = holder.getTransform()
+    if (!this.adSaved) {
+      this.adSaved = {pos: ht.getWorldPosition(), rot: ht.getWorldRotation(), scale: ht.getWorldScale(), depth: t.extrusionDepth, font: this.fontOf(name), mat: t.mainMaterial}
+      const f = this.fontAt(1) // Playfair Display
+      if (f) t.font = f
+      t.extrusionDepth = 0.02
+      const m = unlitMaterial(hexToVec4(this.adTitleColor), {})
+      m.mainPass.blendMode = BlendMode.PremultipliedAlphaAuto
+      m.mainPass.depthTest = false // an end card overlays the set (never hidden by the floor / petals)
+      m.mainPass.depthWrite = false
+      t.mainMaterial = m
+      try {
+        ;(t as any).renderOrder = 1000
+      } catch (e) {}
+    }
+    const cam = this.adCam
+    const look = cam.forward.uniformScale(-1)
+    ht.setWorldPosition(cam.getWorldPosition().add(look.uniformScale(60)).add(cam.up.uniformScale(-30)))
+    ht.setWorldRotation(cam.getWorldRotation())
+    ht.setWorldScale(new vec3(1.5, 1.5, 1.5))
+    const a = Math.min(1, lt / 0.7) * (lt > len - 0.4 ? Math.max(0, (len - lt) / 0.4) : 1)
+    const e = 1 - Math.pow(1 - Math.min(1, lt / 0.9), 3)
+    const k = 0.94 + 0.06 * e
+    inner.getTransform().setLocalScale(new vec3(k, k, k))
+    inner.getTransform().setLocalPosition(new vec3(0, -1.5 * (1 - e), 0))
+    if (!this.adLogged) {
+      this.adLogged = true
+      sfxLog("VFX", "ad title at " + ht.getWorldPosition().toString() + " cam " + cam.getWorldPosition().toString() + " on=" + holder.isEnabledInHierarchy + " inner=" + inner.isEnabledInHierarchy + " text=" + t.text)
+    }
+    const c = hexToVec4(this.adTitleColor)
+    t.mainMaterial.mainPass.baseColor = new vec4(c.x * a, c.y * a, c.z * a, a)
+  }
+
+  /** Called when the ad camera ends: give the title back its editable 3D look and transform. */
+  restoreAdTitle(): void {
+    if (!this.adSaved) return
+    const name = "text_title"
+    const holder = this.handles[name] ?? this.lib[name]
+    const t = this.text3d(name)
+    if (holder) {
+      const ht = holder.getTransform()
+      ht.setWorldPosition(this.adSaved.pos)
+      ht.setWorldRotation(this.adSaved.rot)
+      ht.setWorldScale(this.adSaved.scale)
+    }
+    if (t) {
+      t.extrusionDepth = this.adSaved.depth
+      t.mainMaterial = this.adSaved.mat
+      const f = this.fontAt(this.adSaved.font)
+      if (f) t.font = f
+    }
+    const inner = this.textInner[name]
+    if (inner) inner.getTransform().setLocalPosition(vec3.zero())
+    this.adSaved = null
+  }
+
   /** Build the Text presets' 3D text blocks as library effects (LVFX_text_<id>) under LibraryVFX. */
   private buildTextBlocks(root: SceneObject): void {
     for (const b of TEXT_BLOCKS) {
@@ -415,6 +485,14 @@ export class SpecsFXEffects extends BaseScriptComponent {
     const h = this.handles[name]
     if (h) h.enabled = on
     else this.lib[name].enabled = on
+  }
+
+  /** Show / hide the emitter's own gizmo meshes (ring + orb above the product), never its effects. */
+  setEmitterGizmo(on: boolean): void {
+    for (let i = 0; i < this.emitter.getChildrenCount(); i++) {
+      const c = this.emitter.getChild(i)
+      if (c.getChildrenCount() === 0 && c.getComponent("Component.RenderMeshVisual") && c.enabled !== on) c.enabled = on
+    }
   }
 
   /** Show / hide the pink grab orbs + rings (hidden for a clean recorded take). */
@@ -640,6 +718,10 @@ export class SpecsFXEffects extends BaseScriptComponent {
           }
         }
         this.animators[libs[0]](p)
+        continue
+      }
+      if (this.textInner[c.pid] && this.adCam && c.pid === "text_title") {
+        this.placeAdTitle(t - c.start, c.len)
         continue
       }
       if (this.textInner[c.pid]) {

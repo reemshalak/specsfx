@@ -308,8 +308,17 @@ export class SpecsFXStudio extends BaseScriptComponent {
     return this.productFizzObj ?? this.productCan
   }
 
+  /** the Blush Bloom lipstick (Blender-made), found by name under ProductMotion */
+  private productLipstickObj: SceneObject | null = null
+  private get productLipstick(): SceneObject {
+    if (!this.productLipstickObj) {
+      for (let i = 0; i < this.productMotion.getChildrenCount(); i++) if (this.productMotion.getChild(i).name === "Product_Lipstick") this.productLipstickObj = this.productMotion.getChild(i)
+    }
+    return this.productLipstickObj ?? this.productPerfume
+  }
+
   private rootFor(id: ProductId): SceneObject {
-    return id === "serum" ? this.productSerum : id === "can" ? this.productCan : id === "perfume" ? this.productPerfume : id === "fizz" ? this.productFizz : this.productPhoto
+    return id === "serum" ? this.productSerum : id === "can" ? this.productCan : id === "perfume" ? this.productPerfume : id === "fizz" ? this.productFizz : id === "lipstick" ? this.productLipstick : this.productPhoto
   }
 
   setProduct(id: ProductId): void {
@@ -317,7 +326,8 @@ export class SpecsFXStudio extends BaseScriptComponent {
     if (this.productFizz !== this.productCan) this.productFizz.enabled = id === "fizz"
     this.productSerum.enabled = id === "serum"
     this.productCan.enabled = id === "can" || (id === "fizz" && this.productFizz === this.productCan)
-    this.productPerfume.enabled = id === "perfume"
+    if (this.productLipstick !== this.productPerfume) this.productLipstick.enabled = id === "lipstick"
+    this.productPerfume.enabled = id === "perfume" || (id === "lipstick" && this.productLipstick === this.productPerfume)
     this.productPhoto.enabled = id === "photo"
     this.productMats = []
     this.productBase = []

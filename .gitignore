@@ -52,3 +52,6 @@ supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
 supabase/.env
+
+# third-party reference ads (study only, not redistributed)
+devpost/cgi_refs/

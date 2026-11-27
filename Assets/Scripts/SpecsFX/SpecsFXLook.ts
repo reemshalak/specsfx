@@ -116,8 +116,7 @@ export const LOOKS: LookDef[] = [
     env: {intensity: 1.0, box: "#fff4f8", room: "#5a1a3a"},
     backdrop: {hot: "#ffc2dc", mid: "#e0679e", edge: "#3a0a24"},
     floor: {color: "#7a2a50", rough: 0.5, metal: 0.1},
-    sweep: 8,
-    tint: "#ff8cc0"
+    sweep: 8
   }
 ]
 

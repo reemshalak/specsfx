@@ -49,43 +49,49 @@ type Pose = [number, number, number, number, number]
 type Out = "cut" | "whip" | "snap" | "spin"
 /** [start, end, from, to, out transition, handheld float (0 = locked-off)] */
 type Shot = [number, number, Pose, Pose, Out, number]
-// Close, product-filling framing (the can / bottle is ~22 cm tall; 30 cm is a macro, 55 cm a full hero).
-// Techniques: macro slide, orbit, crane, top-down, dutch, 360, snap-zoom punch, whip pan, roll-spin, handheld float.
+// Shot grammar taken from reference CGI ads (devpost/cgi_refs): 4-5 shots of ~2-2.5 s, the product
+// filling the frame (11-18 cm = extreme macro on a detail, ~28 cm = full product), one idea per shot,
+// and a centred packshot that leaves the lower third for the end-card title.
 const MOVES: {[style: string]: Shot[]} = {
-  // energetic soda: macro label slide → snap → crane through the burst → low dutch hero → orbit-settle packshot
+  // soda: catch the plunge → macro label as fruit flies past → low dutch hero → top-down on the settling fruit → packshot
   emerald: [
-    [0, 2.4, [30, 2, 48, -6, 0], [34, 0, 18, -4, 0], "snap", 0],
-    [2.4, 5.6, [70, -14, -18, 10, 0], [56, -4, 14, 2, 0], "whip", 0.6],
-    [5.6, 8.8, [38, 8, -40, -16, 10], [42, 6, -12, -12, 5], "whip", 0],
-    [8.8, 12.5, [60, -2, 30, 1, 0], [48, -2, 0, 0, 0], "cut", 0]
+    [0, 1.8, [40, -6, 10, 4, 0], [36, -4, 0, 2, 0], "snap", 0],
+    [1.8, 3.8, [17, -1, 40, 0, 0], [18, -1, 15, 0, 0], "whip", 0],
+    [3.8, 6.0, [26, 2, -35, -18, 8], [28, 2, -15, -14, 4], "cut", 0.4],
+    [6.0, 8.6, [40, -2, 0, 55, 0], [38, -2, 30, 42, 0], "cut", 0],
+    [8.6, 12.5, [54, 3, 20, 0, 0], [46, 3, 0, 0, 0], "cut", 0]
   ],
-  // luxury perfume: macro creep over the cap → slow orbit through the light trails → crane down to packshot
+  // luxury perfume: macro creep over the cap → macro slide along the glass → low orbit through one gold trail → crane to packshot
   noir: [
-    [0, 3.6, [26, -6, 56, 8, 0], [28, -2, 24, 2, 0], "cut", 0],
-    [3.6, 8.0, [50, -3, -50, 3, 0], [46, -3, 40, 2, 0], "snap", 0],
-    [8.0, 12.5, [58, -16, -10, 14, 0], [46, -2, 0, 0, 0], "cut", 0]
+    [0, 2.8, [12, -12, 50, 6, 0], [13, -11, 25, 6, 0], "cut", 0],
+    [2.8, 5.2, [15, 0, -60, 0, 0], [15, 0, -30, 0, 0], "cut", 0],
+    [5.2, 7.8, [30, 2, 40, -14, 0], [28, 2, 10, -10, 0], "cut", 0],
+    [7.8, 12.5, [56, -2, -6, 22, 0], [46, 3, 0, 0, 0], "cut", 0]
   ],
-  // pink bloom: top-down through falling petals → handheld macro → spiral orbit rise → soft packshot
+  // lipstick: extreme macro on the bullet → low glide up the gold case through petals → top-down over satin → floating orbit → packshot
   blush: [
-    [0, 3.0, [50, -26, 0, 34, 0], [44, -8, 20, 10, 0], "whip", 0],
-    [3.0, 6.0, [28, 1, -36, -3, 4], [30, 0, 6, -2, 2], "cut", 1.0],
-    [6.0, 9.0, [42, 10, 40, -14, 0], [48, -4, -30, 4, 0], "snap", 0.4],
-    [9.0, 12.5, [56, -2, 12, 0, 0], [46, -2, 0, 0, 0], "cut", 0]
+    [0, 2.4, [11, -9, 70, 4, 0], [12, -9, 35, 4, 0], "cut", 0],
+    [2.4, 4.6, [16, 2, -20, -16, 0], [18, -2, -5, -6, 0], "whip", 0],
+    [4.6, 7.0, [40, -2, 10, 58, 0], [36, -2, 40, 40, 0], "cut", 0],
+    [7.0, 9.2, [26, -1, -55, 0, 3], [24, -1, -25, 0, 1], "cut", 0.6],
+    [9.2, 12.5, [52, 3, 12, 0, 0], [44, 3, 0, 0, 0], "cut", 0]
   ],
   studio: [
-    [0, 3.0, [50, -26, 0, 34, 0], [44, -8, 16, 10, 0], "cut", 0],
-    [3.0, 6.5, [30, 0, -32, -2, 0], [32, 0, 12, -2, 0], "whip", 0],
-    [6.5, 9.0, [64, -6, 22, 5, 0], [58, -4, -6, 4, 0], "cut", 0],
-    [9.0, 12.5, [54, -2, 10, 0, 0], [46, -2, 0, 0, 0], "cut", 0]
+    [0, 2.4, [14, -8, 40, 4, 0], [15, -8, 15, 4, 0], "cut", 0],
+    [2.4, 5.0, [40, -2, 0, 55, 0], [36, -2, 25, 38, 0], "cut", 0],
+    [5.0, 8.0, [26, 0, -40, 0, 0], [26, 0, 10, 0, 0], "cut", 0.4],
+    [8.0, 12.5, [52, 3, 12, 0, 0], [44, 3, 0, 0, 0], "cut", 0]
   ],
-  // pop drink: dutch macro → roll-spin → bubbles 360 orbit → snap → punchy packshot
+  // pop drink: dutch macro → low through the bubbles → 360 orbit → top-down → packshot
   sunset: [
-    [0, 2.0, [32, 3, 60, -8, -14], [35, 3, 30, -8, -10], "spin", 0],
-    [2.0, 4.5, [52, -6, -24, 6, 8], [48, -6, 18, 6, 4], "whip", 0.6],
-    [4.5, 8.5, [52, -4, -180, 3, 0], [50, -4, 180, 3, 0], "snap", 0],
-    [8.5, 12.5, [56, -2, 16, 0, 0], [44, -2, 0, 0, 0], "cut", 0]
+    [0, 1.8, [18, -2, 55, -4, -14], [19, -2, 30, -4, -10], "spin", 0],
+    [1.8, 3.8, [26, 2, -25, -18, 6], [24, 2, 5, -12, 3], "whip", 0.5],
+    [3.8, 7.6, [34, -2, -180, 2, 0], [32, -2, 180, 2, 0], "snap", 0],
+    [7.6, 9.0, [40, -2, 0, 55, 0], [38, -2, 25, 42, 0], "cut", 0],
+    [9.0, 12.5, [52, 3, 16, 0, 0], [44, 3, 0, 0, 0], "cut", 0]
   ]
 }
+const CAM_SCALE = 0.6
 const WHIP = 0.2 // s each side of a whip / spin cut
 const WHIP_DEG = 75
 const SNAP = 0.18 // s: snap-zoom punch-in before the cut
@@ -355,7 +361,10 @@ export class SpecsFXLimeBurst {
       p[3] += sway * (1.0 * Math.sin(t * 1.7 + 2) + 0.5 * Math.sin(t * 3.4))
       p[4] += sway * 0.8 * Math.sin(t * 1.1 + 0.5)
     }
-    const [d, h, yaw, pitch, roll] = p
+    const [d0, h0, yaw, pitch, roll] = p
+    // the preview lens is wide (~80° vertical): pull every shot in so the product fills the frame like the references
+    const d = Math.max(8.5, d0 * CAM_SCALE)
+    const h = h0 * CAM_SCALE
     const R = Math.PI / 180
     // where the product centre should be: in front of the eye
     const target = b.eye.add(b.fwd.uniformScale(d)).add(b.up.uniformScale(h))
