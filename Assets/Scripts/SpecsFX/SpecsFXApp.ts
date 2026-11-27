@@ -1720,7 +1720,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     if (!shot || !this.sync.enabled) return
     const takeId = (this.takeIds[idx] = this.takeIds[idx] || this.sync.code + "-" + Date.now().toString(36))
     this.net.uploadShot(this.takeManifest(idx, takeId, status), this.state.product, takeId + "-" + status).then((r) => {
-      sfxLog("Sync", "take " + shot.name + " mirrored to the web (" + status + ")" + (r.ok ? "" : " — " + r.reason))
+      sfxLog("Sync", "take " + shot.name + " mirrored to the web (" + status + ") shots/" + takeId + "-" + status + ".json" + (r.ok ? "" : " — " + r.reason))
     })
   }
 
