@@ -2,7 +2,7 @@
  * SpecsFXLook — product-agnostic "ad looks": the Blender lighting recipe rebuilt with Lens lights.
  * A look is pure data (LOOKS below) and works on any product in the studio:
  *   - key: a directional light with real-time projective shadows (Blender sun / key area light)
- *   - rims: point lights behind the product for edge highlights (Blender rim lights)
+ *   - rims: directional lights from behind the product for edge highlights (Blender rim lights)
  *   - top + low ambient: soft fill, deep shadows
  *   - env: a procedural "studio HDRI" (dark room + bright softboxes) as the Envmap light, so glossy and
  *     metallic materials pick up softbox reflections like Blender's world/HDRI
@@ -46,8 +46,8 @@ export const LOOKS: LookDef[] = [
     name: "Emerald soda",
     key: {color: "#fff0d8", intensity: 2.0, at: [-60, 40, -12], shadow: 0.9},
     rims: [
-      {color: "#8cff40", intensity: 55, at: [-24, 30, 48]},
-      {color: "#d0e6ff", intensity: 45, at: [24, 34, 48]}
+      {color: "#8cff40", intensity: 1.5, at: [-24, 30, 48]},
+      {color: "#d0e6ff", intensity: 1.2, at: [24, 34, 48]}
     ],
     top: 0.45,
     ambient: {color: "#b3e6cc", intensity: 0.08},
@@ -61,8 +61,8 @@ export const LOOKS: LookDef[] = [
     name: "Noir gold (perfume)",
     key: {color: "#ffd9a0", intensity: 1.7, at: [-45, 60, -20], shadow: 0.95},
     rims: [
-      {color: "#ff9a3c", intensity: 60, at: [-26, 22, 44]},
-      {color: "#ffffff", intensity: 40, at: [26, 30, 44]}
+      {color: "#ff9a3c", intensity: 1.6, at: [-26, 22, 44]},
+      {color: "#ffffff", intensity: 1.0, at: [26, 30, 44]}
     ],
     top: 0.3,
     ambient: {color: "#ffe0c0", intensity: 0.05},
@@ -76,8 +76,8 @@ export const LOOKS: LookDef[] = [
     name: "Clean studio (skincare)",
     key: {color: "#ffffff", intensity: 1.6, at: [-40, 70, -30], shadow: 0.75},
     rims: [
-      {color: "#e8f4ff", intensity: 25, at: [-28, 26, 40]},
-      {color: "#fff4ec", intensity: 25, at: [28, 26, 40]}
+      {color: "#e8f4ff", intensity: 0.6, at: [-28, 26, 40]},
+      {color: "#fff4ec", intensity: 0.6, at: [28, 26, 40]}
     ],
     top: 0.6,
     ambient: {color: "#ffffff", intensity: 0.35},
@@ -91,8 +91,8 @@ export const LOOKS: LookDef[] = [
     name: "Sunset pop",
     key: {color: "#ffd0a8", intensity: 1.8, at: [-55, 35, -15], shadow: 0.85},
     rims: [
-      {color: "#ff4fa8", intensity: 60, at: [-24, 26, 46]},
-      {color: "#4fd8ff", intensity: 55, at: [24, 30, 46]}
+      {color: "#ff4fa8", intensity: 1.6, at: [-24, 26, 46]},
+      {color: "#4fd8ff", intensity: 1.4, at: [24, 30, 46]}
     ],
     top: 0.35,
     ambient: {color: "#ffc8e0", intensity: 0.12},
@@ -200,7 +200,7 @@ export class SpecsFXLook {
     } catch (e) {
       sfxLog("VFX", "shadows unavailable: " + e)
     }
-    for (let i = 0; i < 2; i++) this.rims.push(light("Rim" + i, LightType.Point))
+    for (let i = 0; i < 2; i++) this.rims.push(light("Rim" + i, LightType.Directional)) // directional: edge light without flooding the floor
     this.top = light("Top", LightType.Directional)
     this.amb = light("Ambient", LightType.Ambient)
     this.sweep = light("Sweep", LightType.Point)
@@ -272,6 +272,22 @@ export class SpecsFXLook {
     sfxLog("VFX", "look on: " + d.name)
   }
 
+  private tick = 0
+
+  private suppressStudioLights(): void {
+    const walk = (o: SceneObject) => {
+      if (o === this.root) return
+      for (const l of o.getComponents("Component.LightSource") as LightSource[]) {
+        if (l.enabled) {
+          if (!this.others.some((x) => x.l === l)) this.others.push({l, on: true})
+          l.enabled = false
+        }
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
+    }
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) walk(global.scene.getRootObject(i))
+  }
+
   private swapStudioLights(on: boolean): void {
     if (on) {
       this.others = []
@@ -302,7 +318,11 @@ export class SpecsFXLook {
       if (d) this.apply(d)
       else sfxLog("VFX", "look off")
     }
-    if (d) this.place(d, t)
+    if (d) {
+      // a take can switch studio lights back on (lights panel / record UI): keep them off while the look runs
+      if ((this.tick = (this.tick + 1) % 15) === 0) this.suppressStudioLights()
+      this.place(d, t)
+    }
     return !!d
   }
 
@@ -325,7 +345,7 @@ export class SpecsFXLook {
     }
     at(this.key.getSceneObject(), d.key.at, true)
     at(this.top.getSceneObject(), [0, 60, 5], true)
-    d.rims.forEach((r, i) => at(this.rims[i].getSceneObject(), r.at, false))
+    d.rims.forEach((r, i) => at(this.rims[i].getSceneObject(), r.at, true))
     const u = Math.max(0, Math.min(1, t / 2.4))
     this.sweep.intensity = t < 2.4 ? d.sweep * Math.sin(u * Math.PI) : 0
     at(this.sweep.getSceneObject(), [-26 + 52 * u, 6, -16], false)
