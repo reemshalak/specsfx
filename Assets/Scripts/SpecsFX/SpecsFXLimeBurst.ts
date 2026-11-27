@@ -53,6 +53,7 @@ export class SpecsFXLimeBurst {
   private splash: SceneObject[] = []
   private ice: Piece[] = []
   private backdrop: SceneObject | null = null
+  private ground: SceneObject | null = null
   private lights: SceneObject | null = null
   private sweep: LightSource | null = null
   private keyLight: SceneObject | null = null
@@ -122,6 +123,20 @@ export class SpecsFXLimeBurst {
     this.styleFruit()
     this.buildBackdrop()
     this.buildLights()
+    // shadows: everything in the burst + the can casts onto a glossy emerald ground
+    const cast = (o: SceneObject) => {
+      for (const v of this.visuals(o)) if (v.getSceneObject().name !== "Beads") (v as any).meshShadowMode = MeshShadowMode.Caster
+    }
+    cast(rig)
+    cast(this.product)
+    this.ground = global.scene.createSceneObject("LimeBurst_Ground")
+    // the shadow receiver always draws white-with-shadows, so tint it with an emerald multiply layer just above
+    const gv = addVisual(this.ground, planeMesh(260, 260), pbrMaterial(new vec4(1, 1, 1, 1), 0, 1))
+    const tint = child(this.ground, "FloorTint")
+    tint.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
+    addVisual(tint, planeMesh(260, 260), unlitMaterial(new vec4(0.06, 0.4, 0.2, 0.6), {blend: BlendMode.Normal, depthWrite: false}))
+    ;(gv as any).meshShadowMode = MeshShadowMode.Receiver
+    this.ground.enabled = false
   }
 
   /** The can's condensation beads import with a transmission material the Lens can't draw: use bright additive droplets. */
@@ -241,14 +256,25 @@ export class SpecsFXLimeBurst {
       l.intensity = intensity
       return l
     }
-    this.keyLight = light("Key_Warm", LightType.Directional, new vec3(1, 0.93, 0.82), 1.7).getSceneObject()
-    this.topLight = light("Top_Soft", LightType.Directional, new vec3(0.9, 1, 0.95), 0.45).getSceneObject()
-    this.rimLime = light("Rim_Lime", LightType.Point, new vec3(0.55, 1, 0.25), 14).getSceneObject()
-    this.rimCool = light("Rim_Cool", LightType.Point, new vec3(0.82, 0.9, 1), 12).getSceneObject()
-    this.sweep = light("Sweep", LightType.Point, new vec3(1, 0.97, 0.9), 0)
-    light("Ambient_Low", LightType.Ambient, new vec3(0.7, 0.9, 0.8), 0.15)
+    this.keyLight = light("Key_Warm", LightType.Directional, new vec3(1, 0.93, 0.82), 2.0).getSceneObject()
     try {
-      const env = light("Env_Reflections", LightType.Envmap, new vec3(1, 1, 1), 0.6)
+      const kl = this.keyLight.getComponent("Component.LightSource") as any
+      kl.shadowType = ShadowType.Projective
+      kl.autoLightSourcePosition = true
+      kl.shadowColor = new vec4(0, 0.03, 0.01, 1)
+      kl.shadowDensity = 0.85
+      kl.shadowBlurRadius = 4
+      kl.autoShadowFrustumSize = true
+    } catch (e) {
+      sfxLog("VFX", "Lime Burst shadows unavailable: " + e)
+    }
+    this.topLight = light("Top_Soft", LightType.Directional, new vec3(0.9, 1, 0.95), 0.45).getSceneObject()
+    this.rimLime = light("Rim_Lime", LightType.Point, new vec3(0.55, 1, 0.25), 55).getSceneObject()
+    this.rimCool = light("Rim_Cool", LightType.Point, new vec3(0.82, 0.9, 1), 45).getSceneObject()
+    this.sweep = light("Sweep", LightType.Point, new vec3(1, 0.97, 0.9), 0)
+    light("Ambient_Low", LightType.Ambient, new vec3(0.7, 0.9, 0.8), 0.08)
+    try {
+      const env = light("Env_Reflections", LightType.Envmap, new vec3(1, 1, 1), 0.55)
       ;(env as any).diffuseEnvmapTexture = ENVMAP
       ;(env as any).specularEnvmapTexture = ENVMAP
     } catch (e) {
@@ -276,6 +302,7 @@ export class SpecsFXLimeBurst {
     }
     if (this.lights) this.lights.enabled = on
     if (this.backdrop) this.backdrop.enabled = on
+    if (this.ground) this.ground.enabled = on
   }
 
   /** Place the camera-relative pieces (lights, backdrop) for the current view. */
@@ -295,15 +322,20 @@ export class SpecsFXLimeBurst {
       tr.setWorldPosition(pos)
       if (aim) tr.setWorldRotation(quat.lookAt(pc.sub(pos).normalize(), up))
     }
-    at(this.keyLight, new vec3(-40, 45, -45), true) // upper front-left (z<0 = toward the viewer)
+    at(this.keyLight, new vec3(-60, 40, -12), true) // upper front-left (z<0 = toward the viewer)
     at(this.topLight, new vec3(0, 60, 5), true)
-    at(this.rimLime, new vec3(-20, 8, 22), false) // back-left
-    at(this.rimCool, new vec3(20, 12, 22), false) // back-right
+    at(this.rimLime, new vec3(-24, 30, 48), false) // back-left
+    at(this.rimCool, new vec3(24, 34, 48), false) // back-right
     // intro sweep: a warm light glides across the front of the can while it spins in
     const u = clamp01(t / 2.4)
     if (this.sweep) {
       this.sweep.intensity = t < 2.4 ? 10 * Math.sin(u * Math.PI) : 0
       at(this.sweep.getSceneObject(), new vec3(-26 + 52 * u, 6, -16), false)
+    }
+    if (this.ground) {
+      const gt = this.ground.getTransform()
+      gt.setWorldPosition(this.product.getTransform().getWorldPosition().add(new vec3(0, -0.3 * k, 0)))
+      gt.setWorldRotation(quat.angleAxis(-Math.PI / 2, new vec3(1, 0, 0)))
     }
     if (this.backdrop) {
       const bp = pc.add(fwd.uniformScale(70))
