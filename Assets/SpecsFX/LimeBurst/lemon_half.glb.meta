@@ -1,0 +1,160 @@
+- !<AssetImportMetadata/601f45a0-de57-445e-8e91-08aaa4bb5594>
+  ImportedAssetIds:
+    .hidden/LemonCutFlat: !<reference> 8f9a47ef-95d9-4bc1-97b1-6241d8bb6cbc
+    26ba073d67b9d0dd: !<reference> 592f645e-2921-498d-9a08-d7c1cddece78
+    3904a441cbb1caa2: !<reference> 72dbf837-1c51-4df4-a2ba-49649642813e
+    657c264db4d38ac9: !<reference> aea369ae-b6a7-499a-a3e2-759ea6a65906
+    88ab437fd121cc69: !<reference> ea6753e2-491f-4cdd-80ab-efdb2d12ea52
+    8d83db1fec0e5314: !<reference> 05985aa0-04ef-47de-a8e7-8fcb5291d81d
+    Materials/LemonCutFlat: !<reference> 7acef3e7-341a-4828-ab33-f03f27d2b384
+    Materials/LemonCutFlat|LemonCutFlat|GraphPassInfo: !<reference> f9b637b2-452d-4580-9d89-39ee7227ff50
+    Materials/lemon: !<reference> 6c5e3f3a-494e-465a-b98a-211558866f78
+    Materials/lemon|lemon|GraphPassInfo: !<reference> 4a0b2fde-2a40-4fdf-b042-5af19b3850bc
+    Meshes/lemon_01.001: !<reference> 471ceac2-1b25-4f9c-88f2-9d41d1f67d79
+    Meshes/lemon_011.001: !<reference> 67f4243e-3853-4665-98e7-1c106de187db
+    Scene: !<reference> d3edd43c-7f70-4649-a2cb-ee17d6e400a0
+    Textures/lemon_arm_1k: !<reference> 23188c40-55f5-4c10-9d73-6fabd86bc639
+    Textures/lemon_diff_1k: !<reference> 13c0ce93-8c6c-47d5-99ff-ff456f2d514d
+    Textures/lemon_nor_gl_1k: !<reference> 30bacdd0-109b-4ed9-9587-09241c3f03ec
+    f2a2750567a0c8c9: !<reference> d119b991-00a5-4784-b43f-99c86668d80a
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> d3edd43c-7f70-4649-a2cb-ee17d6e400a0
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 42460d90-8bf2-40fb-a5f6-6b2d54e3a7b8
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/05985aa0-04ef-47de-5718-7034ad6e27e2>
+  PrefabRemaps:
+    []
+  Name: lemon.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d119b991-00a5-4784-4bc0-6637999727f5
+    - !<own> 72dbf837-1c51-4df4-5d45-b69b69bd7ec1
+- !<ObjectPrefabAssetData/42460d90-8bf2-40fb-a5f6-6b2d54e3a7b8>
+  Prototype: !<ObjectOwner/c9247b0e-6a7f-4d14-b55c-515ca6a05a90>
+    PackagePath: ""
+    objects:
+      - !<own> 592f645e-2921-498d-65f7-283e32213187
+- !<SceneObject/592f645e-2921-498d-65f7-283e32213187>
+  PrefabRemaps:
+    []
+  Name: lemon_half
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ea6753e2-491f-4cdd-7f54-1024d2ed15ad
+  Components:
+    []
+- !<RenderMeshVisual/72dbf837-1c51-4df4-5d45-b69b69bd7ec1>
+  PrefabRemaps:
+    []
+  Name: lemon_01.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 7acef3e7-341a-4828-ab33-f03f27d2b384
+  Mesh: !<reference> 67f4243e-3853-4665-98e7-1c106de187db
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/aea369ae-b6a7-499a-5c1d-8a615959a6f9>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 05985aa0-04ef-47de-5718-7034ad6e27e2
+  Components:
+    []
+- !<RenderMeshVisual/d119b991-00a5-4784-4bc0-6637999727f5>
+  PrefabRemaps:
+    []
+  Name: lemon_01.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 6c5e3f3a-494e-465a-b98a-211558866f78
+  Mesh: !<reference> 471ceac2-1b25-4f9c-88f2-9d41d1f67d79
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ea6753e2-491f-4cdd-7f54-1024d2ed15ad>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> aea369ae-b6a7-499a-5c1d-8a615959a6f9
+  Components:
+    []

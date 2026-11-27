@@ -44,6 +44,7 @@ import {GizmoMode, SpecsFXGizmo} from "./SpecsFXGizmo"
 import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
 import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
+import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
 import {SpecsFXEditor} from "./SpecsFXEditor"
 import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
 import {addVisual, child, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
@@ -336,6 +337,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.labels.setVisible("Camera", false)
     this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
     this.buildRealWorldUI()
+    this.limeBurst = new SpecsFXLimeBurst(this.studio.getSceneObject(), this.studio.product, this.mainCamera ?? null)
     this.sync.onRemote = (row) => this.applyRemoteScene(row)
     this.sync.start()
     this.guide.hide()
@@ -529,6 +531,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       this.audio.play("drop")
       this.state.productPlaced = true
       this.state.applyTemplate(this.state.vibe)
+      this.applyTemplateExtras(this.state.vibe)
       this.syncAll()
       if (this.realWorldOn) this.openRealWorld()
       else this.openStudio(false)
@@ -928,7 +931,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** A row the web wrote: switch product / backdrop / lights now, ease the pose over ~0.5 s. */
   applyRemoteScene(row: SceneRow): void {
     const s = this.state
-    if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume")) this.setProduct(row.product as ProductId)
+    if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume" || row.product === "fizz")) this.setProduct(row.product as ProductId)
     if (row.backdrop && row.backdrop !== s.backdrop && !this.realWorldOn) this.setBackdrop(row.backdrop as BackdropId)
     if (typeof row.key_light === "number" && row.key_light !== s.key) this.setLight("key", row.key_light, false)
     if (typeof row.fill_light === "number" && row.fill_light !== s.fill) this.setLight("fill", row.fill_light, false)
@@ -1574,10 +1577,22 @@ export class SpecsFXApp extends BaseScriptComponent {
     if (this.editor) this.editor.noteSet("template " + id)
     if (!this.state.applyTemplate(id)) return
     this.audio.play("click")
+    this.applyTemplateExtras(id)
     this.syncAll()
     const t = TEMPLATES.filter((x) => x.id === id)[0]
     this.toast((t ? t.name : id) + " applied")
   }
+
+  /** Template extras: its product (e.g. the Specs Fizz can) and its title text. */
+  private applyTemplateExtras(id: string): void {
+    const t = TEMPLATES.filter((x) => x.id === id)[0]
+    if (!t) return
+    if (t.product && t.product !== this.state.product) this.setProduct(t.product)
+    if (t.title) this.setEffectText("text_title", t.title, false)
+  }
+
+  /** the Lime Burst rig (premium soda ad template) */
+  limeBurst: SpecsFXLimeBurst | null = null
 
   play(): void {
     if (this.state.time >= TIMELINE_LEN - 0.01) this.state.time = 0
@@ -2030,6 +2045,14 @@ export class SpecsFXApp extends BaseScriptComponent {
       const live = s.playing || s.time > 0.001
       const mods = live ? this.effects.evaluate(active, s.clips, s.time, s.playing, dt) : neutralModifiers()
       if (!live) this.effects.stopLibrary()
+      if (this.limeBurst) {
+        const lb = active.filter((c) => c.pid === "limeburst")[0]
+        const lc = active.filter((c) => c.pid === "limecam")[0]
+        const extra = this.limeBurst.update(live && lb ? s.time - lb.start : null, live && lc ? s.time - lc.start : null)
+        mods.yawDeg += extra.yawDeg
+        mods.dropY += extra.dropY
+        this.studio.setAdVoid(this.limeBurst.isActive)
+      }
       this.studio.applyModifiers(mods)
       this.lights.setRimBoost(live ? this.effects.rimBoost(active, s.time) : 0)
       this.audio.setBeat(s.playing && active.some((c) => c.pid === "beat"))

@@ -1,0 +1,160 @@
+- !<AssetImportMetadata/0dcdf716-ead0-4f42-8b40-8e388b78333a>
+  ImportedAssetIds:
+    .hidden/LimeCutFlat: !<reference> 38a7b3cd-d0f0-437a-a9d6-d1d4a6e12700
+    26ba073d67b9d0dd: !<reference> 1a3f3cd9-987c-4e33-b5e0-a95242663e66
+    4cd5bd9bd0b0d244: !<reference> 763e1f44-07ca-4701-bbd7-eb65def31850
+    657c264db4d38ac9: !<reference> 4b78ee94-5bba-4424-b207-924065df22a4
+    88ab437fd121cc69: !<reference> 53558168-1711-485d-ba92-87c66f65dc86
+    Materials/LimeCutFlat: !<reference> 60290e4d-8620-4126-89c9-48bab3f30ffb
+    Materials/LimeCutFlat|LimeCutFlat|GraphPassInfo: !<reference> d1fbfe2f-0427-4918-9705-18f812023e87
+    Materials/food_lime_01: !<reference> 6efbc524-bc76-41ca-a406-f8ea90fe4d90
+    Materials/food_lime_01|food_lime_01|GraphPassInfo: !<reference> b4d927be-b11d-4309-979f-0e05b909690f
+    Meshes/lime_50k_uv.002: !<reference> 1caf742f-861c-4d16-ac02-dddeef20210c
+    Meshes/lime_50k_uv1.002: !<reference> 4a829e46-60fd-485c-986e-6c6d5197caf3
+    Scene: !<reference> 0128d778-1410-4bf0-b846-2226268476a5
+    Textures/food_lime_01_diff_1k: !<reference> 31602e8e-9fb1-413e-a65a-edae19d9bd7d
+    Textures/food_lime_01_nor_gl_1k: !<reference> fa7b712e-a690-4b1e-91ef-48f9b36727ec
+    Textures/food_lime_01_rough_1k: !<reference> 183049b4-aba9-4662-922d-85e5d89242b1
+    e59974cc633f45b8: !<reference> 4192cd1b-6d9b-4696-8c5e-b71c825bc4d1
+    f845e16c17e6316d: !<reference> 6fec8325-41fc-4109-9b27-7625b8917e2e
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 0128d778-1410-4bf0-b846-2226268476a5
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 67a79ee8-36ae-45ee-8531-d96cf41d5dd0
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/1a3f3cd9-987c-4e33-4a1f-56adbd99c199>
+  PrefabRemaps:
+    []
+  Name: lime_half
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 53558168-1711-485d-456d-7839909a2379
+  Components:
+    []
+- !<SceneObject/4192cd1b-6d9b-4696-73a1-48e37da43b2e>
+  PrefabRemaps:
+    []
+  Name: food_lime_01.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 6fec8325-41fc-4109-64d8-89da476e81d1
+    - !<own> 763e1f44-07ca-4701-4428-149a210ce7af
+- !<SceneObject/4b78ee94-5bba-4424-4df8-6dbf9a20dd5b>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 4192cd1b-6d9b-4696-73a1-48e37da43b2e
+  Components:
+    []
+- !<SceneObject/53558168-1711-485d-456d-7839909a2379>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 4b78ee94-5bba-4424-4df8-6dbf9a20dd5b
+  Components:
+    []
+- !<ObjectPrefabAssetData/67a79ee8-36ae-45ee-8531-d96cf41d5dd0>
+  Prototype: !<ObjectOwner/3678e40c-2933-4162-9b32-bd081a3cc2fb>
+    PackagePath: ""
+    objects:
+      - !<own> 1a3f3cd9-987c-4e33-4a1f-56adbd99c199
+- !<RenderMeshVisual/6fec8325-41fc-4109-64d8-89da476e81d1>
+  PrefabRemaps:
+    []
+  Name: lime_50k_uv.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 6efbc524-bc76-41ca-a406-f8ea90fe4d90
+  Mesh: !<reference> 1caf742f-861c-4d16-ac02-dddeef20210c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/763e1f44-07ca-4701-4428-149a210ce7af>
+  PrefabRemaps:
+    []
+  Name: lime_50k_uv.002
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 60290e4d-8620-4126-89c9-48bab3f30ffb
+  Mesh: !<reference> 4a829e46-60fd-485c-986e-6c6d5197caf3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

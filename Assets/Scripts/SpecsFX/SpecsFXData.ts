@@ -6,7 +6,7 @@
 
 export type TrackId = "Camera" | "VFX" | "Lights" | "Audio"
 export type PresetCategory = "Camera" | "Elements" | "Material" | "Reveal" | "Text" | "Audio" | "Lights"
-export type ProductId = "serum" | "can" | "perfume" | "photo"
+export type ProductId = "serum" | "can" | "perfume" | "fizz" | "photo"
 export type BackdropId = "room" | "green" | "studio" | "irid" | "sunset"
 export type CameraRatio = "9:16" | "1:1" | "16:9"
 export type TabId = "presets" | "product" | "set" | "lights" | "shots"
@@ -33,6 +33,8 @@ export const MAX_CAMERA_MOVES = 3
 
 export const PRESETS: PresetDef[] = [
   {id: "orbit", name: "Orbit", cat: "Camera", track: "Camera", len: 5, h: ["#c4efff", "#ddd2ff"]},
+  {id: "limecam", name: "Ad camera (4 shots)", cat: "Camera", track: "Camera", len: 12, h: ["#c8ff6a", "#3fd18a"]},
+  {id: "limeburst", name: "Lime burst", cat: "Elements", track: "VFX", len: 10.5, h: ["#d8ff7a", "#6fe08a"]},
   {id: "dolly", name: "Dolly in", cat: "Camera", track: "Camera", len: 4, h: ["#c4efff", "#eef9ff"]},
   {id: "tilt", name: "Tilt", cat: "Camera", track: "Camera", len: 3, h: ["#ddd2ff", "#c4efff"]},
   {id: "twist", name: "Twist", cat: "Camera", track: "Camera", len: 3, h: ["#ddd2ff", "#ffd6ee"]},
@@ -95,6 +97,10 @@ export interface TemplateDef {
   rim: number
   /** [presetId, start, len] */
   clips: [string, number, number][]
+  /** optional: switch to this product when the template is applied */
+  product?: ProductId
+  /** optional: text for the Title text block */
+  title?: string
 }
 
 export const TEMPLATES: TemplateDef[] = [
@@ -161,6 +167,23 @@ export const TEMPLATES: TemplateDef[] = [
     clips: []
   },
   {
+    id: "limeburst",
+    name: "Lime Burst (Soda)",
+    sub: "Spin-in, splash, fruit burst, packshot",
+    backdrop: "studio",
+    rimColor: 0,
+    key: 18,
+    fill: 8,
+    rim: 25,
+    product: "fizz",
+    title: "SPECS FIZZ",
+    clips: [
+      ["limecam", 0, 12],
+      ["limeburst", 0, 12],
+      ["text_title", 9.2, 2.8]
+    ]
+  },
+  {
     id: "crash",
     name: "Can crash (real world)",
     sub: "Drop, floor cracks open, snow",
@@ -221,7 +244,8 @@ export interface ProductDef {
 export const PRODUCTS: ProductDef[] = [
   {id: "serum", name: "Serum", realHeightCm: 10},
   {id: "can", name: "Soda can", realHeightCm: 12.2},
-  {id: "perfume", name: "Perfume", realHeightCm: 11}
+  {id: "perfume", name: "Perfume", realHeightCm: 11},
+  {id: "fizz", name: "Can (Specs Fizz)", realHeightCm: 12.2}
 ]
 
 /** Rim light colour swatches (hex), index 0 = default aqua. */

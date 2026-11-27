@@ -35,6 +35,7 @@ import {E2E01_FullRunScenario} from "./E2E01_FullRunScenario"
 import {SYNC03_OfflineScenario} from "./SYNC03_OfflineScenario"
 import {GEN01_Gen3DScenario} from "./GEN01_Gen3DScenario"
 import {GEN02_LoadGeneratedScenario} from "./GEN02_LoadGeneratedScenario"
+import {HERO02_LimeBurstScenario} from "./HERO02_LimeBurstScenario"
 
 @component
 export class LeafIndex extends BaseScriptComponent {
@@ -74,6 +75,7 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "SYNC03_Offline", typename: SYNC03_OfflineScenario.getTypeName()},
     {id: "GEN01_Gen3D", typename: GEN01_Gen3DScenario.getTypeName()},
     {id: "GEN02_LoadGenerated", typename: GEN02_LoadGeneratedScenario.getTypeName(), parameters: {url: "https://cchapydovpouxbedfdmb.supabase.co/storage/v1/object/public/specsfx-library/products/gen-mwy1wrd4-selftest.glb"}},
+    {id: "HERO02_LimeBurst", typename: HERO02_LimeBurstScenario.getTypeName(), parameters: {mode: "still", at: "3.0"}},
     {id: "EDIT01_EditorTools", typename: EDIT01_EditorToolsScenario.getTypeName()}
   ]
 }

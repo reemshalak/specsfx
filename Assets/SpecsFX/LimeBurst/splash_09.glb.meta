@@ -1,0 +1,128 @@
+- !<AssetImportMetadata/f6e1f145-ee0f-4284-99c7-33172af0cf02>
+  ImportedAssetIds:
+    .hidden/Juice.010: !<reference> 5bc4e204-392e-4b79-8b14-86b6dc471208
+    26ba073d67b9d0dd: !<reference> e12663b5-7350-4874-bf0c-b0ebbe0ec3b7
+    28e6318d070a0820: !<reference> deb425ec-d9bd-46d6-b8a1-66426048da95
+    657c264db4d38ac9: !<reference> f35e1a1c-451c-4ee1-be73-12bee5ad2eb9
+    88ab437fd121cc69: !<reference> a4fca8c2-9a93-46a7-ad78-0d176198958b
+    Materials/Juice.010: !<reference> e056be0b-75d8-46e9-867b-3ec143f09c14
+    Materials/Juice.010|Juice.010|GraphPassInfo: !<reference> 9654c580-9209-4f14-8cfc-b112790cbfb8
+    Meshes/Cube.015: !<reference> 7b398cba-1ebc-4109-b07e-4dce32a88b96
+    Scene: !<reference> dabdc259-a0f9-46dd-adb5-08c962c0f6f1
+    dbbf18880f35394e: !<reference> 1c8a75e9-21d4-4f6a-9f06-3368d84f8ebe
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> dabdc259-a0f9-46dd-adb5-08c962c0f6f1
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 53fbba9f-0c24-435a-b8cf-7275006074ad
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/1c8a75e9-21d4-4f6a-60f9-cc9727b07141>
+  PrefabRemaps:
+    []
+  Name: Cube.015
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e056be0b-75d8-46e9-867b-3ec143f09c14
+  Mesh: !<reference> 7b398cba-1ebc-4109-b07e-4dce32a88b96
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/53fbba9f-0c24-435a-b8cf-7275006074ad>
+  Prototype: !<ObjectOwner/cdc2ff25-7fe7-4ad1-a296-d1b1a55fa653>
+    PackagePath: ""
+    objects:
+      - !<own> e12663b5-7350-4874-40f3-4f1441f13c48
+- !<SceneObject/a4fca8c2-9a93-46a7-5287-f2e89e676a74>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> f35e1a1c-451c-4ee1-418c-ed411a52d146
+  Components:
+    []
+- !<SceneObject/deb425ec-d9bd-46d6-475e-99bd9fb7256a>
+  PrefabRemaps:
+    []
+  Name: splash_09
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.090000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.400000, y: 0.340000, z: 0.400000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1c8a75e9-21d4-4f6a-60f9-cc9727b07141
+- !<SceneObject/e12663b5-7350-4874-40f3-4f1441f13c48>
+  PrefabRemaps:
+    []
+  Name: splash_09
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a4fca8c2-9a93-46a7-5287-f2e89e676a74
+  Components:
+    []
+- !<SceneObject/f35e1a1c-451c-4ee1-418c-ed411a52d146>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> deb425ec-d9bd-46d6-475e-99bd9fb7256a
+  Components:
+    []

@@ -132,6 +132,8 @@ export class SpecsFXStudio extends BaseScriptComponent {
   private tallyMat: Material
   private activeProduct: ProductId = "serum"
   private productMats: Material[] = []
+  /** each product material's own base colour (opacity changes only its alpha) */
+  private productBase: vec4[] = []
   private camBasePos: vec3
   private camBaseRot: quat
   private frameRatio: CameraRatio = "16:9"
@@ -277,7 +279,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
    * into the product root's space (works while hidden, ignores the current scale).
    */
   productHeightAtUnit(): number {
-    const root = this.activeProduct === "serum" ? this.productSerum : this.activeProduct === "can" ? this.productCan : this.activeProduct === "perfume" ? this.productPerfume : this.productPhoto
+    const root = this.rootFor(this.activeProduct)
     const inv = this.product.getTransform().getInvertedWorldTransform()
     let lo = Infinity, hi = -Infinity
     const walk = (o: SceneObject) => {
@@ -296,14 +298,29 @@ export class SpecsFXStudio extends BaseScriptComponent {
     return hi > lo ? hi - lo : 0
   }
 
+  /** the Specs Fizz can (Lime Burst), found by name under ProductMotion */
+  private productFizzObj: SceneObject | null = null
+  private get productFizz(): SceneObject {
+    if (!this.productFizzObj) {
+      for (let i = 0; i < this.productMotion.getChildrenCount(); i++) if (this.productMotion.getChild(i).name === "Product_Fizz") this.productFizzObj = this.productMotion.getChild(i)
+    }
+    return this.productFizzObj ?? this.productCan
+  }
+
+  private rootFor(id: ProductId): SceneObject {
+    return id === "serum" ? this.productSerum : id === "can" ? this.productCan : id === "perfume" ? this.productPerfume : id === "fizz" ? this.productFizz : this.productPhoto
+  }
+
   setProduct(id: ProductId): void {
     this.activeProduct = id
+    if (this.productFizz !== this.productCan) this.productFizz.enabled = id === "fizz"
     this.productSerum.enabled = id === "serum"
-    this.productCan.enabled = id === "can"
+    this.productCan.enabled = id === "can" || (id === "fizz" && this.productFizz === this.productCan)
     this.productPerfume.enabled = id === "perfume"
     this.productPhoto.enabled = id === "photo"
     this.productMats = []
-    const root = id === "serum" ? this.productSerum : id === "can" ? this.productCan : id === "perfume" ? this.productPerfume : this.productPhoto
+    this.productBase = []
+    const root = this.rootFor(id)
     this.collectMaterials(root)
   }
 
@@ -314,6 +331,9 @@ export class SpecsFXStudio extends BaseScriptComponent {
       const m = v.mainMaterial.clone()
       v.mainMaterial = m
       this.productMats.push(m)
+      const pass = m.mainPass as any
+      const c = pass.baseColorFactor !== undefined ? pass.baseColorFactor : pass.baseColor !== undefined ? pass.baseColor : new vec4(1, 1, 1, 1)
+      this.productBase.push(c ? new vec4(c.x, c.y, c.z, c.w) : new vec4(1, 1, 1, 1))
     }
     for (let i = 0; i < o.getChildrenCount(); i++) this.collectMaterials(o.getChild(i))
   }
@@ -373,6 +393,15 @@ export class SpecsFXStudio extends BaseScriptComponent {
     this.floor.enabled = !on
     if (on) this.backdrop.enabled = false
     else if (this.product.enabled) this.backdrop.enabled = true
+  }
+
+  private adVoid = false
+  /** Ad look (Lime Burst): hide the studio floor + backdrop so the template's own void and lights rule. */
+  setAdVoid(on: boolean): void {
+    if (on === this.adVoid) return
+    this.adVoid = on
+    this.floor.enabled = !on && !this.realWorld
+    this.backdrop.enabled = !on && !this.realWorld && this.product.enabled
   }
 
   get isRealWorld(): boolean {
@@ -517,7 +546,9 @@ export class SpecsFXStudio extends BaseScriptComponent {
       pm.setLocalScale(new vec3(sxz, sy, sxz))
       pm.setLocalRotation(quat.fromEulerAngles((m.tiltX * Math.PI) / 180, (m.yawDeg * Math.PI) / 180, (m.tiltZ * Math.PI) / 180))
     }
-    for (const mat of this.productMats) {
+    for (let mi = 0; mi < this.productMats.length; mi++) {
+      const mat = this.productMats[mi]
+      const base = this.productBase[mi] ?? new vec4(1, 1, 1, 1)
       const pass = mat.mainPass as any
       if (m.opacity < 0.999) {
         pass.blendMode = BlendMode.Normal
@@ -526,8 +557,9 @@ export class SpecsFXStudio extends BaseScriptComponent {
         pass.blendMode = BlendMode.Disabled
         pass.depthWrite = true
       }
-      if (pass.baseColorFactor !== undefined) pass.baseColorFactor = new vec4(1, 1, 1, m.opacity)
-      else if (pass.baseColor !== undefined) pass.baseColor = new vec4(1, 1, 1, m.opacity)
+      const col = new vec4(base.x, base.y, base.z, base.w * m.opacity)
+      if (pass.baseColorFactor !== undefined) pass.baseColorFactor = col
+      else if (pass.baseColor !== undefined) pass.baseColor = col
     }
     // unboxing: the box sinks below the product and fades as p → 1
     if (m.unboxP >= 0) {

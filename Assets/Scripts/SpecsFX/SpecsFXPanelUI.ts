@@ -401,7 +401,8 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     this.header(pane, "Product", "Pick a product, or make one from a photo")
     const W = this.inner()
     const row = flexBox(pane, "Products", "row", W, 7.4, {gap: 0.8, justify: FlexJustify.Center, align: FlexAlign.Center})
-    const cw = (W - 3 * 0.8) / 4 - 0.05
+    const nItems = PRODUCTS.length + 1
+    const cw = (W - (nItems - 1) * 0.8) / nItems - 0.05
     const items: [ProductId, string, Texture][] = PRODUCTS.map((p) => [p.id, p.name, ICON_PRODUCT] as [ProductId, string, Texture])
     items.push(["photo", "From photo", ICON_PHOTO])
     for (const it of items) {

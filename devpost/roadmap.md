@@ -165,3 +165,27 @@ Xmas blizzard, New Year fireworks, summer ocean, Valentine's glitter. Each one s
   - It ends on a card with a still of the shot and two buttons: Replay (plays the take again without saving) and Send to library.
   - Takes mirror to the web Shots tab and library through the bucket: `shots/<code>-<take>-recorded|sent.json`. The page refreshes every 8 s and shows one card per take.
 - **Live web studio:** `web/` is the full studio (three.js), library and storyboard, paired on code DEMO. The real round trip is tested by SYNC02. End to end by E2E01. Offline by SYNC03 and `?offline=1`.
+
+## Update 2026-11-27: Lime Burst premium template
+- **Template "Lime Burst (Soda)":**
+  - Product "Can (Specs Fizz)", 12.2 cm, from `Assets/SpecsFX/LimeBurst/`, using the GLBs from `devpost/hero/lens_assets`.
+  - The can drops and spins in (540°).
+  - On impact, 13 lemon and lime pieces (wholes and halves) and 5 ice cubes burst out fast, then drift in slow motion.
+  - The splash flipbook (10 meshes, 0.12 s a frame) plays under the can.
+  - It ends on a packshot with the title "SPECS FIZZ".
+  - Code: `SpecsFXLimeBurst.ts`.
+- **Look:**
+  - Lights: a hard directional key, white and lime point rims, low ambient, and an emerald env map for reflections.
+  - The glossy can and clear condensation beads are glossy PBR.
+  - The Specs display is additive, so black is see-through and a dark void doesn't read. The mood comes from an additive emerald glow behind the can instead, and the studio floor and backdrop hide while the effect plays.
+- **Ad camera (4 shots):** close label → wide burst → low splash → packshot.
+  - On Specs the head is the camera, so the whole set moves around a fixed eye pose and returns when the clip ends.
+- **Known asset issue:** `lime.glb` holds a can, not a lime, so whole limes use the lemon mesh tinted green.
+- **Perf:**
+  - Triangles: the can has 36k, each fruit 2.5k–5k, each splash frame 5k (one visible at a time).
+  - The preview runs at about 23 fps during the burst.
+  - Not yet measured on device.
+- **Test:** `HERO02_LimeBurst`.
+  - `mode=still at=<s>` freezes a frame for screenshots.
+  - `mode=record` presses Record and plays the whole take ("Take 2" in the last run).
+  - Regression: DC01, DC06 and SYNC01 pass.
