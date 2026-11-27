@@ -134,6 +134,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
   private productMats: Material[] = []
   /** each product material's own base colour (opacity changes only its alpha) */
   private productBase: vec4[] = []
+  private productBlend: {blend: BlendMode; depth: boolean}[] = []
   private camBasePos: vec3
   private camBaseRot: quat
   private frameRatio: CameraRatio = "16:9"
@@ -320,6 +321,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
     this.productPhoto.enabled = id === "photo"
     this.productMats = []
     this.productBase = []
+    this.productBlend = []
     const root = this.rootFor(id)
     this.collectMaterials(root)
   }
@@ -331,6 +333,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
       const m = v.mainMaterial.clone()
       v.mainMaterial = m
       this.productMats.push(m)
+      this.productBlend.push({blend: m.mainPass.blendMode, depth: m.mainPass.depthWrite})
       const pass = m.mainPass as any
       const c = pass.baseColorFactor !== undefined ? pass.baseColorFactor : pass.baseColor !== undefined ? pass.baseColor : new vec4(1, 1, 1, 1)
       this.productBase.push(c ? new vec4(c.x, c.y, c.z, c.w) : new vec4(1, 1, 1, 1))
@@ -460,8 +463,21 @@ export class SpecsFXStudio extends BaseScriptComponent {
     })
   }
 
+  private camWanted = false
+  private guidesHidden = false
   showCamera(on: boolean): void {
-    this.virtualCamera.enabled = on
+    this.camWanted = on
+    this.virtualCamera.enabled = on && !this.guidesHidden
+    this.layoutFrame()
+  }
+
+  /** Clean take: hide the authoring guides (virtual camera body, frame, frustum lines, red tally frame). */
+  setGuidesHidden(on: boolean): void {
+    if (on === this.guidesHidden) return
+    if (on) this.camWanted = this.virtualCamera.enabled
+    this.guidesHidden = on
+    this.virtualCamera.enabled = this.camWanted && !on
+    this.layoutFrame()
   }
 
   /** Recording look: tally light on and the camera frame turns red. */
@@ -493,7 +509,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
   }
 
   private layoutFrame(): void {
-    const show = this.frameVisible && this.product.enabled && this.virtualCamera.enabled
+    const show = this.frameVisible && this.product.enabled && this.virtualCamera.enabled && !this.guidesHidden
     this.cameraFrame.enabled = show
     for (const l of this.frustum) l.enabled = show
     if (!show) return
@@ -554,8 +570,9 @@ export class SpecsFXStudio extends BaseScriptComponent {
         pass.blendMode = BlendMode.Normal
         pass.depthWrite = false
       } else {
-        pass.blendMode = BlendMode.Disabled
-        pass.depthWrite = true
+        const b = this.productBlend[mi] // back to the material's own blend (additive beads stay additive)
+        pass.blendMode = b ? b.blend : BlendMode.Disabled
+        pass.depthWrite = b ? b.depth : true
       }
       const col = new vec4(base.x, base.y, base.z, base.w * m.opacity)
       if (pass.baseColorFactor !== undefined) pass.baseColorFactor = col

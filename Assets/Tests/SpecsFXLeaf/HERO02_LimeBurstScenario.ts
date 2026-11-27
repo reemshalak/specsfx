@@ -45,6 +45,7 @@ export class HERO02_LimeBurstScenario extends Scenario {
       log("HERO02 take recorded: " + a.shots[a.shots.length - 1].name)
       return
     }
+    a.setCleanView(true) // framed still: no windows, guides, handles or LEAF overlay (ensureStudio turns it off again)
     a.seek(Math.max(0, at - 0.6))
     a.play()
     await waitUntil(() => a.timelineTime >= at, 8000)
@@ -53,5 +54,6 @@ export class HERO02_LimeBurstScenario extends Scenario {
     const burst = a.limeBurst
     log(`HERO02 still at ${a.timelineTime.toFixed(2)} s — rig ${burst && burst.isActive ? "on" : "off"}`)
     if (!burst || !burst.isActive) throw new Error("Lime Burst rig not active")
+    if (!a.isCleanTake) log("HERO02 note: Clean is off in the Edit bar, so the UI stays in the still")
   }
 }

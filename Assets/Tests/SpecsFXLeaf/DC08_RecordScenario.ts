@@ -23,7 +23,7 @@ export class DC08_RecordScenario extends Scenario {
     await waitUntil(() => !a.isCountingDown, 4500, () => "countdown never ended")
     expect(a.isRecording, "recording after the countdown").toBe(true)
     expect(a.isPlaying, "shot plays while recording").toBe(true)
-    expect(obj("RecBar").isEnabledInHierarchy, "REC progress bar visible").toBe(true)
+    expect(obj("RecBar").isEnabledInHierarchy !== a.isCleanTake, "REC bar shown, or hidden for a clean take").toBe(true)
     await sleep(1000)
     expect(a.timelineTime, "playhead moving").toBeGreaterThan(0.3)
     await waitUntil(() => !a.isRecording, 16000, () => `still recording at t=${a.timelineTime.toFixed(2)}`)

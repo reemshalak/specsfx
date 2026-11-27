@@ -129,6 +129,7 @@ export class SpecsFXInteractor extends DefaultLeafInteractor {
 /** Gets into the studio. Prefers the real "Skip intro" pinch; returns how it got there. */
 export async function ensureStudio(ix: SpecsFXInteractor): Promise<string> {
   const a = app()
+  if (!a.isRecording && a.isCleanTake) a.setCleanView(false) // a still from HERO02 may have left the clean view on
   if (a.productPlaced) return "already placed"
   if (a.onboardingStep === 0 && findIt("Btn_SkipIntro")) {
     await ix.tap("Btn_SkipIntro")

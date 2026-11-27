@@ -78,11 +78,11 @@ export class SpecsFXRecordUI {
     this.countText.text = String(n)
   }
 
-  /** During the take: REC bar + red outline. */
-  showRecording(on: boolean): void {
+  /** During the take: REC bar + red outline — both stay hidden in a clean take, so the recording is only the shot. */
+  showRecording(on: boolean, clean = false): void {
     this.countObj.enabled = false
-    this.recObj.enabled = on
-    this.outline.enabled = on
+    this.recObj.enabled = on && !clean
+    this.outline.enabled = on && !clean
   }
 
   setProgress(t: number, len: number): void {

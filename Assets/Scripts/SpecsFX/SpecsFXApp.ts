@@ -1295,6 +1295,7 @@ export class SpecsFXApp extends BaseScriptComponent {
    * effect grab orbs, labels, the ghost guide, open windows) so the recorded shot is just the
    * product, the effects and the room. Everything comes back when the take ends.
    */
+  private cleanTick = 0
   private cleanSaved: {windows: boolean[]; ghost: boolean; pills: boolean} | null = null
   private setCleanTake(on: boolean): void {
     // the user's choice (Edit bar → Clean): hide the UI for the take, or keep it in
@@ -1312,7 +1313,11 @@ export class SpecsFXApp extends BaseScriptComponent {
       if (this.ghost) this.ghost.enabled = false
       if (this.hintDrag) this.hintDrag.enabled = false
       this.guide.hide()
+      this.studio.setGuidesHidden(true)
+      this.setLeafOverlay(false)
     } else if (this.cleanSaved) {
+      this.studio.setGuidesHidden(false)
+      this.setLeafOverlay(true)
       this.floatInRoots.forEach((r, i) => (r.enabled = this.cleanSaved!.windows[i]))
       if (this.realBar) this.realBar.setVisible(true)
       if (this.gizmo) this.gizmo.attach(this.selected)
@@ -1323,6 +1328,19 @@ export class SpecsFXApp extends BaseScriptComponent {
       if (this.pills) this.pills.getSceneObject().enabled = this.cleanSaved.pills
       if (this.editor) this.editor.setChromeHidden(false)
       this.cleanSaved = null
+    }
+  }
+
+  /** Test/preview hook: the same clean view a take uses (for framed stills). */
+  setCleanView(on: boolean): void {
+    this.setCleanTake(on)
+  }
+
+  /** The LEAF test overlay (its own camera) would end up in a recorded preview: hide it during clean takes. */
+  private setLeafOverlay(on: boolean): void {
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
+      const r = global.scene.getRootObject(i)
+      if (r.name === "LeafDebugUICamera") r.enabled = on
     }
   }
 
@@ -1660,7 +1678,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.countingDown = false
     this.takeStill = null
     this.takeStillTried = false
-    if (this.recordUI) this.recordUI.showRecording(true)
+    if (this.recordUI) this.recordUI.showRecording(true, this.isCleanTake)
     this.state.recording = true
     this.state.time = 0
     this.effects.clearParticles()
@@ -2040,6 +2058,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       this.recordUI.setProgress(s.time, TIMELINE_LEN)
       if (!this.takeStillTried && s.time >= TIMELINE_LEN * 0.5) this.captureTakeStill()
     }
+    if (this.isCleanTake && (this.cleanTick = (this.cleanTick + 1) % 30) === 0) this.setLeafOverlay(false) // overlay may be created mid-take
     if (s.productPlaced) {
       const active = s.activeClips(s.time)
       const live = s.playing || s.time > 0.001
