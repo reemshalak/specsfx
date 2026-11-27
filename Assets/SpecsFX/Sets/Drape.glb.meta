@@ -1,0 +1,128 @@
+- !<AssetImportMetadata/ffda7ec0-0b9a-4899-8fd3-97b70e15e311>
+  ImportedAssetIds:
+    .hidden/Drape: !<reference> b63e1b0a-72b7-4bbf-a3f6-7a9555b7cd3b
+    235098f4175f972d: !<reference> 816b9fef-01b0-4b18-9069-4ceb9fa14ead
+    26ba073d67b9d0dd: !<reference> 70c8bb0d-566d-43d7-82a6-57d27707d02c
+    54109db2e0cf358d: !<reference> 41baa177-f410-497b-a645-3347cafab696
+    657c264db4d38ac9: !<reference> 60a14bd4-93d4-41e8-97e1-4db7bf00e1ef
+    88ab437fd121cc69: !<reference> c7f1ea8a-35a0-4bef-a4a4-eadc6ad7e6b0
+    Materials/Drape: !<reference> c9cae01c-055f-4dde-af2f-eac1705d903a
+    Materials/Drape|Drape|GraphPassInfo: !<reference> 49264ebf-68aa-499f-8e49-2194ba064e26
+    Meshes/Mesh: !<reference> 58290585-4617-4358-a928-2ca6fb1fafad
+    Scene: !<reference> 26109000-eebd-4512-80ee-1d8e0403aadb
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 26109000-eebd-4512-80ee-1d8e0403aadb
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 9e060948-69eb-4d01-ac77-d9a1042c22f1
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<SceneObject/41baa177-f410-497b-59ba-ccb835054969>
+  PrefabRemaps:
+    []
+  Name: Drape
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -3.562816, y: 0.344900, z: -2.645538}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.655000, y: 1.559524, z: 0.530238}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 816b9fef-01b0-4b18-6f96-b314605eb152
+- !<SceneObject/60a14bd4-93d4-41e8-681e-b24840ff1e10>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 41baa177-f410-497b-59ba-ccb835054969
+  Components:
+    []
+- !<SceneObject/70c8bb0d-566d-43d7-7d59-a82d88f82fd3>
+  PrefabRemaps:
+    []
+  Name: Drape
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> c7f1ea8a-35a0-4bef-5b5b-15239528194f
+  Components:
+    []
+- !<RenderMeshVisual/816b9fef-01b0-4b18-6f96-b314605eb152>
+  PrefabRemaps:
+    []
+  Name: Mesh
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c9cae01c-055f-4dde-af2f-eac1705d903a
+  Mesh: !<reference> 58290585-4617-4358-a928-2ca6fb1fafad
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/9e060948-69eb-4d01-ac77-d9a1042c22f1>
+  Prototype: !<ObjectOwner/e73a8bfb-6c84-4a5a-90f2-68f0d5dea91c>
+    PackagePath: ""
+    objects:
+      - !<own> 70c8bb0d-566d-43d7-7d59-a82d88f82fd3
+- !<SceneObject/c7f1ea8a-35a0-4bef-5b5b-15239528194f>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 60a14bd4-93d4-41e8-681e-b24840ff1e10
+  Components:
+    []

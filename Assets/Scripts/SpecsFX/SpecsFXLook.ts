@@ -26,6 +26,18 @@ export interface LookLight {
   at: [number, number, number]
 }
 
+/** a set-dressing prop (Assets/SpecsFX/Sets: drape, window, boulder, branch …), placed in the set frame:
+ *  at = [right, up from the floor, away from the viewer] in cm; colour omitted = keep its scanned textures */
+export interface SetProp {
+  obj: string
+  at: [number, number, number]
+  rotY?: number
+  scale?: number
+  color?: string
+  rough?: number
+  metal?: number
+}
+
 export interface LookDef {
   id: string
   name: string
@@ -40,7 +52,7 @@ export interface LookDef {
   floor: {color: string; rough: number; metal: number}
   sweep: number
   /** premade Blender set the product stands in (Assets/SpecsFX/Sets + Bloom): satin cloth, rippled water, or a podium on satin */
-  set?: {kind: "satin" | "water" | "podium"; color: string; rough: number; metal: number; base?: string; under?: "satin" | "water"}
+  set?: {kind: "satin" | "water" | "podium" | "blocks"; color: string; rough: number; metal: number; base?: string; under?: "satin" | "water"; props?: SetProp[]}
   /** ritual liquid colour (can-open ribbon / droplets) */
   liquid?: string
   /** optional product recolour (glossy tint over the product's own textures), e.g. a pink bottle */
@@ -61,7 +73,7 @@ export const LOOKS: LookDef[] = [
     env: {intensity: 0.9, box: "#f4fff0", room: "#04140a"},
     backdrop: {hot: "#2a9a5c", mid: "#167846", edge: "#000a05"},
     floor: {color: "#0c4a2a", rough: 0.6, metal: 0},
-    set: {kind: "water", color: "#0c4a2a", rough: 0.14, metal: 0.35},
+    set: {kind: "water", color: "#0c4a2a", rough: 0.14, metal: 0.35, props: [{obj: "boulder", at: [20, -2, 22], rotY: 2, scale: 1.1}]},
     liquid: "#b8ff6a",
     sweep: 10
   },
@@ -78,7 +90,14 @@ export const LOOKS: LookDef[] = [
     env: {intensity: 1.1, box: "#fff0d0", room: "#050302"},
     backdrop: {hot: "#b8803f", mid: "#2a1b0e", edge: "#000000", gobo: 1},
     floor: {color: "#1a1612", rough: 0.4, metal: 0.4},
-    set: {kind: "podium", color: "#2e2823", rough: 0.85, metal: 0, base: "#1a1612", under: "water"},
+    set: {
+      kind: "blocks", color: "#2b2724", rough: 0.85, metal: 0, base: "#1a1612", under: "water",
+      props: [
+        {obj: "drape", at: [-22, 0, 28], rotY: 0.6, scale: 0.55, color: "#4a3424", rough: 0.32},
+        {obj: "branch", at: [16, 0, 22], rotY: 0.4},
+        {obj: "window", at: [0, 0, 58], scale: 1.3, color: "#100b08", rough: 0.6}
+      ]
+    },
     sweep: 14
   },
   {
@@ -110,7 +129,7 @@ export const LOOKS: LookDef[] = [
     env: {intensity: 0.9, box: "#fff2e6", room: "#2a0f3a"},
     backdrop: {hot: "#c0603a", mid: "#5a1838", edge: "#06020c"},
     floor: {color: "#3a1450", rough: 0.6, metal: 0},
-    set: {kind: "podium", color: "#ffd6e8", rough: 0.3, metal: 0, base: "#3a1450"},
+    set: {kind: "podium", color: "#ffd6e8", rough: 0.3, metal: 0, base: "#3a1450", props: [{obj: "drape", at: [-22, 0, 28], rotY: 0.8, scale: 0.55, color: "#5a2a80", rough: 0.3}]},
     liquid: "#ffe36e",
     sweep: 10
   },
@@ -127,7 +146,13 @@ export const LOOKS: LookDef[] = [
     env: {intensity: 1.0, box: "#fff4f8", room: "#c98aa2"},
     backdrop: {hot: "#ffe3ec", mid: "#f3b9cc", edge: "#b9708c", gobo: 0.8},
     floor: {color: "#f9cbd9", rough: 0.5, metal: 0},
-    set: {kind: "satin", color: "#f9cbd9", rough: 0.3, metal: 0},
+    set: {
+      kind: "blocks", color: "#f5c9d6", rough: 0.55, metal: 0, base: "#f9cbd9", under: "satin",
+      props: [
+        {obj: "drape", at: [22, 0, 26], rotY: -0.5, scale: 0.55, color: "#fbd5e1", rough: 0.3},
+        {obj: "window", at: [-6, 0, 60], scale: 1.4, color: "#f7dbe4", rough: 0.6}
+      ]
+    },
     sweep: 8
   }
 ]
@@ -362,15 +387,22 @@ export class SpecsFXLook {
     for (const k of Object.keys(this.setObjs)) this.setObjs[k].enabled = false
     this.floor.enabled = !s
     if (!s || !d) return
-    const main = s.kind === "podium" ? s.under ?? "satin" : s.kind
+    const raised = s.kind === "podium" || s.kind === "blocks"
+    const main = raised ? s.under ?? "satin" : s.kind
     const mo = this.setObjs[main]
     if (mo) {
       mo.enabled = true
-      this.paint(mo, s.kind === "podium" ? this.setMat(d.id + "_base", s.base ?? d.floor.color, 0.28, 0) : this.setMat(d.id + "_set", s.color, s.rough, s.metal))
+      this.paint(mo, raised ? this.setMat(d.id + "_base", s.base ?? d.floor.color, s.under === "water" ? 0.12 : 0.28, s.under === "water" ? 0.55 : 0) : this.setMat(d.id + "_set", s.color, s.rough, s.metal))
     }
-    if (s.kind === "podium" && this.setObjs["podium"]) {
-      this.setObjs["podium"].enabled = true
-      this.paint(this.setObjs["podium"], this.setMat(d.id + "_pod", s.color, s.rough, s.metal))
+    if (raised && this.setObjs[s.kind]) {
+      this.setObjs[s.kind].enabled = true
+      this.paint(this.setObjs[s.kind], this.setMat(d.id + "_pod", s.color, s.rough, s.metal))
+    }
+    for (const p of s.props ?? []) {
+      const o = this.setObjs[p.obj]
+      if (!o) continue
+      o.enabled = true
+      if (p.color) this.paint(o, this.setMat(d.id + "_" + p.obj, p.color, p.rough ?? 0.5, p.metal ?? 0))
     }
   }
 
@@ -381,7 +413,7 @@ export class SpecsFXLook {
     const u = 179 * k // Blender metres → cm at the studio product size
     const yaw = quat.angleAxis(0.5, vec3.up())
     const tilt = quat.rotationFromTo(vec3.up(), up)
-    const podH = s.kind === "podium" ? 0.06 * u : 0
+    const podH = s.kind === "podium" || s.kind === "blocks" ? 0.06 * u : 0
     const lay = (o: SceneObject | undefined, y: number, scale: number) => {
       if (!o) return
       const tr = o.getTransform()
@@ -389,9 +421,22 @@ export class SpecsFXLook {
       tr.setWorldRotation(tilt.multiply(yaw))
       tr.setWorldScale(new vec3(scale, scale, scale))
     }
-    const main = s.kind === "podium" ? s.under ?? "satin" : s.kind
-    lay(this.setObjs[main], -0.6 * k - podH, s.kind === "water" ? u * (1 + 0.015 * t) : u)
-    if (s.kind === "podium") lay(this.setObjs["podium"], 0, u)
+    const raised = s.kind === "podium" || s.kind === "blocks"
+    const main = raised ? s.under ?? "satin" : s.kind
+    lay(this.setObjs[main], -0.6 * k - podH, main === "water" ? u * (1 + 0.015 * t) : u)
+    if (raised) lay(this.setObjs[s.kind], 0, u)
+    // props: in the set frame (x right, y up from the floor, z away from the viewer)
+    const right = fwd.cross(up).normalize()
+    const face = quat.lookAt(fwd, up)
+    for (const p of s.props ?? []) {
+      const o = this.setObjs[p.obj]
+      if (!o) continue
+      const tr = o.getTransform()
+      tr.setWorldPosition(base.add(right.uniformScale(p.at[0] * k)).add(up.uniformScale(p.at[1] * k - podH)).add(fwd.uniformScale(p.at[2] * k)))
+      tr.setWorldRotation(face.multiply(quat.angleAxis(p.rotY ?? 0, vec3.up())))
+      const sc = u * (p.scale ?? 1)
+      tr.setWorldScale(new vec3(sc, sc, sc))
+    }
   }
 
   private apply(d: LookDef): void {

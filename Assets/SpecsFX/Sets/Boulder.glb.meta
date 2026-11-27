@@ -1,0 +1,135 @@
+- !<AssetImportMetadata/d87a47af-6966-481e-951c-e37933d41a10>
+  ImportedAssetIds:
+    .hidden/boulder_02: !<reference> fa35a08c-22f1-4bad-989e-8fe3ba710a89
+    0bb202b87ef95bf6: !<reference> 04ec0970-3d35-4bdb-bd58-5f5138c99845
+    1ae0432e1b0014a1: !<reference> 40f5b10d-a8aa-428e-8194-daf86472f330
+    26ba073d67b9d0dd: !<reference> 4504de38-86f2-4331-b684-7b6b1f7f80f9
+    657c264db4d38ac9: !<reference> e0a799ac-0347-4cbc-8a49-a9837a2c225f
+    88ab437fd121cc69: !<reference> 9a363ee7-f444-4f65-83de-6bca283701e6
+    Materials/boulder_02: !<reference> 3f5d9f9b-a901-4396-9d6a-ebe36cfbe8cf
+    Materials/boulder_02|boulder_02|GraphPassInfo: !<reference> ace4a549-e076-4d32-aa44-d0ae14f84178
+    Meshes/boulder_02_5m: !<reference> 67c2a178-3de8-4e3b-b5b1-2141443f0478
+    Scene: !<reference> 6ea08d92-fe68-4aa2-8f76-1b1fdb4e3356
+    Textures/namaqualand_boulder_02_arm_1k: !<reference> 060e5588-471b-4c57-b852-d1006ea7814b
+    Textures/namaqualand_boulder_02_diff_1k: !<reference> 1aa6249e-218e-4980-80b0-31e7af81c07b
+    Textures/namaqualand_boulder_02_nor_gl_1k: !<reference> d1b65059-5e0f-427f-ac44-1ecaa66c7852
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 6ea08d92-fe68-4aa2-8f76-1b1fdb4e3356
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 014dda19-54de-4a1b-a855-8c2e76488ae1
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<ObjectPrefabAssetData/014dda19-54de-4a1b-a855-8c2e76488ae1>
+  Prototype: !<ObjectOwner/dffc2e1c-039c-40d8-83d0-8e07ed291fdd>
+    PackagePath: ""
+    objects:
+      - !<own> 4504de38-86f2-4331-497b-8494e0807f06
+- !<SceneObject/04ec0970-3d35-4bdb-42a7-a0aec73667ba>
+  PrefabRemaps:
+    []
+  Name: boulder_02
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.003889, y: 0.002818, z: -0.000400}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.047391, y: 0.047391, z: 0.047391}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 40f5b10d-a8aa-428e-7e6b-25079b8d0ccf
+- !<RenderMeshVisual/40f5b10d-a8aa-428e-7e6b-25079b8d0ccf>
+  PrefabRemaps:
+    []
+  Name: boulder_02_5m
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3f5d9f9b-a901-4396-9d6a-ebe36cfbe8cf
+  Mesh: !<reference> 67c2a178-3de8-4e3b-b5b1-2141443f0478
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/4504de38-86f2-4331-497b-8494e0807f06>
+  PrefabRemaps:
+    []
+  Name: Boulder
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 9a363ee7-f444-4f65-7c21-9435d7c8fe19
+  Components:
+    []
+- !<SceneObject/9a363ee7-f444-4f65-7c21-9435d7c8fe19>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> e0a799ac-0347-4cbc-75b6-567c85d3dda0
+  Components:
+    []
+- !<SceneObject/e0a799ac-0347-4cbc-75b6-567c85d3dda0>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 04ec0970-3d35-4bdb-42a7-a0aec73667ba
+  Components:
+    []
