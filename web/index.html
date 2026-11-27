@@ -60,6 +60,7 @@
       <div class="glass timeline" aria-label="Timeline">
         <div class="tlhead">
           <button class="playbtn" id="play" aria-label="Play">▶</button>
+          <button class="recbtn" id="recBtn" aria-label="Record take">● Rec</button>
           <span class="time" id="time">0.0 s / 12 s</span>
           <div class="sp"></div>
           <span class="tiny">Drag clips to move · drag the right edge to resize · × removes</span>
@@ -139,6 +140,7 @@
   <div class="glass dcard">
     <button class="close" id="dClose" aria-label="Close">×</button>
     <canvas id="dCanvas"></canvas>
+    <video id="dVideo" controls playsinline muted loop hidden></video>
     <div class="dinfo">
       <h3 id="dTitle"></h3>
       <p class="meta" id="dMeta"></p>

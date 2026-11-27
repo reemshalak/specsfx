@@ -284,6 +284,34 @@ function setPlaying(on) {
   $("play").textContent = on ? "❚❚" : "▶"; $("play").setAttribute("aria-label", on ? "Pause" : "Play")
 }
 $("play").onclick = () => setPlaying(!ui.playing)
+// Record take: captures the 3D view for the whole timeline as a video and saves it to the library (shots/<id>.mp4 + .json)
+let recording = false
+$("recBtn").onclick = async () => {
+  if (recording) return
+  const canvas = $("three")
+  if (!canvas.captureStream || !window.MediaRecorder) { toast("This browser can't record video"); return }
+  const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t))
+  const rec = new MediaRecorder(canvas.captureStream(30), {mimeType: type, videoBitsPerSecond: 4e6}), chunks = []
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
+  const helper = gizmo?.getHelper ? gizmo.getHelper() : gizmo; if (helper) helper.visible = false
+  recording = true; $("recBtn").classList.add("on"); $("recBtn").textContent = "● Recording"
+  ui.time = 0; rec.start(250); setPlaying(true); log("record take: start " + type)
+  await new Promise((ok) => { const t = setInterval(() => { if (!ui.playing || ui.time >= D.TIMELINE_LEN) { clearInterval(t); ok() } }, 100) })
+  await new Promise((ok) => { rec.onstop = ok; rec.stop() })
+  if (helper) helper.visible = true
+  recording = false; $("recBtn").classList.remove("on"); $("recBtn").textContent = "● Rec"; setPlaying(false)
+  const blob = new Blob(chunks, {type: type.split(";")[0]}), id = "web-" + Date.now().toString(36)
+  log("record take: " + (blob.size / 1e6).toFixed(1) + " MB")
+  if (!sb) { open(URL.createObjectURL(blob)); toast("Recorded — sample mode, not saved"); return }
+  const bucket = cfg.SUPABASE_BUCKET || "specsfx-library", ext = /mp4/.test(type) ? "mp4" : "webm"
+  const manifest = {takeId: id, status: "sent", recordedAt: new Date().toISOString(), source: "web", scene: {...scene, camera: {ratio: ui.ratio}}, shot: {name: "Web take " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}), ratio: ui.ratio, len: D.TIMELINE_LEN}}
+  toast("Hang on… saving your take")
+  const v = await sb.storage.from(bucket).upload(`shots/${id}.${ext}`, blob, {contentType: blob.type, upsert: true})
+  const m = await sb.storage.from(bucket).upload(`shots/${id}.json`, new Blob([JSON.stringify(manifest)], {type: "application/json"}), {contentType: "application/json", upsert: true})
+  if (v.error || m.error) { log("record take upload: " + (v.error || m.error).message); toast("Couldn't save the take — " + (v.error || m.error).message); return }
+  log("record take: saved shots/" + id + "." + ext); toast("Take saved to your library")
+  await loadTakes(); if (typeof renderLibrary === "function") renderLibrary()
+}
 addEventListener("keydown", (e) => {
   if (e.target.matches("input")) return
   if (e.key === " " && ui.view === "studio") { e.preventDefault(); setPlaying(!ui.playing) }
@@ -400,6 +428,8 @@ async function loadTakes() {
   try {
     const r = await sb.storage.from(bucket).list("shots", {limit: 80, sortBy: {column: "created_at", order: "desc"}})
     if (r.error) throw r.error
+    const videos = {}
+    for (const f of r.data || []) if (/\.(mp4|webm)$/.test(f.name)) videos[f.name.replace(/\.(mp4|webm)$/, "")] = sb.storage.from(bucket).getPublicUrl("shots/" + f.name).data.publicUrl
     const files = (r.data || []).filter((f) => /\.json$/.test(f.name))
     const got = await Promise.all(files.map(async (f) => {
       const url = sb.storage.from(bucket).getPublicUrl("shots/" + f.name).data.publicUrl
@@ -411,6 +441,7 @@ async function loadTakes() {
     // one entry per take: a "sent" copy wins over the "recorded" mirror
     const byId = {}
     for (const t of got.filter(Boolean)) if (!byId[t.takeId] || t.status === "sent") byId[t.takeId] = t
+    for (const t of Object.values(byId)) t.videoUrl = videos[t.takeId] || ""
     takes = Object.values(byId).sort((a, b) => (b.date || "").localeCompare(a.date || ""))
     if (!takes.length) { takes = SAMPLE_TAKES; $("libNote").textContent = "No takes in your library yet — record in the Lens and tap “Send to library”. Showing samples." }
     else $("libNote").textContent = takes.length + " takes in your library."
@@ -434,7 +465,7 @@ function renderLibrary() {
   $("libCards").innerHTML = list.map((it, n) => {
     if (it.kind === "take") {
       const t = it.t
-      return `<button class="bcard" data-take="${it.i}"><span class="badge">${t.status === "recorded" ? "Recorded" : "Take"}</span>${t.sample ? '<span class="badge sample">Sample</span>' : ""}<div class="bthumb">${PRODUCT_SVG[t.product] || ""}</div><div class="bbody"><h3>${esc(it.title)}</h3><p class="meta">${esc(t.ratio)} · ${esc(t.len)} s · ${esc(t.date)}</p><div class="tags">${t.clips.slice(0, 6).map((c) => `<span class="tag">${esc(PRESET[c]?.name || c)}</span>`).join("")}</div></div></button>`
+      return `<button class="bcard" data-take="${it.i}"><span class="badge">${t.status === "recorded" ? "Recorded" : "Take"}</span>${t.sample ? '<span class="badge sample">Sample</span>' : ""}<div class="bthumb">${t.videoUrl ? `<video src="${esc(t.videoUrl)}" muted autoplay loop playsinline preload="metadata"></video>` : PRODUCT_SVG[t.product] || ""}</div><div class="bbody"><h3>${esc(it.title)}</h3><p class="meta">${esc(t.ratio)} · ${esc(t.len)} s · ${esc(t.date)}</p><div class="tags">${t.clips.slice(0, 6).map((c) => `<span class="tag">${esc(PRESET[c]?.name || c)}</span>`).join("")}</div></div></button>`
     }
     return `<button class="bcard" data-prod="${it.p.id}"><span class="badge">Product</span><div class="bthumb">${PRODUCT_SVG[it.p.id]}</div><div class="bbody"><h3>${esc(it.p.name)}</h3><p class="meta">${REAL_H[it.p.id]} cm real height · 3D model (.glb)</p><div class="tags"><span class="tag">Spins in 3D</span></div></div></button>`
   }).join("") || '<p class="tiny">Nothing matches that search.</p>'
@@ -451,7 +482,10 @@ async function openDetail(take, prodId) {
   $("dTitle").textContent = take ? take.name + " · " + (D.PRODUCTS.find((p) => p.id === id)?.name || id) : D.PRODUCTS.find((p) => p.id === id).name
   $("dMeta").textContent = take ? `${take.ratio} · ${take.len} s · ${take.date}${take.sample ? " · sample" : ""}` : REAL_H[id] + " cm real height"
   $("dTags").innerHTML = take ? take.clips.map((c) => `<span class="tag">${esc(PRESET[c]?.name || c)}</span>`).join("") : ""
-  $("dLinks").innerHTML = (take?.manifestUrl ? `<a href="${esc(take.manifestUrl)}" download>Shot manifest (.json)</a>` : take ? '<a aria-disabled="true">Manifest (sample)</a>' : "") + `<a href="${esc(glbUrl(id))}" download>Product model (.glb)</a>`
+  $("dVideo").hidden = !take?.videoUrl
+  $("dCanvas").hidden = !!take?.videoUrl
+  if (take?.videoUrl) { $("dVideo").src = take.videoUrl; $("dVideo").play().catch(() => {}) } else $("dVideo").removeAttribute("src")
+  $("dLinks").innerHTML = (take?.videoUrl ? `<a href="${esc(take.videoUrl)}" download>Video (.mp4)</a>` : "") + (take?.manifestUrl ? `<a href="${esc(take.manifestUrl)}" download>Shot manifest (.json)</a>` : take ? '<a aria-disabled="true">Manifest (sample)</a>' : "") + `<a href="${esc(glbUrl(id))}" download>Product model (.glb)</a>`
   $("dOpen").textContent = take ? "Open in studio" : "Use this product"
   $("detail").hidden = false
   if (!dR) {
@@ -466,7 +500,7 @@ async function openDetail(take, prodId) {
   dSpin.clear()
   const m = (await loadModel(id)).clone(); dSpin.add(m)
 }
-$("dClose").onclick = () => ($("detail").hidden = true)
+$("dClose").onclick = () => { $("detail").hidden = true; $("dVideo").pause() }
 $("detail").onclick = (e) => { if (e.target === $("detail")) $("detail").hidden = true }
 addEventListener("keydown", (e) => { if (e.key === "Escape") $("detail").hidden = true })
 $("dOpen").onclick = () => {
