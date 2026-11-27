@@ -401,10 +401,15 @@ export class SpecsFXStudio extends BaseScriptComponent {
   private adVoid = false
   /** Ad look (Lime Burst): hide the studio floor + backdrop so the template's own void and lights rule. */
   setAdVoid(on: boolean): void {
-    if (on === this.adVoid) return
+    // called every frame: while an ad look runs, keep the studio set hidden even if something re-enabled it
+    if (on) {
+      if (this.floor.enabled) this.floor.enabled = false
+      if (this.backdrop.enabled) this.backdrop.enabled = false
+    } else if (this.adVoid) {
+      this.floor.enabled = !this.realWorld
+      this.backdrop.enabled = !this.realWorld && this.product.enabled
+    }
     this.adVoid = on
-    this.floor.enabled = !on && !this.realWorld
-    this.backdrop.enabled = !on && !this.realWorld && this.product.enabled
   }
 
   get isRealWorld(): boolean {

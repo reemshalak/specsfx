@@ -45,6 +45,7 @@ import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
 import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
 import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
+import {SpecsFXLook} from "./SpecsFXLook"
 import {SpecsFXEditor} from "./SpecsFXEditor"
 import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
 import {addVisual, child, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
@@ -338,6 +339,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.lights.setValues(this.state.key, this.state.fill, this.state.rim, this.state.rimColor)
     this.buildRealWorldUI()
     this.limeBurst = new SpecsFXLimeBurst(this.studio.getSceneObject(), this.studio.product, this.mainCamera ?? null)
+    this.look = new SpecsFXLook(this.studio.product, this.mainCamera ?? null)
     this.sync.onRemote = (row) => this.applyRemoteScene(row)
     this.sync.start()
     this.guide.hide()
@@ -1611,6 +1613,7 @@ export class SpecsFXApp extends BaseScriptComponent {
 
   /** the Lime Burst rig (premium soda ad template) */
   limeBurst: SpecsFXLimeBurst | null = null
+  look: SpecsFXLook | null = null
 
   play(): void {
     if (this.state.time >= TIMELINE_LEN - 0.01) this.state.time = 0
@@ -2070,8 +2073,13 @@ export class SpecsFXApp extends BaseScriptComponent {
         const extra = this.limeBurst.update(live && lb ? s.time - lb.start : null, live && lc ? s.time - lc.start : null)
         mods.yawDeg += extra.yawDeg
         mods.dropY += extra.dropY
-        this.studio.setAdVoid(this.limeBurst.isActive)
       }
+      let lookOn = false
+      if (this.look) {
+        const lk = active.filter((c) => c.pid.indexOf("look_") === 0)[0]
+        lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0)
+      }
+      this.studio.setAdVoid(lookOn || (!!this.limeBurst && this.limeBurst.isActive))
       this.studio.applyModifiers(mods)
       this.lights.setRimBoost(live ? this.effects.rimBoost(active, s.time) : 0)
       this.audio.setBeat(s.playing && active.some((c) => c.pid === "beat"))

@@ -35,6 +35,10 @@ export const PRESETS: PresetDef[] = [
   {id: "orbit", name: "Orbit", cat: "Camera", track: "Camera", len: 5, h: ["#c4efff", "#ddd2ff"]},
   {id: "limecam", name: "Ad camera (4 shots)", cat: "Camera", track: "Camera", len: 12, h: ["#c8ff6a", "#3fd18a"]},
   {id: "limeburst", name: "Lime burst", cat: "Elements", track: "VFX", len: 10.5, h: ["#d8ff7a", "#6fe08a"]},
+  {id: "look_emerald", name: "Look: Emerald", cat: "Lights", track: "Lights", len: 12, h: ["#2a9a5c", "#0b3d1f"]},
+  {id: "look_noir", name: "Look: Noir gold", cat: "Lights", track: "Lights", len: 12, h: ["#ffd9a0", "#24170b"]},
+  {id: "look_studio", name: "Look: Clean studio", cat: "Lights", track: "Lights", len: 12, h: ["#ffffff", "#d8dde3"]},
+  {id: "look_sunset", name: "Look: Sunset pop", cat: "Lights", track: "Lights", len: 12, h: ["#ffb38a", "#6a3fd0"]},
   {id: "dolly", name: "Dolly in", cat: "Camera", track: "Camera", len: 4, h: ["#c4efff", "#eef9ff"]},
   {id: "tilt", name: "Tilt", cat: "Camera", track: "Camera", len: 3, h: ["#ddd2ff", "#c4efff"]},
   {id: "twist", name: "Twist", cat: "Camera", track: "Camera", len: 3, h: ["#ddd2ff", "#ffd6ee"]},
@@ -180,6 +184,60 @@ export const TEMPLATES: TemplateDef[] = [
     clips: [
       ["limecam", 0, 12],
       ["limeburst", 0, 12],
+      ["look_emerald", 0, 12],
+      ["text_title", 9.2, 2.8]
+    ]
+  },
+  {
+    id: "noirgold",
+    name: "Noir Gold (Perfume)",
+    sub: "Gold key, black floor, light sweep",
+    backdrop: "studio",
+    rimColor: 3,
+    key: 18,
+    fill: 8,
+    rim: 25,
+    product: "perfume",
+    title: "NOIR",
+    clips: [
+      ["limecam", 0, 12],
+      ["look_noir", 0, 12],
+      ["text_title", 9.2, 2.8]
+    ]
+  },
+  {
+    id: "cleanstudio",
+    name: "Clean Studio (Skincare)",
+    sub: "White sweep, soft shadows, droplets",
+    backdrop: "studio",
+    rimColor: 4,
+    key: 18,
+    fill: 8,
+    rim: 25,
+    product: "serum",
+    title: "GLOW SERUM",
+    clips: [
+      ["limecam", 0, 12],
+      ["look_studio", 0, 12],
+      ["droplets", 1, 6],
+      ["text_title", 9.2, 2.8]
+    ]
+  },
+  {
+    id: "sunsetpop",
+    name: "Sunset Pop (Soda)",
+    sub: "Pink and cyan rims, ad camera, fireworks",
+    backdrop: "studio",
+    rimColor: 1,
+    key: 18,
+    fill: 8,
+    rim: 25,
+    product: "can",
+    title: "FRESH DROP",
+    clips: [
+      ["limecam", 0, 12],
+      ["look_sunset", 0, 12],
+      ["fireworks", 8.5, 3],
       ["text_title", 9.2, 2.8]
     ]
   },

@@ -16,15 +16,16 @@ export class HERO02_LimeBurstScenario extends Scenario {
   async run(config?: ScenarioConfig): Promise<void> {
     const mode = String(config?.get("mode") ?? "still")
     const at = Number(config?.get("at") ?? "3.0")
+    const tpl = String(config?.get("template") ?? "limeburst")
     const a = app()
     const ix = new SpecsFXInteractor()
     await ensureStudio(ix)
     if (a.isRecording) await waitUntil(() => !a.isRecording, 20000)
     a.pause()
-    a.applyTemplate("limeburst")
+    a.applyTemplate(tpl)
     await sleep(600)
-    if (a.product !== "fizz") throw new Error("template did not switch to the Specs Fizz can (" + a.product + ")")
-    if (!obj("Product_Fizz").isEnabledInHierarchy) throw new Error("Specs Fizz can not shown")
+    if (tpl === "limeburst" && a.product !== "fizz") throw new Error("template did not switch to the Specs Fizz can (" + a.product + ")")
+    if (tpl === "limeburst" && !obj("Product_Fizz").isEnabledInHierarchy) throw new Error("Specs Fizz can not shown")
     log("HERO02 template applied: clips=" + a.timelineClips.map((c) => c.pid).join(","))
     // perf: count frames over 2 s of the burst
     const fps = async () => {
@@ -52,8 +53,9 @@ export class HERO02_LimeBurstScenario extends Scenario {
     a.pause()
     await sleep(300)
     const burst = a.limeBurst
-    log(`HERO02 still at ${a.timelineTime.toFixed(2)} s — rig ${burst && burst.isActive ? "on" : "off"}`)
-    if (!burst || !burst.isActive) throw new Error("Lime Burst rig not active")
+    log(`HERO02 ${tpl} still at ${a.timelineTime.toFixed(2)} s — look ${a.look ? a.look.activeId : "none"}`)
+    if (tpl === "limeburst" && (!burst || !burst.isActive)) throw new Error("Lime Burst rig not active")
+    if (!a.look || !a.look.activeId) throw new Error("no ad look active")
     if (!a.isCleanTake) log("HERO02 note: Clean is off in the Edit bar, so the UI stays in the still")
   }
 }

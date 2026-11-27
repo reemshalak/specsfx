@@ -17,7 +17,6 @@
 import {addVisual, child, boxMesh, planeMesh, unlitMaterial, pbrMaterial} from "./SpecsFXMeshes"
 import {sfxLog} from "./SpecsFXLog"
 
-const ENVMAP = requireAsset("../../SpecsFX/LimeBurst/env_emerald.png") as Texture
 
 interface Piece {
   obj: SceneObject
@@ -52,15 +51,6 @@ export class SpecsFXLimeBurst {
   private pieces: Piece[] = []
   private splash: SceneObject[] = []
   private ice: Piece[] = []
-  private backdrop: SceneObject | null = null
-  private ground: SceneObject | null = null
-  private lights: SceneObject | null = null
-  private sweep: LightSource | null = null
-  private keyLight: SceneObject | null = null
-  private topLight: SceneObject | null = null
-  private rimLime: SceneObject | null = null
-  private rimCool: SceneObject | null = null
-  private others: {l: LightSource; on: boolean}[] = []
   private active = false
   private camOn = false
   private camBase: {pos: vec3; rot: quat; eye: vec3; fwd: vec3; up: vec3; right: vec3; pivotLocal: vec3} | null = null
@@ -121,28 +111,12 @@ export class SpecsFXLimeBurst {
     }
     this.styleCan()
     this.styleFruit()
-    this.buildBackdrop()
-    this.buildLights()
-    // shadows: everything in the burst + the can casts onto a glossy emerald ground
-    const cast = (o: SceneObject) => {
-      for (const v of this.visuals(o)) if (v.getSceneObject().name !== "Beads") (v as any).meshShadowMode = MeshShadowMode.Caster
-    }
-    cast(rig)
-    cast(this.product)
-    this.ground = global.scene.createSceneObject("LimeBurst_Ground")
-    // the shadow receiver always draws white-with-shadows, so tint it with an emerald multiply layer just above
-    const gv = addVisual(this.ground, planeMesh(260, 260), pbrMaterial(new vec4(1, 1, 1, 1), 0, 1))
-    const tint = child(this.ground, "FloorTint")
-    tint.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
-    addVisual(tint, planeMesh(260, 260), unlitMaterial(new vec4(0.06, 0.4, 0.2, 0.6), {blend: BlendMode.Normal, depthWrite: false}))
-    ;(gv as any).meshShadowMode = MeshShadowMode.Receiver
-    this.ground.enabled = false
   }
 
   /** The can's condensation beads import with a transmission material the Lens can't draw: use bright additive droplets. */
   private fixBeads(root: SceneObject): void {
     // additive specks: on Specs light only adds, so bright beads read as the sparkling highlights a bloom pass would give
-    const drop = unlitMaterial(new vec4(0.8, 0.95, 0.85, 1), {blend: BlendMode.Add, depthWrite: false})
+    const drop = pbrMaterial(new vec4(0.82, 0.92, 0.86, 1), 0.85, 0.04) // water beads: mirror-glossy, reflect the look's softboxes
     const walk = (o: SceneObject) => {
       if (o.name === "Beads") for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.mainMaterial = drop
       for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
@@ -222,129 +196,6 @@ export class SpecsFXLimeBurst {
     }
   }
 
-  /** Camera-facing emerald vignette behind the product (procedural radial gradient, bright centre, dark edges). */
-  private buildBackdrop(): void {
-    const W = 64, H = 64
-    const tex = ProceduralTextureProvider.createWithFormat(W, H, TextureFormat.RGBA8Unorm)
-    const px = new Uint8Array(W * H * 4)
-    const dark = [0, 10, 5], mid = [22, 120, 70], hi = [38, 150, 92]
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const dx = (x + 0.5) / W - 0.5, dy = (y + 0.5) / H - 0.56
-        const r = Math.sqrt(dx * dx * 2.2 + dy * dy * 1.4)
-        const v = Math.max(0, 1 - r / 0.62)
-        const e = v * v * (3 - 2 * v) // smoothstep falloff
-        const h = Math.max(0, 1 - r / 0.25)
-        const i = (y * W + x) * 4
-        for (let c = 0; c < 3; c++) px[i + c] = Math.round(dark[c] + (mid[c] - dark[c]) * e + (hi[c] - mid[c]) * h * h)
-        px[i + 3] = 255
-      }
-    ;(tex.control as ProceduralTextureProvider).setPixels(0, 0, W, H, px)
-    this.backdrop = global.scene.createSceneObject("LimeBurst_Backdrop")
-    addVisual(this.backdrop, planeMesh(320, 240), unlitMaterial(new vec4(1, 1, 1, 1), {tex, twoSided: true}))
-    this.backdrop.enabled = false
-  }
-
-  /** Ad light rig (matches the Blender board): warm key upper-front-left, lime rim back-left, cool rim back-right, soft top, low ambient, emerald env map, an intro sweep. */
-  private buildLights(): void {
-    this.lights = global.scene.createSceneObject("LimeBurst_AdLights")
-    const light = (name: string, type: LightType, color: vec3, intensity: number) => {
-      const o = child(this.lights!, name)
-      const l = o.createComponent("Component.LightSource") as LightSource
-      l.lightType = type
-      l.color = color
-      l.intensity = intensity
-      return l
-    }
-    this.keyLight = light("Key_Warm", LightType.Directional, new vec3(1, 0.93, 0.82), 2.0).getSceneObject()
-    try {
-      const kl = this.keyLight.getComponent("Component.LightSource") as any
-      kl.shadowType = ShadowType.Projective
-      kl.autoLightSourcePosition = true
-      kl.shadowColor = new vec4(0, 0.03, 0.01, 1)
-      kl.shadowDensity = 0.85
-      kl.shadowBlurRadius = 4
-      kl.autoShadowFrustumSize = true
-    } catch (e) {
-      sfxLog("VFX", "Lime Burst shadows unavailable: " + e)
-    }
-    this.topLight = light("Top_Soft", LightType.Directional, new vec3(0.9, 1, 0.95), 0.45).getSceneObject()
-    this.rimLime = light("Rim_Lime", LightType.Point, new vec3(0.55, 1, 0.25), 55).getSceneObject()
-    this.rimCool = light("Rim_Cool", LightType.Point, new vec3(0.82, 0.9, 1), 45).getSceneObject()
-    this.sweep = light("Sweep", LightType.Point, new vec3(1, 0.97, 0.9), 0)
-    light("Ambient_Low", LightType.Ambient, new vec3(0.7, 0.9, 0.8), 0.08)
-    try {
-      const env = light("Env_Reflections", LightType.Envmap, new vec3(1, 1, 1), 0.55)
-      ;(env as any).diffuseEnvmapTexture = ENVMAP
-      ;(env as any).specularEnvmapTexture = ENVMAP
-    } catch (e) {
-      sfxLog("VFX", "Lime Burst envmap unavailable: " + e)
-    }
-    this.lights.enabled = false
-  }
-
-  /** Swap the studio's own lights out while the ad look runs, and back in after. */
-  private swapLights(on: boolean): void {
-    if (on) {
-      this.others = []
-      const walk = (o: SceneObject) => {
-        if (o === this.lights) return
-        for (const l of o.getComponents("Component.LightSource") as LightSource[]) {
-          this.others.push({l, on: l.enabled})
-          l.enabled = false
-        }
-        for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
-      }
-      for (let i = 0; i < global.scene.getRootObjectsCount(); i++) walk(global.scene.getRootObject(i))
-    } else {
-      for (const o of this.others) o.l.enabled = o.on
-      this.others = []
-    }
-    if (this.lights) this.lights.enabled = on
-    if (this.backdrop) this.backdrop.enabled = on
-    if (this.ground) this.ground.enabled = on
-  }
-
-  /** Place the camera-relative pieces (lights, backdrop) for the current view. */
-  private placeLook(t: number): void {
-    const cam = this.camera ? this.camera.getTransform() : null
-    const eye = cam ? cam.getWorldPosition() : vec3.zero()
-    const k = Math.max(0.2, this.product.getTransform().getWorldScale().y)
-    const pc = this.product.getTransform().getWorldPosition().add(new vec3(0, 11 * k, 0))
-    const d = pc.sub(eye)
-    const fwd = new vec3(d.x, 0, d.z).length > 0.001 ? new vec3(d.x, 0, d.z).normalize() : new vec3(0, 0, -1)
-    const up = new vec3(0, 1, 0)
-    const right = fwd.cross(up).normalize()
-    const at = (o: SceneObject | null, off: vec3, aim: boolean) => {
-      if (!o) return
-      const pos = pc.add(right.uniformScale(off.x * k)).add(up.uniformScale(off.y * k)).add(fwd.uniformScale(off.z * k))
-      const tr = o.getTransform()
-      tr.setWorldPosition(pos)
-      if (aim) tr.setWorldRotation(quat.lookAt(pc.sub(pos).normalize(), up))
-    }
-    at(this.keyLight, new vec3(-60, 40, -12), true) // upper front-left (z<0 = toward the viewer)
-    at(this.topLight, new vec3(0, 60, 5), true)
-    at(this.rimLime, new vec3(-24, 30, 48), false) // back-left
-    at(this.rimCool, new vec3(24, 34, 48), false) // back-right
-    // intro sweep: a warm light glides across the front of the can while it spins in
-    const u = clamp01(t / 2.4)
-    if (this.sweep) {
-      this.sweep.intensity = t < 2.4 ? 10 * Math.sin(u * Math.PI) : 0
-      at(this.sweep.getSceneObject(), new vec3(-26 + 52 * u, 6, -16), false)
-    }
-    if (this.ground) {
-      const gt = this.ground.getTransform()
-      gt.setWorldPosition(this.product.getTransform().getWorldPosition().add(new vec3(0, -0.3 * k, 0)))
-      gt.setWorldRotation(quat.angleAxis(-Math.PI / 2, new vec3(1, 0, 0)))
-    }
-    if (this.backdrop) {
-      const bp = pc.add(fwd.uniformScale(70))
-      const tr = this.backdrop.getTransform()
-      tr.setWorldPosition(bp)
-      tr.setWorldRotation(quat.lookAt(fwd.uniformScale(-1), up))
-    }
-  }
-
   get isActive(): boolean {
     return this.active
   }
@@ -360,12 +211,10 @@ export class SpecsFXLimeBurst {
     if (on !== this.active) {
       this.active = on
       this.rig.enabled = on
-      this.swapLights(on)
       sfxLog("VFX", on ? "Lime Burst on" : "Lime Burst off")
     }
     if (on) {
       this.pose(burst!, out)
-      this.placeLook(burst!)
     }
     this.updateCam(cam)
     return out
