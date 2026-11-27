@@ -38,13 +38,58 @@ const easeOutExpo = (u: number) => (u >= 1 ? 1 : 1 - Math.pow(2, -10 * Math.max(
 const easeOutCubic = (u: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3)
 const clamp01 = (u: number) => Math.max(0, Math.min(1, u))
 
-/** Shot list for "limecam": [start, end, distance cm, height cm (product centre vs eye), yaw deg, pitch deg, push cm] */
-const SHOTS: [number, number, number, number, number, number, number][] = [
-  [0, 2.6, 62, -4, 28, 0, 10], // close on the label as the can spins in
-  [2.6, 6.2, 105, -12, 0, 6, 10], // wide: the burst
-  [6.2, 9.0, 62, 6, -22, -12, 8], // low angle: splash + fruit drifting
-  [9.0, 12.5, 66, -3, 0, 0, 10] // packshot push-in
-]
+/**
+ * Camera move sets for "limecam", one per look (CGI product-ad grammar: macro slides, continuous
+ * orbits, crane rises, dutch angles, whip-pan transitions, a settling packshot push).
+ * A shot = [start, end, from pose, to pose, out transition]; pose = [distance cm, height cm
+ * (product centre vs eye; + = low camera), yaw deg (orbit), pitch deg (- = looking up), roll deg (dutch)].
+ * Within a shot the pose glides with an ease-in-out; "whip" adds a fast pan across the cut.
+ */
+type Pose = [number, number, number, number, number]
+type Out = "cut" | "whip" | "snap" | "spin"
+/** [start, end, from, to, out transition, handheld float (0 = locked-off)] */
+type Shot = [number, number, Pose, Pose, Out, number]
+// Close, product-filling framing (the can / bottle is ~22 cm tall; 30 cm is a macro, 55 cm a full hero).
+// Techniques: macro slide, orbit, crane, top-down, dutch, 360, snap-zoom punch, whip pan, roll-spin, handheld float.
+const MOVES: {[style: string]: Shot[]} = {
+  // energetic soda: macro label slide → snap → crane through the burst → low dutch hero → orbit-settle packshot
+  emerald: [
+    [0, 2.4, [30, 2, 48, -6, 0], [34, 0, 18, -4, 0], "snap", 0],
+    [2.4, 5.6, [70, -14, -18, 10, 0], [56, -4, 14, 2, 0], "whip", 0.6],
+    [5.6, 8.8, [38, 8, -40, -16, 10], [42, 6, -12, -12, 5], "whip", 0],
+    [8.8, 12.5, [60, -2, 30, 1, 0], [48, -2, 0, 0, 0], "cut", 0]
+  ],
+  // luxury perfume: macro creep over the cap → slow orbit through the light trails → crane down to packshot
+  noir: [
+    [0, 3.6, [26, -6, 56, 8, 0], [28, -2, 24, 2, 0], "cut", 0],
+    [3.6, 8.0, [50, -3, -50, 3, 0], [46, -3, 40, 2, 0], "snap", 0],
+    [8.0, 12.5, [58, -16, -10, 14, 0], [46, -2, 0, 0, 0], "cut", 0]
+  ],
+  // pink bloom: top-down through falling petals → handheld macro → spiral orbit rise → soft packshot
+  blush: [
+    [0, 3.0, [50, -26, 0, 34, 0], [44, -8, 20, 10, 0], "whip", 0],
+    [3.0, 6.0, [28, 1, -36, -3, 4], [30, 0, 6, -2, 2], "cut", 1.0],
+    [6.0, 9.0, [42, 10, 40, -14, 0], [48, -4, -30, 4, 0], "snap", 0.4],
+    [9.0, 12.5, [56, -2, 12, 0, 0], [46, -2, 0, 0, 0], "cut", 0]
+  ],
+  studio: [
+    [0, 3.0, [50, -26, 0, 34, 0], [44, -8, 16, 10, 0], "cut", 0],
+    [3.0, 6.5, [30, 0, -32, -2, 0], [32, 0, 12, -2, 0], "whip", 0],
+    [6.5, 9.0, [64, -6, 22, 5, 0], [58, -4, -6, 4, 0], "cut", 0],
+    [9.0, 12.5, [54, -2, 10, 0, 0], [46, -2, 0, 0, 0], "cut", 0]
+  ],
+  // pop drink: dutch macro → roll-spin → bubbles 360 orbit → snap → punchy packshot
+  sunset: [
+    [0, 2.0, [32, 3, 60, -8, -14], [35, 3, 30, -8, -10], "spin", 0],
+    [2.0, 4.5, [52, -6, -24, 6, 8], [48, -6, 18, 6, 4], "whip", 0.6],
+    [4.5, 8.5, [52, -4, -180, 3, 0], [50, -4, 180, 3, 0], "snap", 0],
+    [8.5, 12.5, [56, -2, 16, 0, 0], [44, -2, 0, 0, 0], "cut", 0]
+  ]
+}
+const WHIP = 0.2 // s each side of a whip / spin cut
+const WHIP_DEG = 75
+const SNAP = 0.18 // s: snap-zoom punch-in before the cut
+const easeInOut = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(u))
 
 export class SpecsFXLimeBurst {
   readonly rig: SceneObject | null
@@ -199,6 +244,16 @@ export class SpecsFXLimeBurst {
     }
   }
 
+  /** which MOVES set limecam plays (the active look's id) */
+  camStyle = "emerald"
+
+  /** The set's current frame (its fwd / up in world), so studio lights + floor ride with the camera move. */
+  get camFrame(): {fwd: vec3; up: vec3} | null {
+    if (!this.camOn || !this.camBase) return null
+    const d = this.setRoot.getTransform().getWorldRotation().multiply(this.camBase.rot.invert())
+    return {fwd: d.multiplyVec3(this.camBase.fwd), up: d.multiplyVec3(this.camBase.up)}
+  }
+
   get isActive(): boolean {
     return this.active
   }
@@ -278,17 +333,37 @@ export class SpecsFXLimeBurst {
       const pivotLocal = rot.invert().multiplyVec3(pc.sub(pos))
       this.camBase = {pos, rot, eye, fwd, up, right, pivotLocal}
       this.camOn = true
-      sfxLog("VFX", "Ad camera on — 4 shots")
+      sfxLog("VFX", "Ad camera on — " + this.camStyle + " moves")
     }
     const b = this.camBase!
-    let shot = SHOTS[SHOTS.length - 1]
-    for (const s of SHOTS) if (t >= s[0] && t < s[1]) shot = s
-    const [s0, s1, dist, h, yaw, pitch, push] = shot
-    const u = clamp01((t - s0) / (s1 - s0))
-    const d = dist - push * easeOutCubic(u) // slow push-in within the shot
+    const shots = MOVES[this.camStyle] || MOVES.emerald
+    let i = shots.length - 1
+    for (let j = 0; j < shots.length; j++) if (t >= shots[j][0] && t < shots[j][1]) i = j
+    const [s0, s1, from, to, out, sway] = shots[i]
+    const e = easeInOut((t - s0) / (s1 - s0))
+    const p = from.map((v, k) => v + (to[k] - v) * e)
+    const prev = i > 0 ? shots[i - 1][4] : "cut"
+    // whip pan (yaw) / roll-spin: accelerate out of the shot, decelerate into the next one
+    const axis = (o: Out) => (o === "spin" ? 4 : 2)
+    if ((out === "whip" || out === "spin") && t > s1 - WHIP) p[axis(out)] += WHIP_DEG * Math.pow((t - (s1 - WHIP)) / WHIP, 2)
+    if ((prev === "whip" || prev === "spin") && t < s0 + WHIP) p[axis(prev)] -= WHIP_DEG * Math.pow(1 - (t - s0) / WHIP, 2)
+    // snap zoom: a fast punch-in right before the cut
+    if (out === "snap" && t > s1 - SNAP) p[0] *= 1 - 0.35 * Math.pow((t - (s1 - SNAP)) / SNAP, 2)
+    // handheld float: slow layered sway, like an operator breathing
+    if (sway > 0) {
+      p[2] += sway * (1.6 * Math.sin(t * 1.3) + 0.7 * Math.sin(t * 2.9 + 1))
+      p[3] += sway * (1.0 * Math.sin(t * 1.7 + 2) + 0.5 * Math.sin(t * 3.4))
+      p[4] += sway * 0.8 * Math.sin(t * 1.1 + 0.5)
+    }
+    const [d, h, yaw, pitch, roll] = p
+    const R = Math.PI / 180
     // where the product centre should be: in front of the eye
     const target = b.eye.add(b.fwd.uniformScale(d)).add(b.up.uniformScale(h))
-    const rot = quat.angleAxis((pitch * Math.PI) / 180, b.right).multiply(quat.angleAxis((yaw * Math.PI) / 180, b.up)).multiply(b.rot)
+    const rot = quat
+      .angleAxis(roll * R, b.fwd)
+      .multiply(quat.angleAxis(pitch * R, b.right))
+      .multiply(quat.angleAxis(yaw * R, b.up))
+      .multiply(b.rot)
     tr.setWorldRotation(rot)
     tr.setWorldPosition(target.sub(rot.multiplyVec3(b.pivotLocal)))
   }

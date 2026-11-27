@@ -708,7 +708,7 @@ export class SpecsFXEffects extends BaseScriptComponent {
           if (!usesLib) spawnKinds["fire"] = 42
           break
         case "flowers":
-          spawnKinds["petal"] = 12
+          spawnKinds["petal"] = 30
           break
         case "ripples":
           if (!usesLib) spawnKinds["ring"] = 1.6
@@ -799,13 +799,14 @@ export class SpecsFXEffects extends BaseScriptComponent {
         break
       }
       case "petal": {
-        p.pos = top.add(new vec3(this.rnd(-26, 26), this.rnd(10, 22), this.rnd(-18, 18)))
-        p.vel = new vec3(this.rnd(3, 8), this.rnd(-12, -7), this.rnd(-2, 2))
+        // petals drift down through the whole frame, some passing close to the lens for depth
+        p.pos = top.add(new vec3(this.rnd(-30, 30), this.rnd(8, 26), this.rnd(-22, 26)))
+        p.vel = new vec3(this.rnd(2, 7), this.rnd(-9, -5), this.rnd(-2, 2))
         p.g = 0
-        p.life = 4
-        p.r = 1.6
+        p.life = 5
+        p.r = this.rnd(1.4, 2.6)
         p.spin = this.rnd(-3, 3)
-        p.color = hexToVec4(Math.random() < 0.5 ? "#ffc6df" : "#ffe0ef", 0.95)
+        p.color = hexToVec4(["#ff8cc0", "#ffc6df", "#ffe0ef", "#e0508a"][Math.floor(Math.random() * 4)], 0.95)
         break
       }
       case "ring": {

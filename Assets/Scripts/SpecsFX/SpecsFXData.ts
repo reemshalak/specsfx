@@ -38,6 +38,7 @@ export const PRESETS: PresetDef[] = [
   {id: "look_emerald", name: "Look: Emerald", cat: "Lights", track: "Lights", len: 12, h: ["#2a9a5c", "#0b3d1f"]},
   {id: "look_noir", name: "Look: Noir gold", cat: "Lights", track: "Lights", len: 12, h: ["#ffd9a0", "#24170b"]},
   {id: "look_studio", name: "Look: Clean studio", cat: "Lights", track: "Lights", len: 12, h: ["#ffffff", "#d8dde3"]},
+  {id: "look_blush", name: "Look: Blush bloom", cat: "Lights", track: "Lights", len: 12, h: ["#ffc2dc", "#e0679e"]},
   {id: "look_sunset", name: "Look: Sunset pop", cat: "Lights", track: "Lights", len: 12, h: ["#ffb38a", "#6a3fd0"]},
   {id: "dolly", name: "Dolly in", cat: "Camera", track: "Camera", len: 4, h: ["#c4efff", "#eef9ff"]},
   {id: "tilt", name: "Tilt", cat: "Camera", track: "Camera", len: 3, h: ["#ddd2ff", "#c4efff"]},
@@ -202,24 +203,25 @@ export const TEMPLATES: TemplateDef[] = [
     clips: [
       ["limecam", 0, 12],
       ["look_noir", 0, 12],
+      ["trail", 1.2, 8],
       ["text_title", 9.2, 2.8]
     ]
   },
   {
-    id: "cleanstudio",
-    name: "Clean Studio (Skincare)",
-    sub: "White sweep, soft shadows, droplets",
+    id: "blushbloom",
+    name: "Blush Bloom (Pink perfume)",
+    sub: "Pink bottle, falling petals, close macro moves",
     backdrop: "studio",
     rimColor: 4,
     key: 18,
     fill: 8,
     rim: 25,
-    product: "serum",
-    title: "GLOW SERUM",
+    product: "perfume",
+    title: "BLOOM",
     clips: [
       ["limecam", 0, 12],
-      ["look_studio", 0, 12],
-      ["droplets", 1, 6],
+      ["look_blush", 0, 12],
+      ["flowers", 0, 12],
       ["text_title", 9.2, 2.8]
     ]
   },
@@ -237,6 +239,7 @@ export const TEMPLATES: TemplateDef[] = [
     clips: [
       ["limecam", 0, 12],
       ["look_sunset", 0, 12],
+      ["bubbles", 2, 6],
       ["fireworks", 8.5, 3],
       ["text_title", 9.2, 2.8]
     ]

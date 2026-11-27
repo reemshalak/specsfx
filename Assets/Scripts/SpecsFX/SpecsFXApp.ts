@@ -2071,7 +2071,9 @@ export class SpecsFXApp extends BaseScriptComponent {
       const live = s.playing || s.time > 0.001
       const mods = live ? this.effects.evaluate(active, s.clips, s.time, s.playing, dt) : neutralModifiers()
       if (!live) this.effects.stopLibrary()
+      const lk = active.filter((c) => c.pid.indexOf("look_") === 0)[0]
       if (this.limeBurst) {
+        if (lk) this.limeBurst.camStyle = lk.pid.substring(5)
         const lb = active.filter((c) => c.pid === "limeburst")[0]
         const lc = active.filter((c) => c.pid === "limecam")[0]
         const extra = this.limeBurst.update(live && lb ? s.time - lb.start : null, live && lc ? s.time - lc.start : null)
@@ -2080,8 +2082,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       }
       let lookOn = false
       if (this.look) {
-        const lk = active.filter((c) => c.pid.indexOf("look_") === 0)[0]
-        lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0)
+        lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0, this.limeBurst ? this.limeBurst.camFrame : null)
       }
       this.studio.setAdVoid(lookOn || (!!this.limeBurst && this.limeBurst.isActive))
       // the studio's light-orb handles are part of the editing set, not the ad: hide them while a look runs

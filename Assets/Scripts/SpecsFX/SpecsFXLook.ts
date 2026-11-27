@@ -38,6 +38,8 @@ export interface LookDef {
   backdrop: {hot: string; mid: string; edge: string}
   floor: {color: string; rough: number; metal: number}
   sweep: number
+  /** optional product recolour (glossy tint over the product's own textures), e.g. a pink bottle */
+  tint?: string
 }
 
 export const LOOKS: LookDef[] = [
@@ -100,6 +102,22 @@ export const LOOKS: LookDef[] = [
     backdrop: {hot: "#ffb38a", mid: "#d0607a", edge: "#2a0f50"},
     floor: {color: "#3a1230", rough: 0.6, metal: 0},
     sweep: 10
+  },
+  {
+    id: "blush",
+    name: "Blush bloom (pink)",
+    key: {color: "#fff0f4", intensity: 1.7, at: [-50, 55, -20], shadow: 0.8},
+    rims: [
+      {color: "#ff7fb8", intensity: 1.5, at: [-24, 28, 46]},
+      {color: "#fff4fa", intensity: 1.1, at: [24, 32, 46]}
+    ],
+    top: 0.6,
+    ambient: {color: "#ffd6e8", intensity: 0.18},
+    env: {intensity: 1.0, box: "#fff4f8", room: "#5a1a3a"},
+    backdrop: {hot: "#ffc2dc", mid: "#e0679e", edge: "#3a0a24"},
+    floor: {color: "#7a2a50", rough: 0.5, metal: 0.1},
+    sweep: 8,
+    tint: "#ff8cc0"
   }
 ]
 
@@ -211,7 +229,7 @@ export class SpecsFXLook {
     for (let i = 0; i < 2; i++) this.rims.push(light("Rim" + i, LightType.Directional)) // directional: edge light without flooding the floor
     this.top = light("Top", LightType.Directional)
     this.amb = light("Ambient", LightType.Ambient)
-    this.sweep = light("Sweep", LightType.Point)
+    this.sweep = light("Sweep", LightType.Directional) // grazing directional: glides across the product without pooling on the floor
     try {
       this.env = light("Env", LightType.Envmap)
     } catch (e) {
@@ -238,6 +256,35 @@ export class SpecsFXLook {
   }
 
   /** Make every product mesh cast shadows (call after the product set changes). */
+  private tinted: {v: RenderMeshVisual; m: Material}[] = []
+
+  /** Recolour the product (null = restore its own materials). Generic: works on any product mesh. */
+  private tintProduct(hex: string | null): void {
+    this.tinted.forEach((x) => (x.v.mainMaterial = x.m))
+    this.tinted = []
+    if (!hex) return
+    const col = hexToVec4(hex, 1)
+    const walk = (o: SceneObject) => {
+      if (!o.enabled || /^(Handle|Edge|Unbox)/.test(o.name)) return // only the product variant that is showing, not its edit handles
+      for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
+        if (!v.mainMaterial || !v.enabled) continue
+        // glossy lacquered tint: drops the baked colour map, keeps the surface detail maps
+        const m = pbrMaterial(col, 0.25, 0.12)
+        for (const k of ["normalTex", "materialParamsTex"]) {
+          try {
+            const tex = (v.mainMaterial.mainPass as any)[k]
+            if (tex) (m.mainPass as any)[k] = tex
+          } catch (e) {}
+        }
+        this.tinted.push({v, m: v.mainMaterial})
+        v.mainMaterial = m
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
+    }
+    walk(this.product)
+    sfxLog("VFX", "tint " + hex + " on " + this.tinted.length + " product mesh(es)")
+  }
+
   castFrom(o: SceneObject): void {
     for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
       if (o.name !== "Beads" && o.name.indexOf("_Hit") < 0) (v as any).meshShadowMode = MeshShadowMode.Caster
@@ -315,7 +362,7 @@ export class SpecsFXLook {
   }
 
   /** Per frame: `id` = active look (null = off), `t` = clip-local time. Returns true while a look runs. */
-  update(id: string | null, t: number): boolean {
+  update(id: string | null, t: number, frame: {fwd: vec3; up: vec3} | null = null): boolean {
     const d = id ? LOOK_BY_ID[id] : null
     const want = d ? d.id : null
     if (want !== this.current) {
@@ -323,27 +370,31 @@ export class SpecsFXLook {
       if (this.current && !want) this.swapStudioLights(false)
       this.current = want
       this.root.enabled = !!want
+      this.tintProduct(d && d.tint ? d.tint : null)
       if (d) this.apply(d)
       else sfxLog("VFX", "look off")
     }
     if (d) {
       // a take can switch studio lights back on (lights panel / record UI): keep them off while the look runs
       if ((this.tick = (this.tick + 1) % 15) === 0) this.suppressStudioLights()
-      this.place(d, t)
+      this.place(d, t, frame)
     }
     return !!d
   }
 
-  private place(d: LookDef, t: number): void {
+  private place(d: LookDef, t: number, frame: {fwd: vec3; up: vec3} | null): void {
     const eye = this.camera ? this.camera.getTransform().getWorldPosition() : vec3.zero()
     const ptr = this.product.getTransform()
     const k = Math.max(0.2, ptr.getWorldScale().y)
     const base = ptr.getWorldPosition()
-    const pc = base.add(new vec3(0, 11 * k, 0))
+    const pc = base.add((frame ? frame.up : vec3.up()).uniformScale(11 * k))
     const dd = pc.sub(eye)
     const flat = new vec3(dd.x, 0, dd.z)
-    const fwd = flat.length > 0.001 ? flat.normalize() : new vec3(0, 0, -1)
-    const up = vec3.up()
+    const view = flat.length > 0.001 ? flat.normalize() : new vec3(0, 0, -1)
+    // during an ad camera move the lights + floor belong to the set (so an orbit makes highlights travel
+    // and a dutch angle tilts the horizon); the backdrop always stays behind the product from the viewer
+    const up = frame ? frame.up : vec3.up()
+    const fwd = frame ? frame.fwd : view
     const right = fwd.cross(up).normalize()
     const at = (o: SceneObject, off: [number, number, number], aim: boolean) => {
       const pos = pc.add(right.uniformScale(off[0] * k)).add(up.uniformScale(off[1] * k)).add(fwd.uniformScale(off[2] * k))
@@ -355,13 +406,14 @@ export class SpecsFXLook {
     at(this.top.getSceneObject(), [0, 60, 5], true)
     d.rims.forEach((r, i) => at(this.rims[i].getSceneObject(), r.at, true))
     const u = Math.max(0, Math.min(1, t / 2.4))
-    this.sweep.intensity = t < 2.4 ? d.sweep * Math.sin(u * Math.PI) : 0
-    at(this.sweep.getSceneObject(), [-26 + 52 * u, 6, -16], false)
+    this.sweep.intensity = t < 2.4 ? (d.sweep / 7) * Math.sin(u * Math.PI) : 0
+    at(this.sweep.getSceneObject(), [-30 + 60 * u, 3, -18], true) // near-horizontal, so the floor barely catches it
     const bt = this.backdrop.getTransform()
-    bt.setWorldPosition(pc.add(fwd.uniformScale(70)))
-    bt.setWorldRotation(quat.lookAt(fwd.uniformScale(-1), up))
+    const bf = dd.length > 0.001 ? dd.normalize() : view
+    bt.setWorldPosition(pc.add(bf.uniformScale(70)))
+    bt.setWorldRotation(quat.lookAt(bf.uniformScale(-1), up))
     const ft = this.floor.getTransform()
-    ft.setWorldPosition(base.add(new vec3(0, -0.3 * k, 0)))
-    ft.setWorldRotation(quat.angleAxis(-Math.PI / 2, new vec3(1, 0, 0)))
+    ft.setWorldPosition(base.add(up.uniformScale(-0.3 * k)))
+    ft.setWorldRotation(quat.rotationFromTo(vec3.up(), up).multiply(quat.angleAxis(-Math.PI / 2, new vec3(1, 0, 0))))
   }
 }
