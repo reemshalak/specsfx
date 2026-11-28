@@ -55,3 +55,9 @@ supabase/.env
 
 # third-party reference ads (study only, not redistributed)
 devpost/cgi_refs/
+
+# motionboard launch film: renders, HyperFrames cache, recipe preview films (not ours to redistribute)
+devpost/launch-film/launch-film.mp4
+devpost/launch-film/shots/*/renders/
+devpost/launch-film/shots/*/.hyperframes/
+devpost/launch-film/qc/
