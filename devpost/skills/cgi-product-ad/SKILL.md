@@ -64,13 +64,26 @@ For each beat grab our frame and the ref frame at the matching beat and stack th
 `ffmpeg -i ours.mp4 -i ref.mp4 -filter_complex "[0]trim=start=T1,setpts=PTS-STARTPTS,scale=-2:400[a];[1]trim=start=T2,setpts=PTS-STARTPTS,scale=-2:400[b];[a][b]hstack" -frames:v 1 cmp_beatN.jpg`
 Score each 0–2 (pass = all ≥ 1, total ≥ 10/14):
 framing/fill · key:fill contrast · highlight shape (strips, not dots) · product/background separation (rims) · surface/set believability · element density & motion · the beat reads in < 1 s.
-Write the scores + the one biggest gap; fix that gap first; re-render; re-score.
+Write the scores + the one biggest gap; fix that gap first (one variable per pass — `lookdev` rule); re-render; re-score.
 
 ## 6. Deliverable checklist
 - [ ] Motive stated in one sentence; every shot listed with the beat it serves
 - [ ] Ref breakdown + anchor ref + per-beat comparison images saved in `devpost/cgi_refs/compare/`
 - [ ] No editor gizmos/cursors/UI in frame; title flat, lower third, readable
 - [ ] Each clip trimmed to the take; reel stitched; nothing uploaded unless asked
+
+## Companion skills (load the one the step needs; this skill stays the director)
+| Step | Load | What to take from it here |
+|---|---|---|
+| Premade asset shading (Blender) | `lookdev` + `materials` | grey/clay pass first → base materials → beauty light → screenshot → gap list; change ONE variable per pass (material OR light OR camera); PBR ranges table (polished metal 0.1–0.3, glass 0 + transmission, fabric 0.7–0.9 + sheen) |
+| Light rig for a hero render | `lighting` (references/cinematic-light-rigs.md "Product Hero Shot") | big 2 m² key, two rims L/R behind for edges, gradient/seamless backdrop, 85 mm + shallow DoF; motivate every light; never flat ambient |
+| Drapes, silk, tablecloths on plinths | `cloth-sim` | pin the top edge with a SOFT-falloff pin group so it hangs (curtain look), or "tablecloth" preset over a plinth; silk bending 0.1–0.5, quality 8–10; pre-roll settle 20–60 frames; export the still final frame |
+| Fruit / ice / debris bursts, collapses | `physics-sim` | rigid bodies with simplified colliders, trigger frame, bake → export the baked poses (Lens plays them back as a pure function of time) |
+| Shot language, lens feel | `camera-cinematography` | macro/hero = 85–135 mm compression, product = 35–50 mm, establish = 18–28 mm; check framing at start/mid/end of every move. In Lens the lens is fixed (~80° vertical), so get "tele" compression by keeping distance and cropping tighter, never by moving closer with a wide lens |
+| The demo / launch film around the Lens takes | `motionboard` (HyperFrames) | Mode B: storyboard open → reveal → 1–3 features → ending from `recipes/index.md`; cut our Lens recordings in as the feature shots; same brand/type across shots; per-shot quality check vs the recipe preview; music only if asked (credit CC BY track) |
+
+These Blender skills are written for the Blender MCP; when it is disconnected, apply the same steps in a headless
+`blender -b --python` script (see `devpost/blender/*.py`).
 
 ## Project map (SpecsFX Lens Studio project)
 See `references/specsfx-lens-map.md` for where each piece lives (LookDef lights/sets, MOVES shot lists,
