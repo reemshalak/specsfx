@@ -937,7 +937,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** A row the web wrote: switch product / backdrop / lights now, ease the pose over ~0.5 s. */
   applyRemoteScene(row: SceneRow): void {
     const s = this.state
-    if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume" || row.product === "fizz" || row.product === "lipstick")) this.setProduct(row.product as ProductId)
+    if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume" || row.product === "fizz" || row.product === "ring" || row.product === "lipstick")) this.setProduct(row.product as ProductId)
     if (row.backdrop && row.backdrop !== s.backdrop && !this.realWorldOn) this.setBackdrop(row.backdrop as BackdropId)
     if (typeof row.key_light === "number" && row.key_light !== s.key) this.setLight("key", row.key_light, false)
     if (typeof row.fill_light === "number" && row.fill_light !== s.fill) this.setLight("fill", row.fill_light, false)

@@ -12,7 +12,7 @@
 import {addVisual, child, unlitMaterial} from "./SpecsFXMeshes"
 import {sfxLog} from "./SpecsFXLog"
 
-export type CardProduct = "fizz" | "can" | "perfume"
+export type CardProduct = "fizz" | "can" | "perfume" | "ring"
 
 interface CardDef {
   node: string
@@ -28,7 +28,8 @@ const RENDER_ORDER = 200
 const DEFS: Record<CardProduct, CardDef> = {
   fizz: {node: "Product_Fizz", tex: requireAsset("../../SpecsFX/Cards/card_fizz.png") as Texture, m: 0.1},
   can: {node: "Product_Can", tex: requireAsset("../../SpecsFX/Cards/card_sunset.png") as Texture, m: 0.22 / 1.22},
-  perfume: {node: "Product_Perfume", tex: requireAsset("../../SpecsFX/Cards/card_perfume.png") as Texture, m: 0.22 / 1.14}
+  perfume: {node: "Product_Perfume", tex: requireAsset("../../SpecsFX/Cards/card_perfume.png") as Texture, m: 0.22 / 1.14},
+  ring: {node: "Product_Ring", tex: requireAsset("../../SpecsFX/Cards/card_ring.png") as Texture, m: 0.22 / 0.95}
 }
 
 interface Quad {

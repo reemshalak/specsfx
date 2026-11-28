@@ -43,7 +43,8 @@ const PLATES: Record<string, Texture> = {
   blush: requireAsset("../../SpecsFX/Plates/plate_blush.png") as Texture,
   emerald: requireAsset("../../SpecsFX/Plates/plate_fizz.png") as Texture,
   sunset: requireAsset("../../SpecsFX/Plates/plate_sunset.png") as Texture,
-  noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture
+  noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture,
+  frost: requireAsset("../../SpecsFX/Plates/plate_ring.png") as Texture
 }
 
 export interface LookDef {
@@ -155,6 +156,23 @@ export const LOOKS: LookDef[] = [
     liquid: "#ff7a9a",
     gloss: {rough: 0.22, metal: 0.35},
     sweep: 10
+  },
+  {
+    id: "frost",
+    plate: "frost",
+    cards: true,
+    name: "Ruby frost (jewellery)",
+    key: {color: "#e8f0ff", intensity: 1.4, at: [-40, 50, -10], shadow: 0.9},
+    rims: [
+      {color: "#ff2a3c", intensity: 1.4, at: [-24, 26, 44]},
+      {color: "#bcd8ff", intensity: 1.2, at: [24, 30, 44]}
+    ],
+    top: 0.3,
+    ambient: {color: "#9ab4e0", intensity: 0.06},
+    env: {intensity: 1.0, box: "#eef4ff", room: "#070c18"},
+    backdrop: {hot: "#2a3a5a", mid: "#0e1a2e", edge: "#03060c"},
+    floor: {color: "#b8c6dc", rough: 0.8, metal: 0},
+    sweep: 6
   },
   {
     id: "blush",

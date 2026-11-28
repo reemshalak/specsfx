@@ -12,6 +12,7 @@
 import {addVisual, child, cylinderMesh, pbrMaterial, sphereMesh, unlitMaterial} from "./SpecsFXMeshes"
 import {sfxLog} from "./SpecsFXLog"
 import {SpecsFXLipCards} from "./SpecsFXLipCards"
+import {SpecsFXFrost} from "./SpecsFXFrost"
 
 export interface SetFrame {
   base: vec3
@@ -49,6 +50,8 @@ export class SpecsFXRitual {
   private lipParts: {o: SceneObject; pos: vec3; rot: quat}[] | null = null
   /** photoreal Blender-rendered image cards replace the real-time lipstick mesh during the ritual */
   private lipCards = new SpecsFXLipCards()
+  /** Ruby Frost: sprite snow, powder gust, ruby glints */
+  private frost: SpecsFXFrost | null = null
   private current: string | null = null
 
   constructor(private productRoot: SceneObject) {
@@ -100,6 +103,7 @@ export class SpecsFXRitual {
       this.root.enabled = !!kind
       if (kind) sfxLog("VFX", "ritual: " + kind)
     }
+    if (kind !== "ringreveal" && this.frost) this.frost.update(null, null)
     if (!kind || !f) return
     const tr = this.root.getTransform()
     tr.setWorldPosition(f.base)
@@ -111,6 +115,8 @@ export class SpecsFXRitual {
     if (kind === "canopen") this.canOpen(t, liquid)
     else if (kind === "spritz") this.spritz(t)
     else if (kind === "lipstick") this.lipstick(t)
+    if (!this.frost) this.frost = new SpecsFXFrost(this.productRoot)
+    this.frost.update(kind === "ringreveal" ? t : null, kind === "ringreveal" ? f : null)
   }
 
   // ------------------------------------------------------------------ can open + liquid ribbon

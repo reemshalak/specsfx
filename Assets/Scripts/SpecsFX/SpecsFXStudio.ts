@@ -317,14 +317,24 @@ export class SpecsFXStudio extends BaseScriptComponent {
     return this.productLipstickObj ?? this.productPerfume
   }
 
+  /** the Ruby Frost ring (Blender-made), found by name under ProductMotion */
+  private productRingObj: SceneObject | null = null
+  private get productRing(): SceneObject {
+    if (!this.productRingObj) {
+      for (let i = 0; i < this.productMotion.getChildrenCount(); i++) if (this.productMotion.getChild(i).name === "Product_Ring") this.productRingObj = this.productMotion.getChild(i)
+    }
+    return this.productRingObj ?? this.productSerum
+  }
+
   private rootFor(id: ProductId): SceneObject {
-    return id === "serum" ? this.productSerum : id === "can" ? this.productCan : id === "perfume" ? this.productPerfume : id === "fizz" ? this.productFizz : id === "lipstick" ? this.productLipstick : this.productPhoto
+    return id === "serum" ? this.productSerum : id === "can" ? this.productCan : id === "perfume" ? this.productPerfume : id === "fizz" ? this.productFizz : id === "lipstick" ? this.productLipstick : id === "ring" ? this.productRing : this.productPhoto
   }
 
   setProduct(id: ProductId): void {
     this.activeProduct = id
     if (this.productFizz !== this.productCan) this.productFizz.enabled = id === "fizz"
-    this.productSerum.enabled = id === "serum"
+    if (this.productRing !== this.productSerum) this.productRing.enabled = id === "ring"
+    this.productSerum.enabled = id === "serum" || (id === "ring" && this.productRing === this.productSerum)
     this.productCan.enabled = id === "can" || (id === "fizz" && this.productFizz === this.productCan)
     if (this.productLipstick !== this.productPerfume) this.productLipstick.enabled = id === "lipstick"
     this.productPerfume.enabled = id === "perfume" || (id === "lipstick" && this.productLipstick === this.productPerfume)

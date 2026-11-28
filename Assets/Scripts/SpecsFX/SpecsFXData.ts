@@ -6,7 +6,7 @@
 
 export type TrackId = "Camera" | "VFX" | "Lights" | "Audio"
 export type PresetCategory = "Camera" | "Elements" | "Material" | "Reveal" | "Text" | "Audio" | "Lights"
-export type ProductId = "serum" | "can" | "perfume" | "fizz" | "lipstick" | "photo"
+export type ProductId = "serum" | "can" | "perfume" | "fizz" | "lipstick" | "ring" | "photo"
 export type BackdropId = "room" | "green" | "studio" | "irid" | "sunset"
 export type CameraRatio = "9:16" | "1:1" | "16:9"
 export type TabId = "presets" | "product" | "set" | "lights" | "shots"
@@ -36,6 +36,7 @@ export const PRESETS: PresetDef[] = [
   {id: "limecam", name: "Ad camera (4 shots)", cat: "Camera", track: "Camera", len: 12, h: ["#c8ff6a", "#3fd18a"]},
   {id: "ritual_canopen", name: "Ritual: can opens", cat: "Elements", track: "VFX", len: 12, h: ["#ffd24a", "#ffffff"]},
   {id: "ritual_lipstick", name: "Ritual: lipstick swivel", cat: "Elements", track: "VFX", len: 12, h: ["#e23a78", "#e2b46a"]},
+  {id: "ritual_ringreveal", name: "Ritual: snow gust + glints", cat: "Elements", track: "VFX", len: 12, h: ["#eef4ff", "#ff2a3c"]},
   {id: "ritual_spritz", name: "Ritual: perfume spritz", cat: "Elements", track: "VFX", len: 12, h: ["#fff3dc", "#e9cf96"]},
   {id: "bloom", name: "Petal bloom", cat: "Elements", track: "VFX", len: 12, h: ["#ff9cc4", "#7a0f3a"]},
   {id: "limeburst", name: "Lime burst", cat: "Elements", track: "VFX", len: 10.5, h: ["#d8ff7a", "#6fe08a"]},
@@ -44,6 +45,7 @@ export const PRESETS: PresetDef[] = [
   {id: "look_studio", name: "Look: Clean studio", cat: "Lights", track: "Lights", len: 12, h: ["#ffffff", "#d8dde3"]},
   {id: "look_blush", name: "Look: Blush bloom", cat: "Lights", track: "Lights", len: 12, h: ["#ffc2dc", "#e0679e"]},
   {id: "look_sunset", name: "Look: Sunset pop", cat: "Lights", track: "Lights", len: 12, h: ["#ffb38a", "#6a3fd0"]},
+  {id: "look_frost", name: "Look: Ruby frost", cat: "Lights", track: "Lights", len: 12, h: ["#bcd8ff", "#ff2a3c"]},
   {id: "dolly", name: "Dolly in", cat: "Camera", track: "Camera", len: 4, h: ["#c4efff", "#eef9ff"]},
   {id: "tilt", name: "Tilt", cat: "Camera", track: "Camera", len: 3, h: ["#ddd2ff", "#c4efff"]},
   {id: "twist", name: "Twist", cat: "Camera", track: "Camera", len: 3, h: ["#ddd2ff", "#ffd6ee"]},
@@ -235,6 +237,24 @@ export const TEMPLATES: TemplateDef[] = [
     ]
   },
   {
+    id: "rubyfrost",
+    name: "Ruby Frost (Jewellery)",
+    sub: "Silver ring, ruby glints, snow gust, winter night",
+    backdrop: "studio",
+    rimColor: 0,
+    key: 18,
+    fill: 8,
+    rim: 25,
+    product: "ring",
+    title: "RUBY FROST",
+    clips: [
+      ["limecam", 0, 12],
+      ["look_frost", 0, 12],
+      ["ritual_ringreveal", 0, 12],
+      ["text_title", 9.2, 2.8]
+    ]
+  },
+  {
     id: "sunsetpop",
     name: "Sunset Pop (Soda)",
     sub: "Pink and cyan rims, ad camera, fireworks",
@@ -317,7 +337,8 @@ export const PRODUCTS: ProductDef[] = [
   {id: "can", name: "Soda can", realHeightCm: 12.2},
   {id: "perfume", name: "Perfume", realHeightCm: 11},
   {id: "fizz", name: "Can (Specs Fizz)", realHeightCm: 12.2},
-  {id: "lipstick", name: "Lipstick (Blush)", realHeightCm: 8.5}
+  {id: "lipstick", name: "Lipstick (Blush)", realHeightCm: 8.5},
+  {id: "ring", name: "Ring (Ruby Frost)", realHeightCm: 8}
 ]
 
 /** Rim light colour swatches (hex), index 0 = default aqua. */
