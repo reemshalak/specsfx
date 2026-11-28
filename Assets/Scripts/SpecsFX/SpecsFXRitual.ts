@@ -11,6 +11,7 @@
  */
 import {addVisual, child, cylinderMesh, pbrMaterial, sphereMesh, unlitMaterial} from "./SpecsFXMeshes"
 import {sfxLog} from "./SpecsFXLog"
+import {SpecsFXLipCards} from "./SpecsFXLipCards"
 
 export interface SetFrame {
   base: vec3
@@ -46,6 +47,8 @@ export class SpecsFXRitual {
   private drops: SceneObject[] = []
   private cap: SceneObject | null = null
   private lipParts: {o: SceneObject; pos: vec3; rot: quat}[] | null = null
+  /** photoreal Blender-rendered image cards replace the real-time lipstick mesh during the ritual */
+  private lipCards = new SpecsFXLipCards()
   private current: string | null = null
 
   constructor(private productRoot: SceneObject) {
@@ -127,7 +130,9 @@ export class SpecsFXRitual {
   private canOpen(t: number, liquid: string): void {
     const c = hex(liquid)
     this.ribbonMat.mainPass.baseColor = c
-    const g = ease((t - 1.25) / 2.4) // growth of the tip along the path
+    // eruption: exponential release (fast out of the tab) → slow-mo coil (cgi-product-ad §4, Coke Zero anchor)
+    const gu = clamp01((t - 1.25) / 2.6)
+    const g = gu >= 1 ? 1 : (1 - Math.pow(2, -9 * gu)) / (1 - Math.pow(2, -9))
     const tip = Math.max(0.0001, g)
     const tail = smooth((t - 9.5) / 1.5) * 0.98 // the stream drains away before the packshot
     const pts: vec3[] = []
@@ -230,6 +235,12 @@ export class SpecsFXRitual {
   private lipstick(t: number): void {
     const f = this.lipFind()
     if (!f) return
+    const up0 = ease((t - 1.25) / 0.9)
+    const sq0 = t > 1.0 && t < 1.25 ? -0.0015 * Math.sin(((t - 1.0) / 0.25) * Math.PI) : 0
+    const ru0 = clamp01((t - 1.7) / 2.0)
+    const rise0 = ru0 >= 1 ? 1 : 1 + 2.2 * Math.pow(ru0 - 1, 3) + 1.2 * Math.pow(ru0 - 1, 2)
+    this.lipCards.update(f.scene, t, rise0, up0, sq0)
+    if (this.lipCards) return
     if (!this.lipParts) this.lipParts = f.bullet.map((o) => ({o, pos: o.getTransform().getLocalPosition(), rot: o.getTransform().getLocalRotation()}))
     if (!this.cap) {
       this.cap = child(f.scene, "SpecsFX_LipCap")
@@ -244,7 +255,9 @@ export class SpecsFXRitual {
     ct.setLocalRotation(quat.angleAxis(-1.1 * up, new vec3(0, 0, 1)))
     this.cap.enabled = t < 2.6
     // bullet + sleeve: retracted inside the case, then swivel up (slow, satisfying), one full turn
-    const rise = smooth((t - 1.7) / 1.8)
+    // fast start, long decelerating swivel with a tiny settle overshoot (lipstick anchor 5TD1: slow, satisfying)
+    const ru = clamp01((t - 1.7) / 2.0)
+    const rise = ru >= 1 ? 1 : 1 + 2.2 * Math.pow(ru - 1, 3) + 1.2 * Math.pow(ru - 1, 2)
     for (const p of this.lipParts) {
       const tr = p.o.getTransform()
       tr.setLocalPosition(p.pos.add(new vec3(0, -0.066 * (1 - rise), 0))) // fully hidden in the case when closed
@@ -253,6 +266,7 @@ export class SpecsFXRitual {
   }
 
   private restoreLipstick(): void {
+    this.lipCards.hide()
     if (this.lipParts) for (const p of this.lipParts) {
       p.o.getTransform().setLocalPosition(p.pos)
       p.o.getTransform().setLocalRotation(p.rot)

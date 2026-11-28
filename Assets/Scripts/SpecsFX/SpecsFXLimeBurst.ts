@@ -57,24 +57,24 @@ const MOVES: {[style: string]: Shot[]} = {
   emerald: [
     [0, 1.8, [40, -6, 10, 4, 0], [36, -4, 0, 2, 0], "snap", 0],
     [1.8, 3.8, [17, -1, 40, 0, 0], [18, -1, 15, 0, 0], "whip", 0],
-    [3.8, 6.0, [26, 2, -35, -18, 8], [28, 2, -15, -14, 4], "cut", 0.4],
-    [6.0, 8.6, [40, -2, 0, 55, 0], [38, -2, 30, 42, 0], "cut", 0],
+    [3.8, 6.0, [26, 2, -35, -6, 8], [28, 2, -15, -5, 4], "cut", 0.4], // pitch capped: products are image cards rendered at ~6°
+    [6.0, 8.6, [40, -2, 0, 14, 0], [38, -2, 30, 10, 0], "cut", 0],
     [8.6, 12.5, [40, 2, 20, 0, 0], [34, 2, 0, 0, 0], "cut", 0]
   ],
   // perfume (anchor: Grasse / Acqua di Gio): HOOK cap macro → RITUAL side-on spritz → WORLD orbit in gold bokeh → crane to packshot
   noir: [
     [0, 1.6, [12, -12, 40, 6, 0], [13, -11, 20, 6, 0], "cut", 0],
     [1.6, 4.4, [40, -6, -78, 0, 0], [38, -6, -62, 0, 0], "cut", 0],
-    [4.4, 7.8, [30, 2, 40, -10, 0], [28, 2, -10, -8, 0], "cut", 0],
-    [7.8, 12.5, [44, -2, -6, 22, 0], [34, 2, 0, 0, 0], "cut", 0]
+    [4.4, 7.8, [30, 2, 40, -6, 0], [28, 2, -10, -5, 0], "cut", 0],
+    [7.8, 12.5, [44, -2, -6, 12, 0], [34, 2, 0, 0, 0], "cut", 0]
   ],
   // lipstick (anchor: CGI lipstick 5TD1): HOOK cap macro → RITUAL cap pops + bullet swivels up → WORLD petals burst (high angle) → bullet macro → packshot
   blush: [
     [0, 1.3, [14, -6, 30, 4, 0], [15, -6, 15, 4, 0], "cut", 0],
-    [1.3, 4.2, [36, 0, 12, 3, 0], [32, 0, -10, 3, 0], "cut", 0],
-    [4.2, 6.8, [42, -2, 10, 50, 0], [38, -2, 40, 38, 0], "cut", 0],
+    [1.3, 4.2, [27, -1, 14, 4, 0], [24, -1, -8, 4, 0], "cut", 0],
+    [4.2, 6.8, [42, -2, 10, 10, 0], [38, -2, 40, 6, 0], "cut", 0], // low: the lipstick is a Blender image card rendered at ~6° elevation
     [6.8, 9.2, [12, -9, 70, 4, 0], [13, -9, 35, 4, 0], "cut", 0.5],
-    [9.2, 12.5, [38, 2, 12, 0, 0], [32, 2, 0, 0, 0], "cut", 0]
+    [9.2, 12.5, [33, 6, 10, 2, 0], [29, 6, 0, 2, 0], "cut", 0] // + height: the short lipstick rides up, clear of the title
   ],
   studio: [
     [0, 2.4, [14, -8, 40, 4, 0], [15, -8, 15, 4, 0], "cut", 0],
@@ -84,11 +84,11 @@ const MOVES: {[style: string]: Shot[]} = {
   ],
   // can (anchor: Coke Zero 3D): HOOK macro on the tab → RITUAL can opens, ribbon erupts → WORLD coil + bubbles orbit → low hero → packshot
   sunset: [
-    [0, 1.3, [14, -9, 20, 18, 0], [15, -9, 6, 18, 0], "cut", 0],
+    [0, 1.3, [14, -9, 20, 12, 0], [15, -9, 6, 12, 0], "cut", 0],
     [1.3, 4.2, [40, -6, -30, 8, 0], [36, -4, 15, 6, 0], "cut", 0],
     [4.2, 7.4, [28, 0, 60, -6, 0], [26, 0, 100, -6, 0], "whip", 0.4],
-    [7.4, 9.0, [30, 2, -20, -12, 4], [28, 2, 0, -10, 0], "cut", 0],
-    [9.0, 12.5, [38, 2, 16, 0, 0], [32, 2, 0, 0, 0], "cut", 0]
+    [7.4, 9.0, [30, 2, -20, -6, 4], [28, 2, 0, -5, 0], "cut", 0],
+    [9.0, 12.5, [40, 2, 16, 0, 0], [36, 2, 0, 0, 0], "cut", 0]
   ]
 }
 const CAM_SCALE = 0.6
@@ -288,7 +288,7 @@ export class SpecsFXLimeBurst {
     // can: drops in from above spinning, decelerates into the splash, then turns slowly
     const inU = clamp01(t / IMPACT)
     out.dropY = 28 * (1 - easeOutCubic(inU)) - (t > IMPACT && t < IMPACT + 0.5 ? 2.2 * Math.sin(((t - IMPACT) / 0.5) * Math.PI) : 0)
-    out.yawDeg = t < IMPACT ? 540 * (1 - easeOutCubic(inU)) : 18 * Math.min(t - IMPACT, 7.5) // slow hero turn
+    out.yawDeg = (t < IMPACT ? 540 * (1 - easeOutCubic(inU)) : 18 * Math.min(t - IMPACT, 7.5)) - 135 // slow hero turn, ends label-front
     // splash flipbook from the impact, hold the last frame briefly, then gone
     const f = Math.floor((t - IMPACT) / SPLASH_FRAME)
     for (let i = 0; i < this.splash.length; i++) this.splash[i].enabled = t >= IMPACT && i === Math.min(f, this.splash.length - 1) && t < IMPACT + SPLASH_FRAME * (this.splash.length + 4)

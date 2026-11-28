@@ -1,0 +1,226 @@
+- !<AssetImportMetadata/0c8595e1-1945-489a-afc1-4d92c5eaf224>
+  ImportedAssetIds:
+    .hidden/Glass: !<reference> d27918a3-fe8c-4b07-8b43-82ad69277e28
+    0006ba8b481498c8: !<reference> 235935dd-b6c1-40b7-a8ae-8b4dd1acb02e
+    1c4ae72acb033744: !<reference> 287dbc68-a85b-453a-8f04-3d38ba9c85af
+    26ba073d67b9d0dd: !<reference> c44b961e-03a5-4958-abf1-103c14b0b995
+    2c86fa8a292b0866: !<reference> 30765a29-9797-4e90-9cee-ff4ca87ab814
+    493e8544f473115a: !<reference> f46a9d7e-18f8-4298-b1d5-4adc08aab085
+    54011dcaa0cb25a4: !<reference> 0db86df3-20a8-4a89-93ff-1fffac8e7235
+    657c264db4d38ac9: !<reference> 3c965e27-97d0-42e2-adad-193b1758a6ac
+    6780f29564b62315: !<reference> 61e58751-23b4-4e75-9959-6b651424a160
+    88ab437fd121cc69: !<reference> 3e60cd62-524e-4fd8-bc9c-0bc99fde63be
+    Materials/Glass: !<reference> d69118cf-f067-4fac-b644-bb6c51dd196b
+    Materials/Glass|Glass|GraphPassInfo: !<reference> fa59ef09-21cc-439f-ad22-6b18d41a469b
+    Materials/Gold: !<reference> d838cfd1-7725-4856-a2d6-acab59685b99
+    Materials/GoldBrushed: !<reference> c48d50c1-68bd-4347-8eae-93fc0b2544ed
+    Materials/GoldBrushed|GoldBrushed|GraphPassInfo: !<reference> 5fbd0130-ffe0-4a5c-b4c1-695d03f06ea4
+    Materials/Gold|Gold|GraphPassInfo: !<reference> f9d5d559-9683-4e4f-928b-d2e6ddb070b4
+    Meshes/Cube: !<reference> 140e2659-a82e-4ca8-9d3e-f49471545724
+    Meshes/Cylinder: !<reference> 1cfa458b-6a4d-4252-857f-b681269107ad
+    Meshes/Cylinder.001: !<reference> d75b9fa8-ce77-4df0-9a0e-996f9472e58e
+    Scene: !<reference> ef9a66d1-8399-449d-bc17-c7c99a5fd896
+    c458411c914baff2: !<reference> 2e0db2e9-f0d4-4949-b050-225c3d7cae04
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> ef9a66d1-8399-449d-bc17-c7c99a5fd896
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 7b53e278-bea3-4967-a664-c8a987177ed8
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<SceneObject/0db86df3-20a8-4a89-6c00-e00053718dca>
+  PrefabRemaps:
+    []
+  Name: Cap
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.970000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 235935dd-b6c1-40b7-5751-74b22e534fd1
+- !<RenderMeshVisual/235935dd-b6c1-40b7-5751-74b22e534fd1>
+  PrefabRemaps:
+    []
+  Name: Cylinder.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c48d50c1-68bd-4347-8eae-93fc0b2544ed
+  Mesh: !<reference> d75b9fa8-ce77-4df0-9a0e-996f9472e58e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/287dbc68-a85b-453a-70fb-c2c745637a50>
+  PrefabRemaps:
+    []
+  Name: Cube
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> d69118cf-f067-4fac-b644-bb6c51dd196b
+  Mesh: !<reference> 140e2659-a82e-4ca8-9d3e-f49471545724
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2e0db2e9-f0d4-4949-4faf-dda3c28351fb>
+  PrefabRemaps:
+    []
+  Name: PerfumeRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 180.000000, y: -0.000000, z: 180.000000}
+    Scale: {x: 0.192982, y: 0.192982, z: 0.192982}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 61e58751-23b4-4e75-66a6-949aebdb5e9f
+    - !<own> 0db86df3-20a8-4a89-6c00-e00053718dca
+    - !<own> f46a9d7e-18f8-4298-4e2a-b523f7554f7a
+  Components:
+    []
+- !<RenderMeshVisual/30765a29-9797-4e90-6311-00b3578547eb>
+  PrefabRemaps:
+    []
+  Name: Cylinder
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> d838cfd1-7725-4856-a2d6-acab59685b99
+  Mesh: !<reference> 1cfa458b-6a4d-4252-857f-b681269107ad
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/3c965e27-97d0-42e2-5252-e6c4e8a75953>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2e0db2e9-f0d4-4949-4faf-dda3c28351fb
+  Components:
+    []
+- !<SceneObject/3e60cd62-524e-4fd8-4363-f43660219c41>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3c965e27-97d0-42e2-5252-e6c4e8a75953
+  Components:
+    []
+- !<SceneObject/61e58751-23b4-4e75-66a6-949aebdb5e9f>
+  PrefabRemaps:
+    []
+  Name: Bottle
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 287dbc68-a85b-453a-70fb-c2c745637a50
+- !<ObjectPrefabAssetData/7b53e278-bea3-4967-a664-c8a987177ed8>
+  Prototype: !<ObjectOwner/09c69796-0c9d-4f6e-b27b-db5108429940>
+    PackagePath: ""
+    objects:
+      - !<own> c44b961e-03a5-4958-540e-efc3eb4f466a
+- !<SceneObject/c44b961e-03a5-4958-540e-efc3eb4f466a>
+  PrefabRemaps:
+    []
+  Name: NoirPerfume
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3e60cd62-524e-4fd8-4363-f43660219c41
+  Components:
+    []
+- !<SceneObject/f46a9d7e-18f8-4298-4e2a-b523f7554f7a>
+  PrefabRemaps:
+    []
+  Name: Cylinder
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.770000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 30765a29-9797-4e90-6311-00b3578547eb

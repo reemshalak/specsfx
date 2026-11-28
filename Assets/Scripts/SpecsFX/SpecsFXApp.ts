@@ -1780,7 +1780,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       code: this.sync.code,
       recordedAt: new Date().toISOString(),
       shot: shot ? {name: shot.name, len: shot.len, ratio: shot.ratio} : null,
-      productAsset: "GeneratedMeshes/" + (this.state.product === "can" ? "SodaCan" : this.state.product === "perfume" ? "PerfumeBottle" : "SerumBottle") + ".glb",
+      productAsset: "GeneratedMeshes/" + (this.state.product === "can" ? "SunsetCan" : this.state.product === "perfume" ? "NoirPerfume" : "SerumBottle") + ".glb",
       scene: JSON.parse(this.state.describe())
     })
   }

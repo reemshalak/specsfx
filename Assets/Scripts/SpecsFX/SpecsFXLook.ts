@@ -15,6 +15,7 @@
  *
  * Owns: the look rig (lights, backdrop, floor, env textures). Must not: touch UI or timeline state.
  */
+import {SpecsFXProductCards} from "./SpecsFXProductCards"
 import {addVisual, child, planeMesh, pbrMaterial, unlitMaterial} from "./SpecsFXMeshes"
 import {hexToVec3, hexToVec4} from "./SpecsFXData"
 import {sfxLog} from "./SpecsFXLog"
@@ -38,6 +39,13 @@ export interface SetProp {
   metal?: number
 }
 
+const PLATES: Record<string, Texture> = {
+  blush: requireAsset("../../SpecsFX/Plates/plate_blush.png") as Texture,
+  emerald: requireAsset("../../SpecsFX/Plates/plate_fizz.png") as Texture,
+  sunset: requireAsset("../../SpecsFX/Plates/plate_sunset.png") as Texture,
+  noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture
+}
+
 export interface LookDef {
   id: string
   name: string
@@ -55,13 +63,21 @@ export interface LookDef {
   set?: {kind: "satin" | "water" | "podium" | "blocks"; color: string; rough: number; metal: number; base?: string; under?: "satin" | "water"; props?: SetProp[]}
   /** ritual liquid colour (can-open ribbon / droplets) */
   liquid?: string
+  /** Blender-rendered backdrop plate (Assets/SpecsFX/Plates) on the backdrop plane; hides the 3D set + floor */
+  plate?: string
+  /** show the product as Blender-rendered image cards (SpecsFXProductCards) while this look runs */
+  cards?: boolean
   /** optional product recolour (glossy tint over the product's own textures), e.g. a pink bottle */
   tint?: string
+  /** optional glossy override that keeps the product's own textures (baked/AI meshes come in matte → flat, "plastic" label) */
+  gloss?: {rough: number; metal: number}
 }
 
 export const LOOKS: LookDef[] = [
   {
     id: "emerald",
+    plate: "emerald",
+    cards: true,
     name: "Emerald soda",
     key: {color: "#fff0d8", intensity: 2.0, at: [-60, 40, -12], shadow: 0.9},
     rims: [
@@ -79,6 +95,8 @@ export const LOOKS: LookDef[] = [
   },
   {
     id: "noir",
+    plate: "noir",
+    cards: true,
     name: "Noir gold (perfume)",
     key: {color: "#ffd9a0", intensity: 1.7, at: [-45, 60, -20], shadow: 0.95},
     rims: [
@@ -95,6 +113,8 @@ export const LOOKS: LookDef[] = [
       props: [
         {obj: "drape", at: [-22, 0, 28], rotY: 0.6, scale: 0.55, color: "#4a3424", rough: 0.32},
         {obj: "branch", at: [16, 0, 22], rotY: 0.4},
+        // hanging silk behind the product (Acqua di Gio anchor): catches the warm rim, frames the bottle from behind
+        {obj: "curtain", at: [6, 0, 42], rotY: -0.25, scale: 0.75, color: "#3b2616", rough: 0.3, metal: 0.2},
         {obj: "window", at: [0, 0, 58], scale: 1.3, color: "#100b08", rough: 0.6}
       ]
     },
@@ -118,8 +138,10 @@ export const LOOKS: LookDef[] = [
   },
   {
     id: "sunset",
+    plate: "sunset",
+    cards: true,
     name: "Sunset pop",
-    key: {color: "#ffd0a8", intensity: 1.8, at: [-55, 35, -15], shadow: 0.85},
+    key: {color: "#ffd0a8", intensity: 1.2, at: [-55, 35, -15], shadow: 0.85},
     rims: [
       {color: "#ff4fa8", intensity: 2.3, at: [-24, 26, 46]},
       {color: "#4fd8ff", intensity: 2.1, at: [24, 30, 46]}
@@ -130,19 +152,21 @@ export const LOOKS: LookDef[] = [
     backdrop: {hot: "#c0603a", mid: "#5a1838", edge: "#06020c"},
     floor: {color: "#3a1450", rough: 0.6, metal: 0},
     set: {kind: "podium", color: "#ffd6e8", rough: 0.3, metal: 0, base: "#3a1450", props: [{obj: "drape", at: [-22, 0, 28], rotY: 0.8, scale: 0.55, color: "#5a2a80", rough: 0.3}]},
-    liquid: "#ffe36e",
+    liquid: "#ff7a9a",
+    gloss: {rough: 0.22, metal: 0.35},
     sweep: 10
   },
   {
     id: "blush",
     name: "Blush bloom (pink)",
+    plate: "blush",
     key: {color: "#fff4f0", intensity: 2.3, at: [-50, 55, -20], shadow: 0.7},
     rims: [
       {color: "#ff7fb8", intensity: 1.5, at: [-24, 28, 46]},
       {color: "#fff4fa", intensity: 1.1, at: [24, 32, 46]}
     ],
     top: 0.6,
-    ambient: {color: "#ffe6ef", intensity: 0.5},
+    ambient: {color: "#ffe6ef", intensity: 0.22},
     env: {intensity: 1.0, box: "#fff4f8", room: "#c98aa2"},
     backdrop: {hot: "#ffe3ec", mid: "#f3b9cc", edge: "#b9708c", gobo: 0.8},
     floor: {color: "#f9cbd9", rough: 0.5, metal: 0},
@@ -150,6 +174,7 @@ export const LOOKS: LookDef[] = [
       kind: "blocks", color: "#f5c9d6", rough: 0.55, metal: 0, base: "#f9cbd9", under: "satin",
       props: [
         {obj: "drape", at: [22, 0, 26], rotY: -0.5, scale: 0.55, color: "#fbd5e1", rough: 0.3},
+        {obj: "curtain", at: [-8, 0, 44], rotY: 0.25, scale: 0.75, color: "#f6cdda", rough: 0.32},
         {obj: "window", at: [-6, 0, 60], scale: 1.4, color: "#f7dbe4", rough: 0.6}
       ]
     },
@@ -256,7 +281,9 @@ export class SpecsFXLook {
   private current: string | null = null
   private texCache: {[k: string]: Texture} = {}
 
+  private cards: SpecsFXProductCards
   constructor(private product: SceneObject, private camera: SceneObject | null) {
+    this.cards = new SpecsFXProductCards(product, () => this.camera)
     this.root = global.scene.createSceneObject("SpecsFX_Look")
     const light = (name: string, type: LightType) => {
       const l = child(this.root, name).createComponent("Component.LightSource") as LightSource
@@ -307,9 +334,37 @@ export class SpecsFXLook {
   private tinted: {v: RenderMeshVisual; m: Material}[] = []
 
   /** Recolour the product (null = restore its own materials). Generic: works on any product mesh. */
-  private tintProduct(hex: string | null): void {
+  private tintProduct(hex: string | null, gloss?: {rough: number; metal: number}): void {
     this.tinted.forEach((x) => (x.v.mainMaterial = x.m))
     this.tinted = []
+    if (!hex && gloss) {
+      const walkG = (o: SceneObject) => {
+        if (!o.enabled || /^(Handle|Edge|Unbox|SpecsFX_|LVFX|FX_|VFX_)/.test(o.name)) return
+        for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
+          if (!v.mainMaterial || !v.enabled) continue
+          // glTF imports (AI / Blender meshes) use roughnessFactor × their MR map: clone and scale it, keeping the label art
+          const m = v.mainMaterial.clone()
+          const mp = m.mainPass as any
+          try {
+            if (mp.roughnessFactor !== undefined) {
+              mp.roughnessFactor = gloss.rough
+              mp.metallicFactor = gloss.metal
+            } else {
+              mp.roughness = gloss.rough
+              mp.metallic = gloss.metal
+            }
+          } catch (e) {
+            sfxLog("VFX", "gloss err " + e)
+          }
+          this.tinted.push({v, m: v.mainMaterial})
+          v.mainMaterial = m
+        }
+        for (let i = 0; i < o.getChildrenCount(); i++) walkG(o.getChild(i))
+      }
+      for (let i = 0; i < this.product.getChildrenCount(); i++) walkG(this.product.getChild(i)) // the root itself is SpecsFX_*
+      sfxLog("VFX", "gloss " + gloss.rough + "/" + gloss.metal + " on " + this.tinted.length + " product mesh(es)")
+      return
+    }
     if (!hex) return
     const col = hexToVec4(hex, 1)
     const walk = (o: SceneObject) => {
@@ -329,7 +384,7 @@ export class SpecsFXLook {
       }
       for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
     }
-    walk(this.product)
+    for (let i = 0; i < this.product.getChildrenCount(); i++) walk(this.product.getChild(i))
     sfxLog("VFX", "tint " + hex + " on " + this.tinted.length + " product mesh(es)")
   }
 
@@ -382,10 +437,10 @@ export class SpecsFXLook {
   private showSet(d: LookDef | null): void {
     const rig = this.findSetRig()
     if (!rig) return
-    const s = d ? d.set : undefined
+    const s = d && !d.plate ? d.set : undefined
     rig.enabled = !!s
     for (const k of Object.keys(this.setObjs)) this.setObjs[k].enabled = false
-    this.floor.enabled = !s
+    this.floor.enabled = !s && !(d && d.plate)
     if (!s || !d) return
     const raised = s.kind === "podium" || s.kind === "blocks"
     const main = raised ? s.under ?? "satin" : s.kind
@@ -465,7 +520,7 @@ export class SpecsFXLook {
         sfxLog("VFX", "env texture not applied: " + e)
       }
     }
-    this.backdropMat.mainPass.baseTex = this.texFor("bd", d)
+    this.backdropMat.mainPass.baseTex = d.plate && PLATES[d.plate] ? PLATES[d.plate] : this.texFor("bd", d)
     const fc = hexToVec4(d.floor.color)
     this.floorMat.mainPass.baseColor = fc
     this.floorMat.mainPass.roughness = d.floor.rough
@@ -518,7 +573,7 @@ export class SpecsFXLook {
       this.current = want
       this.root.enabled = !!want
       this.showSet(d)
-      this.tintProduct(d && d.tint ? d.tint : null)
+      this.tintProduct(d && d.tint ? d.tint : null, d ? d.gloss : undefined)
       if (d) this.apply(d)
       else sfxLog("VFX", "look off")
     }
@@ -527,6 +582,7 @@ export class SpecsFXLook {
       if ((this.tick = (this.tick + 1) % 15) === 0) this.suppressStudioLights()
       this.place(d, t, frame)
     }
+    this.cards.update(!!d && !!d.cards)
     return !!d
   }
 
@@ -560,6 +616,8 @@ export class SpecsFXLook {
     const bf = dd.length > 0.001 ? dd.normalize() : view
     bt.setWorldPosition(pc.add(bf.uniformScale(70)))
     bt.setWorldRotation(quat.lookAt(bf.uniformScale(-1), up))
+    const bs = d.plate ? 1.9 : 1 // plates must also fill low / high camera angles
+    bt.setLocalScale(new vec3(bs, bs, bs))
     this.frame = {base, k, up, fwd}
     this.placeSet(d, t, base, k, up, fwd)
     const ft = this.floor.getTransform()
