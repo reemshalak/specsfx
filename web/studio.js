@@ -16,6 +16,8 @@ const $ = (id) => document.getElementById(id)
 const log = (m) => console.log("[SpecsFX][Web] " + m)
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c])
 const PRESET = Object.fromEntries(D.PRESETS.map((p) => [p.id, p]))
+// "Your music": an uploaded track on the Audio lane (added with ♪ Your music, not from the preset list)
+PRESET.music = PRESET.music || {id: "music", name: "Your music", cat: "Audio", track: "Audio", len: D.TIMELINE_LEN, h: ["#ffd166", "#ff7aa8"]}
 const ORIGIN = {x: 0, y: -42, z: -110}
 const MODEL_H = {can: 22, serum: 25, perfume: 22} // Lens model height (cm) at size 1 in the studio
 const REAL_H = {can: 12.2, serum: 10, perfume: 11} // real world: size 1 = life size
@@ -284,6 +286,47 @@ function setPlaying(on) {
   $("play").textContent = on ? "❚❚" : "▶"; $("play").setAttribute("aria-label", on ? "Pause" : "Play")
 }
 $("play").onclick = () => setPlaying(!ui.playing)
+
+// ---------------------------------------------------------------------------------------------- your music
+// Upload a track → Supabase Storage (shots/music/<code>-<time>.<ext>, public) → a "music" clip on the Audio lane
+// carrying its URL. The clip syncs through scene_state like any clip, so the paired Lens downloads the same file
+// (RemoteMediaModule) and plays it with the timeline. Without Supabase (sample mode) it plays only on this page.
+const musicEl = new Audio()
+musicEl.preload = "auto"
+function musicClip() { return scene.clips.find((c) => c.preset === "music") }
+$("musicBtn").onclick = () => $("musicFile").click()
+$("musicFile").onchange = async (e) => {
+  const f = e.target.files && e.target.files[0]
+  e.target.value = ""
+  if (!f) return
+  if (f.size > 15 * 1024 * 1024) { toast("That file is over 15 MB — trim or compress it first"); return }
+  let url = URL.createObjectURL(f)
+  if (sb && !sampleMode) {
+    const ext = (f.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "")
+    const bucket = cfg.SUPABASE_BUCKET || "specsfx-library", path = `shots/music/${code}-${Date.now()}.${ext}`
+    toast("Uploading " + f.name + " …")
+    const r = await sb.storage.from(bucket).upload(path, f, {contentType: f.type || "audio/mpeg", upsert: true})
+    if (r.error) { toast("Upload failed: " + r.error.message); return }
+    url = sb.storage.from(bucket).getPublicUrl(path).data.publicUrl
+  }
+  scene.clips = scene.clips.filter((c) => c.preset !== "music")
+  scene.clips.push({preset: "music", track: "Audio", start: 0, len: D.TIMELINE_LEN, url, name: f.name.slice(0, 60)})
+  musicEl.src = url
+  changed("clips")
+  toast(sb && !sampleMode ? "♪ " + f.name + " is on the timeline — the Specs will play it too" : "♪ " + f.name + " added (this page only: sync not connected)")
+}
+// keep the page's own playback in step with the timeline
+setInterval(() => {
+  const c = musicClip()
+  if (!c || !c.url) { if (!musicEl.paused) musicEl.pause(); return }
+  if (musicEl.src !== c.url) musicEl.src = c.url
+  const inClip = ui.time >= c.start && ui.time < c.start + c.len
+  if (ui.playing && inClip) {
+    const want = ui.time - c.start
+    if (musicEl.paused) { musicEl.currentTime = want; musicEl.play().catch(() => {}) }
+    else if (Math.abs(musicEl.currentTime - want) > 0.35) musicEl.currentTime = want
+  } else if (!musicEl.paused) musicEl.pause()
+}, 120)
 // Record take: captures the 3D view for the whole timeline as a video and saves it to the library (shots/<id>.mp4 + .json)
 let recording = false
 $("recBtn").onclick = async () => {

@@ -47,6 +47,7 @@ import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
 import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
 import {SpecsFXBloom} from "./SpecsFXBloom"
 import {SpecsFXAdAudio} from "./SpecsFXAdAudio"
+import {SpecsFXUserMusic} from "./SpecsFXUserMusic"
 import {SpecsFXRitual} from "./SpecsFXRitual"
 import {SpecsFXLook} from "./SpecsFXLook"
 import {SpecsFXEditor} from "./SpecsFXEditor"
@@ -344,6 +345,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.limeBurst = new SpecsFXLimeBurst(this.studio.getSceneObject(), this.studio.product, this.mainCamera ?? null)
     this.look = new SpecsFXLook(this.studio.product, this.mainCamera ?? null)
     this.adAudio = new SpecsFXAdAudio(this.getSceneObject())
+    this.userMusic = new SpecsFXUserMusic(this.getSceneObject())
     this.bloom = new SpecsFXBloom(this.studio.getSceneObject(), this.studio.product)
     this.ritual = new SpecsFXRitual(this.studio.product)
     this.sync.onRemote = (row) => this.applyRemoteScene(row)
@@ -929,7 +931,9 @@ export class SpecsFXApp extends BaseScriptComponent {
       key_light: s.key,
       fill_light: s.fill,
       rim_light: s.rim,
-      clips: s.clips.map((c) => ({preset: c.pid, track: c.track, start: c.start, len: c.len})),
+      clips: (s.clips.map((c) => ({preset: c.pid, track: c.track, start: c.start, len: c.len})) as any[]).concat(
+        this.userMusic && this.userMusic.clip ? [{preset: "music", track: "Audio", ...this.userMusic.clip}] : []
+      ),
       real_world: this.realWorldOn,
       updated_by: "lens",
       rev: 0
@@ -944,12 +948,16 @@ export class SpecsFXApp extends BaseScriptComponent {
     if (typeof row.key_light === "number" && row.key_light !== s.key) this.setLight("key", row.key_light, false)
     if (typeof row.fill_light === "number" && row.fill_light !== s.fill) this.setLight("fill", row.fill_light, false)
     if (typeof row.rim_light === "number" && row.rim_light !== s.rim) this.setLight("rim", row.rim_light, false)
+    if (Array.isArray(row.clips) && this.userMusic) {
+      const m = (row.clips as any[]).filter((c) => c && c.preset === "music" && typeof c.url === "string")[0]
+      this.userMusic.set(m ? {url: m.url, name: String(m.name || "Your music"), start: num(m.start, 0), len: num(m.len, TIMELINE_LEN)} : null)
+    }
     if (Array.isArray(row.clips)) {
-      const want = JSON.stringify(row.clips.map((c) => [c.preset, Math.round(c.start * 100), Math.round(c.len * 100)]))
+      const want = JSON.stringify(row.clips.filter((c) => c && c.preset !== "music").map((c) => [c.preset, Math.round(c.start * 100), Math.round(c.len * 100)]))
       const have = JSON.stringify(s.clips.map((c) => [c.pid, Math.round(c.start * 100), Math.round(c.len * 100)]))
       if (want !== have) {
         s.clips = []
-        for (const c of row.clips) if (c && PRESET_BY_ID[c.preset]) s.addClip(c.preset, num(c.start, 0), num(c.len, PRESET_BY_ID[c.preset].len), true)
+        for (const c of row.clips) if (c && c.preset !== "music" && PRESET_BY_ID[c.preset]) s.addClip(c.preset, num(c.start, 0), num(c.len, PRESET_BY_ID[c.preset].len), true)
         this.timeline.setClips(s.clips)
         s.emit("clips")
         sfxLog("Sync", "timeline from web: " + s.clips.length + " clips")
@@ -1627,6 +1635,8 @@ export class SpecsFXApp extends BaseScriptComponent {
   ritual: SpecsFXRitual | null = null
   look: SpecsFXLook | null = null
   adAudio: SpecsFXAdAudio | null = null
+  /** the user's own track (uploaded on the web, synced as a "music" clip) */
+  userMusic: SpecsFXUserMusic | null = null
   private orbsSaved: boolean[] | null = null
 
   play(): void {
@@ -2105,6 +2115,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       if (this.look) {
         lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0, this.limeBurst ? this.limeBurst.camFrame : null)
       }
+      if (this.userMusic) this.userMusic.update(s.playing, s.time)
       if (this.adAudio) this.adAudio.update(lookOn && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0, s.playing)
       if (this.ritual && this.look) {
         const rc = active.filter((c) => c.pid.indexOf("ritual_") === 0)[0]
