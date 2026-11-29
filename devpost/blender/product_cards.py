@@ -484,17 +484,84 @@ if MODE == "plate":
         disc.data.materials.append(em)
         bg.inputs["Strength"].default_value = 0.12
     elif style == "frost":
-        # photographic winter set (ring stands straight in the photo's snow): the world IS the backdrop -- Poly Haven "Snowy Forest Path 01" (CC0 HDRI, real
-        # snow-laden spruces), graded to cold blue twilight; the ring stands on a clear ice block set into real snow
-        # (a snow mound blends the block into the photo's ground; a shadow catcher keeps the photo ground under it).
-        # Falling snow is real-time in the Lens (SpecsFXFrost) -- nothing static here.
+        # Christmas jewellery display (refs: velvet cuff + red berries, snow-dusted luxury flat-lays, Cartier holiday):
+        # the ring stands on a navy velvet cuff dusted with fake snow, red winter berries blur into bokeh behind, dark
+        # navy drapery, a warm spotlight pool + cool rim. The forest HDRI only lights/reflects; the camera sees navy.
         sw.hide_render = True
-        bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, -0.35))
-        gc = bpy.context.object
-        gc.is_shadow_catcher = True
-        area("Glow", (0.0, -2.5, 1.0), (0, -8, 1.4), 220, 2.0, "#ff2a3c")  # warm stone glow in the cold scene
-        area("Front", (1.2, 3.5, 1.8), (0, 0, 0), 25, 3.0, "#c8dcff")
-    else:  # noir: dark warm room    else:  # noir: dark warm room    else:  # noir: dark warm room, hanging silk curtain backlit (Acqua di Gio anchor)
+        wn = sc.world.node_tree
+        lp = wn.nodes.new("ShaderNodeLightPath")
+        cam_bg = wn.nodes.new("ShaderNodeBackground")
+        cam_bg.inputs["Color"].default_value = (*hexc("#03060f"), 1)
+        mix = wn.nodes.new("ShaderNodeMixShader")
+        wout = next(n for n in wn.nodes if n.type == "OUTPUT_WORLD")
+        wn.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+        wn.links.new(bg.outputs[0], mix.inputs[1])
+        wn.links.new(cam_bg.outputs[0], mix.inputs[2])
+        wn.links.new(mix.outputs[0], wout.inputs["Surface"])
+        bg.inputs["Strength"].default_value = 0.1
+        velvet = mat("Velvet", hexc("#07112a"), 0.9)
+        vb = bsdf(velvet)
+        vb.inputs["Sheen Weight"].default_value = 0.35
+        vb.inputs["Sheen Roughness"].default_value = 0.35
+        vb.inputs["Sheen Tint"].default_value = (*hexc("#7f9be0"), 1)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.9, depth=7.0, location=(0, 0.15, -0.9), rotation=(0, math.pi / 2, 0))
+        cuff = bpy.context.object
+        cuff.data.materials.append(velvet)
+        bpy.ops.object.shade_smooth()
+        bpy.ops.mesh.primitive_plane_add(size=30, location=(0, -4.5, 3), rotation=(math.pi / 2, 0, 0))
+        drape = bpy.context.object
+        drape.modifiers.new("sub", "SUBSURF").levels = 5
+        dtex = bpy.data.textures.new("folds", "WOOD")
+        dtex.noise_scale = 0.6
+        dd = drape.modifiers.new("disp", "DISPLACE")
+        dd.texture = dtex
+        dd.strength = 0.35
+        drape.data.materials.append(mat("Drape", hexc("#081330"), 0.8))
+        bpy.ops.object.shade_smooth()
+        import random
+        random.seed(5)
+        berry = mat("Berry", hexc("#9a0814"), 0.15, coat=0.6)
+        twig = mat("Twig", hexc("#3a2016"), 0.7)
+        for cx, cz, n in ((-1.9, 1.7, 14), (-2.4, 1.0, 9), (2.3, 1.9, 8)):
+            for k in range(n):
+                p = Vector((cx * 0.62 + random.uniform(-0.45, 0.45), -3.4 + random.uniform(-0.4, 0.4), cz * 0.55 + 0.35 + random.uniform(-0.4, 0.4)))
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=random.uniform(0.09, 0.15), location=p)
+                b = bpy.context.object
+                b.data.materials.append(berry)
+                bpy.ops.object.shade_smooth()
+                base = Vector((cx * 0.62, -3.4, cz * 0.55 - 0.45))
+                d = p - base
+                bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.012, depth=d.length, location=(base + p) / 2)
+                tw = bpy.context.object
+                tw.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+                tw.data.materials.append(twig)
+        flake = mat("SnowDust", hexc("#f4f8ff"), 0.4)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
+        f0 = bpy.context.object
+        f0.data.materials.append(flake)
+        for i in range(3200):  # snow dusted over the cuff (not under the ring itself)
+            x = random.uniform(-3.0, 3.0)
+            if abs(x) < 0.35 and random.random() < 0.85:
+                continue
+            a = random.uniform(-1.1, 1.1)
+            o = f0.copy()
+            o.data = f0.data
+            sc.collection.objects.link(o)
+            o.location = (x, 0.15 + 0.9 * math.sin(a), -0.9 + 0.9 * math.cos(a) + 0.005)
+            k = random.uniform(0.002, 0.007)
+            o.scale = (k, k, k * 0.5)
+        bpy.data.objects.remove(f0)
+        bpy.ops.object.light_add(type="SPOT", location=(1.2, 2.4, 3.2))
+        spot = bpy.context.object
+        spot.data.energy = 650
+        spot.data.spot_size = math.radians(17)
+        spot.data.spot_blend = 0.6
+        spot.data.shadow_soft_size = 0.15
+        spot.data.color = hexc("#ffe2b8")
+        aim(spot, (0, 0, 0.2))
+        area("Rim", (0, -2.6, 1.6), (0, 0, 0.2), 120, 2.5, "#8fb0ff")
+        area("Berries", (-1.0, -1.6, 2.8), (-2.0, -3.4, 1.8), 45, 1.0, "#ffd9c0")
+    else:  # noir: dark warm room    else:  # noir: dark warm room    else:  # noir: dark warm room    else:  # noir: dark warm room, hanging silk curtain backlit (Acqua di Gio anchor)
         cur = os.path.join(HERE, "exports/Curtain.glb")  # source copy (the Lens no longer ships it)
         bpy.ops.import_scene.gltf(filepath=cur)
         for o in bpy.context.selected_objects:
@@ -590,11 +657,12 @@ elif MODE == "plate":
     sc.cycles.samples = 96
     sc.render.resolution_x, sc.render.resolution_y = 1600, 1200
     cam.data.lens = 40
-    cam.location = (0.0, 4.6, H * 0.5)
-    aim(cam, (0, 0, H * 0.5))
+    aimz = 0.12 if LK["plate"] == "frost" else H * 0.5  # frost: velvet top meets the ring's base in the Lens
+    cam.location = (0.0, 4.6, aimz)
+    aim(cam, (0, 0, aimz))
     cam.data.dof.use_dof = True
     cam.data.dof.focus_distance = 4.6
-    cam.data.dof.aperture_fstop = 0.9 if LK["plate"] == "frost" else 5.6  # scene is ~10x real scale: macro-like bokeh needs a very wide aperture
+    cam.data.dof.aperture_fstop = 0.15 if LK["plate"] == "frost" else 5.6  # scene is ~10x real scale: macro-like bokeh needs a very wide aperture
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("rendered", OUT)

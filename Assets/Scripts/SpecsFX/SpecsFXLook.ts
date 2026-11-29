@@ -44,7 +44,7 @@ const PLATES: Record<string, Texture> = {
   emerald: requireAsset("../../SpecsFX/Plates/plate_fizz.png") as Texture,
   sunset: requireAsset("../../SpecsFX/Plates/plate_sunset.png") as Texture,
   noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture,
-  frost: requireAsset("../../SpecsFX/Plates/plate_ring.png") as Texture
+  frost: requireAsset("../../SpecsFX/Plates/plate_ring_v3.png") as Texture // Christmas velvet display (navy velvet cuff, snow dust, red berries)
 }
 
 export interface LookDef {
