@@ -18,8 +18,8 @@ const N_FALL = 170
 /** the first N_NEAR falling sprites are big soft out-of-focus flakes passing close to the lens */
 const N_NEAR = 26
 const N_GUST = 60
-const N_GLINT = 3
-const GLINTS = [3.3, 7.2, 10.8]
+const N_GLINT = 2
+const GLINTS = [1.5, 3.8, 6.6, 9.4, 11.1] // on the live ruby, one per shot + the packshot
 /** gem centre on the ring model: 0.79 of the 0.95 dm Blender ring, which is 0.22 product-node units tall */
 const GEM_H = 0.22 * (0.79 / 0.95)
 const ORDER_BEHIND = 190, ORDER_FRONT = 220 // behind = after the shot plate (180), before the product card (200)
@@ -45,6 +45,7 @@ export class SpecsFXFrost {
   private glint: Sprite[] = []
   private cam: SceneObject | null = null
   private ring: SceneObject | null = null
+  private gem: SceneObject | null = null
 
   constructor(private productRoot: SceneObject) {}
 
@@ -73,6 +74,7 @@ export class SpecsFXFrost {
     for (let i = 0; i < N_GLINT; i++) this.glint.push(this.sprite("Glint" + i, TEX_STAR))
     this.cam = this.find(null, "Camera Object")
     this.ring = this.find(this.productRoot, "Product_Ring")
+    this.gem = this.ring ? this.find(this.ring, "Ruby") : null // the live ring's stone (RubyRing_v2.glb)
     sfxLog("VFX", "frost ready: " + (N_FALL + N_GUST + N_GLINT) + " sprites" + (this.ring ? "" : " (no Product_Ring)"))
   }
 
@@ -125,6 +127,28 @@ export class SpecsFXFrost {
     }
 
     for (const g of this.gust) g.obj.enabled = false
-    for (const g of this.glint) g.obj.enabled = false
+    // 2. glints: a four-point star blooms on the live stone on the beat (one per shot), with a small sister flare on
+    //    the halo; it turns as it blooms, like light sliding across a facet
+    const gp = this.gem ? this.gem.getTransform().getWorldPosition() : null
+    let g = 0, k01 = 0
+    for (const g0 of GLINTS) {
+      const u = (t - g0) / 0.7
+      if (u >= 0 && u <= 1) {
+        g = Math.sin(u * Math.PI)
+        k01 = u
+      }
+    }
+    for (let i = 0; i < N_GLINT; i++) {
+      if (!gp || g <= 0.01) {
+        this.glint[i].obj.enabled = false
+        continue
+      }
+      const toCam = eye.sub(gp).normalize()
+      const side = i === 0 ? vec3.zero() : right.uniformScale(2.2 * k).add(f.up.uniformScale(1.1 * k))
+      const p = gp.add(toCam.uniformScale(1.5 * k)).add(side)
+      const size = (i === 0 ? 7 : 3) * g
+      place(this.glint[i], p, size, Math.min(1, g * 1.3), new vec3(1, 0.97, 0.98), (i === 0 ? 0.6 : -0.9) * k01)
+      this.glint[i].rmv.setRenderOrder(ORDER_FRONT + 5)
+    }
   }
 }

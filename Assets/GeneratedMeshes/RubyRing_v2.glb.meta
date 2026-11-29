@@ -1,0 +1,259 @@
+- !<AssetImportMetadata/c99d3d8d-227b-49ce-bf71-3e9b3c0a823e>
+  ImportedAssetIds:
+    .hidden/Diamond_RT: !<reference> 085724df-fc5b-4e59-8f7f-72e4158c006d
+    26ba073d67b9d0dd: !<reference> 56880369-68b2-4a6c-aae9-0235a78c1694
+    3a57b2698276539e: !<reference> 2529da6e-d6d4-4083-b025-aa4dc342c20a
+    4a81f45f4f76e4d9: !<reference> 3c702dd6-11f4-473d-a3c8-757a5c622bfc
+    55101a50575065ec: !<reference> 3533cc8f-6a5a-442a-96e1-0b30d744f56e
+    59877f7829bc3554: !<reference> 8bcd675b-4d2b-4770-b5a1-26052ba2d032
+    610c9650f8b59a45: !<reference> 85290a05-e585-48b7-9837-cd1d893402b4
+    657c264db4d38ac9: !<reference> b5992f77-acdf-46f7-b48c-0ad7b7ca0bfa
+    6bd585bfbc3aae9d: !<reference> 197e9d65-fd95-42a7-bb71-6651cb6843dc
+    88ab437fd121cc69: !<reference> 1b8a4c77-c708-4fc9-91da-f3b11a55c32c
+    9da206f3a98fecd7: !<reference> e00ffacd-ff6f-4bb3-857a-79e3bc171113
+    Materials/Diamond_RT: !<reference> b681bf74-3c51-4606-882f-d57263e0edc1
+    Materials/Diamond_RT|Diamond_RT|GraphPassInfo: !<reference> 2f81c5e2-b460-4252-81f5-edbcd4c5bde7
+    Materials/Ruby_RT: !<reference> f2aea9b5-c953-4f1a-890a-ee41aeaca045
+    Materials/Ruby_RT|Ruby_RT|GraphPassInfo: !<reference> 31e3aa0f-3e3f-46ee-888b-ba35988cb5fd
+    Materials/Silver_RT: !<reference> ca69dfde-5948-46aa-8883-355ba4eb4bfb
+    Materials/Silver_RT|Silver_RT|GraphPassInfo: !<reference> 060cf470-0f05-4116-b1c6-27a781369779
+    Meshes/Gem: !<reference> e7b2aa29-ee0f-438d-af1e-54ae0f081006
+    Meshes/Halo0: !<reference> 43110cc5-0362-44c8-9a5e-d136cd451725
+    Meshes/Torus: !<reference> d262de95-3ebc-4f8b-97b1-2cd1c8561985
+    Scene: !<reference> b3efd66c-bfa4-40a9-92cc-db47304ed692
+    bb87d3a29464a490: !<reference> c4491df1-fe9f-4305-9684-a8351dca4d58
+    fb8fbecb1273cb24: !<reference> 27d2207d-a21a-45f5-99d8-dba6b2dbee10
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> b3efd66c-bfa4-40a9-92cc-db47304ed692
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 84df6b96-b0f3-47c8-8e21-569313c71d84
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<SceneObject/197e9d65-fd95-42a7-448e-99ae3497bc23>
+  PrefabRemaps:
+    []
+  Name: RingTiltInner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/1b8a4c77-c708-4fc9-6e25-0c4ee5aa3cd3>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b5992f77-acdf-46f7-4b73-f5284835f405
+  Components:
+    []
+- !<SceneObject/2529da6e-d6d4-4083-4fda-55b23cbd3df5>
+  PrefabRemaps:
+    []
+  Name: Diamond
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.184800, y: 0.782000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 85290a05-e585-48b7-67c8-32e276cbfd4b
+- !<SceneObject/27d2207d-a21a-45f5-6627-24594d2411ef>
+  PrefabRemaps:
+    []
+  Name: RingTilt
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 197e9d65-fd95-42a7-448e-99ae3497bc23
+  Components:
+    []
+- !<SceneObject/3533cc8f-6a5a-442a-691e-f4cf28bb0a91>
+  PrefabRemaps:
+    []
+  Name: RingRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 180.000000, y: -0.000000, z: 180.000000}
+    Scale: {x: 0.231579, y: 0.231579, z: 0.231579}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2529da6e-d6d4-4083-4fda-55b23cbd3df5
+    - !<own> e00ffacd-ff6f-4bb3-7a85-861c43e8eeec
+    - !<own> 3c702dd6-11f4-473d-5c37-8a85a39dd403
+  Components:
+    []
+- !<SceneObject/3c702dd6-11f4-473d-5c37-8a85a39dd403>
+  PrefabRemaps:
+    []
+  Name: Silver
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c4491df1-fe9f-4305-697b-57cae235b2a7
+- !<SceneObject/56880369-68b2-4a6c-5516-fdca5873e96b>
+  PrefabRemaps:
+    []
+  Name: RubyRing_v2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 1b8a4c77-c708-4fc9-6e25-0c4ee5aa3cd3
+  Components:
+    []
+- !<ObjectPrefabAssetData/84df6b96-b0f3-47c8-8e21-569313c71d84>
+  Prototype: !<ObjectOwner/20d54ff1-cdf1-4b35-9daf-174360c57f7d>
+    PackagePath: ""
+    objects:
+      - !<own> 56880369-68b2-4a6c-5516-fdca5873e96b
+- !<RenderMeshVisual/85290a05-e585-48b7-67c8-32e276cbfd4b>
+  PrefabRemaps:
+    []
+  Name: Halo0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b681bf74-3c51-4606-882f-d57263e0edc1
+  Mesh: !<reference> 43110cc5-0362-44c8-9a5e-d136cd451725
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/8bcd675b-4d2b-4770-4a5e-d9fad45d2fcd>
+  PrefabRemaps:
+    []
+  Name: Gem
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> f2aea9b5-c953-4f1a-890a-ee41aeaca045
+  Mesh: !<reference> e7b2aa29-ee0f-438d-af1e-54ae0f081006
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b5992f77-acdf-46f7-4b73-f5284835f405>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 27d2207d-a21a-45f5-6627-24594d2411ef
+    - !<own> 3533cc8f-6a5a-442a-691e-f4cf28bb0a91
+  Components:
+    []
+- !<RenderMeshVisual/c4491df1-fe9f-4305-697b-57cae235b2a7>
+  PrefabRemaps:
+    []
+  Name: Torus
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ca69dfde-5948-46aa-8883-355ba4eb4bfb
+  Mesh: !<reference> d262de95-3ebc-4f8b-97b1-2cd1c8561985
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/e00ffacd-ff6f-4bb3-7a85-861c43e8eeec>
+  PrefabRemaps:
+    []
+  Name: Ruby
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.794000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8bcd675b-4d2b-4770-4a5e-d9fad45d2fcd

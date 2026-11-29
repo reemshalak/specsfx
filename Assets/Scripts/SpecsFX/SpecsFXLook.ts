@@ -44,19 +44,9 @@ const PLATES: Record<string, Texture> = {
   blush: requireAsset("../../SpecsFX/Plates/plate_blush.png") as Texture,
   emerald: requireAsset("../../SpecsFX/Plates/plate_fizz.png") as Texture,
   sunset: requireAsset("../../SpecsFX/Plates/plate_sunset.png") as Texture,
-  noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture,
-  frost: requireAsset("../../SpecsFX/Shots/ring4_top.jpg") as Texture // under the full-frame shots (SHOTS_FROST)
+  noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture
 }
 
-/** Ruby Frost: full-frame Blender shots (product_cards.py "shot" mode) — the camera goes around the ring: a macro rail on
- *  the stone, a low front view sliding across, the back of the ring sliding the other way, then a top-down flat-lay
- *  (refs A/B) that settles with the ring in the upper half and the title under it. gem = the stone's uv in each render. */
-const SHOTS_FROST: PlateShot[] = [
-  {t0: 0, t1: 2.4, tex: requireAsset("../../SpecsFX/Shots/ring4_macro.jpg") as Texture, z: [1.0, 1.1], y: [0.02, -0.02], gem: [0.5, 0.5], glints: [1.5]},
-  {t0: 2.4, t1: 5.0, tex: requireAsset("../../SpecsFX/Shots/ring4_front.jpg") as Texture, z: [1.08, 1.15], y: [0, 0], x: [0.03, -0.03], gem: [0.5, 0.4817], glints: [3.8]},
-  {t0: 5.0, t1: 7.6, tex: requireAsset("../../SpecsFX/Shots/ring4_back.jpg") as Texture, z: [1.08, 1.14], y: [0.01, -0.01], x: [-0.03, 0.03], gem: [0.5, 0.5335], glints: []},
-  {t0: 7.6, t1: 99, tex: requireAsset("../../SpecsFX/Shots/ring4_top.jpg") as Texture, z: [1.12, 1.0], y: [0, 0], gem: [0.5, 0.6235], glints: [9.0, 11.0]}
-]
 
 export interface LookDef {
   id: string
@@ -87,6 +77,8 @@ export interface LookDef {
   tint?: string
   /** optional glossy override that keeps the product's own textures (baked/AI meshes come in matte → flat, "plastic" label) */
   gloss?: {rough: number; metal: number}
+  /** live jewellery: the ring's Silver / Diamond / Ruby meshes get studio PBR (lit by the look's lights + envmap) */
+  jewel?: boolean
 }
 
 export const LOOKS: LookDef[] = [
@@ -174,17 +166,18 @@ export const LOOKS: LookDef[] = [
   },
   {
     id: "frost",
-    plate: "frost",
-    shotPlates: SHOTS_FROST,
+    jewel: true,
+    // live 3D: the real-time ring (RubyRing_v2.glb) in a scanned-snow bed (SnowBed.glb), lit by these lights and
+    // filmed by the studio camera (limecam MOVES.frost); no pre-rendered plates
     name: "Ruby frost (jewellery)",
     key: {color: "#e8f0ff", intensity: 1.4, at: [-40, 50, -10], shadow: 0.9},
     rims: [
-      {color: "#ff2a3c", intensity: 1.4, at: [-24, 26, 44]},
+      {color: "#ff2a3c", intensity: 0.7, at: [-24, 26, 44]},
       {color: "#bcd8ff", intensity: 1.2, at: [24, 30, 44]}
     ],
     top: 0.3,
     ambient: {color: "#9ab4e0", intensity: 0.06},
-    env: {intensity: 1.0, box: "#eef4ff", room: "#070c18"},
+    env: {intensity: 1.25, box: "#ffffff", room: "#c2cee4"}, // snow-lit night: silver and diamonds need a bright world to reflect
     backdrop: {hot: "#2a3a5a", mid: "#0e1a2e", edge: "#03060c"},
     floor: {color: "#b8c6dc", rough: 0.8, metal: 0},
     sweep: 6
@@ -371,6 +364,43 @@ export class SpecsFXLook {
   private tinted: {v: RenderMeshVisual; m: Material}[] = []
 
   /** Recolour the product (null = restore its own materials). Generic: works on any product mesh. */
+  /** Jewellery shading for the live ring: keeps the glTF PBR materials (they reflect the studio HDRI once the
+   *  envmap is on; the simple studio PBR does not) and tunes them: mirror silver, diamonds as tiny mirrors that flash
+   *  as the camera moves, the ruby half-metal so its facets catch the lights. Restored with the tint. */
+  private jewelMaterials(): void {
+    const tune: {[k: string]: [number, number]} = {Silver: [0.12, 1], Diamond: [0.02, 1], Ruby: [0.03, 0.8], Snow: [0.8, 0]} // [roughness, metallic]
+    let n = 0
+    const walk = (o: SceneObject) => {
+      const t = tune[o.name]
+      if (t) {
+        for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
+          if (!v.mainMaterial) continue
+          const m = v.mainMaterial.clone()
+          const mp = m.mainPass as any
+          try {
+            if (o.name === "Snow") {
+              // the scanned snow reads grey under night light: lift it to fresh powder, a touch cool
+              if (mp.baseColorFactor !== undefined) mp.baseColorFactor = new vec4(1, 1, 1, 1)
+              if (mp.emissiveFactor !== undefined) mp.emissiveFactor = new vec3(0.32, 0.35, 0.42) // moonlit powder glow
+              else sfxLog("VFX", "snow: no emissiveFactor")
+            } else if (mp.roughnessFactor !== undefined) {
+              mp.roughnessFactor = t[0]
+              mp.metallicFactor = t[1]
+            }
+          } catch (e) {
+            sfxLog("VFX", "jewel err " + e)
+          }
+          this.tinted.push({v, m: v.mainMaterial})
+          v.mainMaterial = m
+          n++
+        }
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
+    }
+    for (let i = 0; i < this.product.getChildrenCount(); i++) walk(this.product.getChild(i))
+    sfxLog("VFX", "jewel materials on " + n + " mesh(es)")
+  }
+
   private tintProduct(hex: string | null, gloss?: {rough: number; metal: number}): void {
     this.tinted.forEach((x) => (x.v.mainMaterial = x.m))
     this.tinted = []
@@ -549,6 +579,9 @@ export class SpecsFXLook {
     this.sweep.color = c3(d.key.color)
     if (this.env) {
       this.env.intensity = d.env.intensity
+      // LightSource.useEnvmap defaults to false: without it nothing reflects the studio HDRI (metals render black).
+      // Only jewellery looks turn it on, so the other looks keep the lighting they were tuned with.
+      ;(this.env as any).useEnvmap = !!d.jewel
       try {
         const t = this.texFor("env", d)
         ;(this.env as any).diffuseEnvmapTexture = t
@@ -611,6 +644,7 @@ export class SpecsFXLook {
       this.root.enabled = !!want
       this.showSet(d)
       this.tintProduct(d && d.tint ? d.tint : null, d ? d.gloss : undefined)
+      if (d && d.jewel) this.jewelMaterials()
       if (d) this.apply(d)
       else sfxLog("VFX", "look off")
     }

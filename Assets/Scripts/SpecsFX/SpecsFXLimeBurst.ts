@@ -82,16 +82,15 @@ const MOVES: {[style: string]: Shot[]} = {
     [5.0, 8.0, [26, 0, -40, 0, 0], [26, 0, 10, 0, 0], "cut", 0.4],
     [8.0, 12.5, [38, 2, 12, 0, 0], [32, 2, 0, 0, 0], "cut", 0]
   ],
-  // jewellery (Ruby Frost): HOOK macro on the stone in falling snow → RITUAL the gust blows powder off, glint →
-  // WORLD slow orbit through the snowfall (glint on the beat) → MACRO push on the facets → PACKSHOT, title clear.
-  // Pitch stays low: the ring is a Blender image card rendered at ~6°.
+  // jewellery (Ruby Frost, live 3D ring in a snow bed): HOOK macro push on the stone → the camera circles the ring:
+  // low across the front → round the back (light through the halo) → crane up to a high packshot, ring above the title.
+  // One continuous orbit direction so the cuts feel like one camera moving around the piece.
   frost: [
-    // short yaw sweeps: the ring's frames are 15 deg apart with hard switches (its tilted frames ghost when blended)
-    [0, 1.5, [13, -8, 8, 8, 0], [12, -8, 3, 8, 0], "cut", 0],
-    [1.5, 4.5, [34, -2, -10, 4, 0], [30, -2, 0, 4, 0], "cut", 0],
-    [4.5, 8.0, [30, 0, 22, 6, 4], [28, 0, -8, 6, 0], "whip", 0.3],
-    [8.0, 9.6, [12, -9, 4, 6, 0], [10, -9, -3, 6, 0], "cut", 0],
-    [9.6, 12.5, [36, 4, 6, 4, 0], [31, 4, 0, 3, 0], "cut", 0]
+    // high angles are NEGATIVE pitch here (positive pitch drops the eye below the snow line)
+    [0, 2.4, [24, 0, 25, -38, 0], [19, 0, 5, -42, 0], "cut", 0],
+    [2.4, 5.4, [50, 0, -50, -10, 0], [46, 0, 30, -12, 0], "cut", 0],
+    [5.4, 8.2, [50, 0, 130, -22, 0], [48, 0, 215, -28, 0], "whip", 0],
+    [8.2, 12.5, [58, 0, 345, -45, 0], [62, 4, 360, -80, 0], "cut", 0]
   ],
   // can (anchor: Coke Zero 3D): HOOK macro on the tab → RITUAL can opens, ribbon erupts → WORLD coil + bubbles orbit → low hero → packshot
   sunset: [

@@ -786,16 +786,52 @@ elif MODE == "glb":
         root.scale = (k, k, k)
         root.rotation_euler[2] = math.pi  # our front (+Y) → glTF front (-Y)
     elif PRODUCT == "ring":
-        g = bpy.data.materials["Ruby"]
-        b = bsdf(g)
-        b.inputs["Transmission Weight"].default_value = 0.0
-        b.inputs["Base Color"].default_value = (*hexc("#b0081c"), 1)
-        b.inputs["Roughness"].default_value = 0.02
+        # glass/volume node setups do not export: plain glTF PBR stand-ins (the Lens swaps in its own jewellery shading)
+        # real-time gem trick: facets are mirror-like (metallic) so they flash as the camera moves; the ruby keeps a
+        # little red emission so it reads as a lit stone, not black chrome
+        rt = {"Ruby": mat("Ruby_RT", hexc("#c40a22"), 0.06, metal=0.65), "Diamond": mat("Diamond_RT", (0.95, 0.97, 1.0), 0.03, metal=1.0),
+              "Silver": mat("Silver_RT", (0.93, 0.93, 0.95), 0.14, metal=1.0)}
+        eb = bsdf(rt["Ruby"])
+        eb.inputs["Emission Color"].default_value = (*hexc("#5a0008"), 1)
+        eb.inputs["Emission Strength"].default_value = 1.0
+        for o in bpy.data.objects:
+            if o.type == "MESH":
+                for i, m in enumerate(o.data.materials):
+                    key = "Ruby" if m and "Ruby" in m.name else "Diamond" if m and "Diamond" in m.name else "Silver"
+                    o.data.materials[i] = rt[key]
+        for n in ("RingTilt", "RingTiltInner"):  # upright in the Lens: the studio camera shows the stone, not a baked tilt
+            t = bpy.data.objects.get(n)
+            if t:
+                t.rotation_euler = (0, 0, 0)
+                t.location = (0, 0, 0)
+        bpy.context.view_layer.update()
         root = bpy.data.objects.new("RingRoot", None)
         sc.collection.objects.link(root)
         for o in bpy.data.objects:
             if o.type == "MESH":
+                mw = o.matrix_world.copy()
                 o.parent = root
+                o.matrix_world = mw
+        # one mesh per material (3 draw calls instead of ~60)
+        for o in list(bpy.data.objects):
+            if o.type == "MESH":
+                for m in list(o.modifiers):
+                    bpy.context.view_layer.objects.active = o
+                    bpy.ops.object.modifier_apply(modifier=m.name)
+        for key in ("Silver", "Diamond", "Ruby"):
+            obs = [o for o in bpy.data.objects if o.type == "MESH" and o.data.materials and o.data.materials[0] == rt[key]]
+            if key != "Silver":  # facets must stay hard: flat normals, so each facet catches the light on its own
+                for o in obs:
+                    for p in o.data.polygons:
+                        p.use_smooth = False
+            if len(obs) > 1:
+                bpy.ops.object.select_all(action="DESELECT")
+                for o in obs:
+                    o.select_set(True)
+                bpy.context.view_layer.objects.active = obs[0]
+                bpy.ops.object.join()
+            if obs:
+                obs[0].name = key
         k = 0.22 / 0.95
         root.scale = (k, k, k)
         root.rotation_euler[2] = math.pi

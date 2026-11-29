@@ -2094,7 +2094,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       const lk0 = active.filter((c) => c.pid.indexOf("look_") === 0)[0]
       const camT = this.mainCamera ? this.mainCamera.getTransform() : null
       this.effects.adCam = adOn ? camT : null
-      this.effects.adTitleColor = lk0 && lk0.pid === "look_noir" ? "#e9cf96" : "#fff6fa"
+      this.effects.adTitleColor = lk0 && lk0.pid === "look_noir" ? "#e9cf96" : lk0 && lk0.pid === "look_frost" ? "#9a0f22" : "#fff6fa" // frost: ruby red on white snow
       if (!adOn) this.effects.restoreAdTitle()
       const mods = live ? this.effects.evaluate(active, s.clips, s.time, s.playing, dt) : neutralModifiers()
       if (!live) this.effects.stopLibrary()
