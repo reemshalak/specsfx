@@ -45,15 +45,17 @@ const PLATES: Record<string, Texture> = {
   emerald: requireAsset("../../SpecsFX/Plates/plate_fizz.png") as Texture,
   sunset: requireAsset("../../SpecsFX/Plates/plate_sunset.png") as Texture,
   noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture,
-  frost: requireAsset("../../SpecsFX/Shots/ring_hero_s.jpg") as Texture // under the full-frame shots (SHOTS_FROST)
+  frost: requireAsset("../../SpecsFX/Shots/ring4_top.jpg") as Texture // under the full-frame shots (SHOTS_FROST)
 }
 
-/** Ruby Frost: full-frame Blender shots (product_cards.py "shot" mode, 1080x1920) — a macro rail, then the ring in
- *  the snow, then a slow pull-out to the packshot with room for the title. gem = the stone's uv in each render. */
+/** Ruby Frost: full-frame Blender shots (product_cards.py "shot" mode) — the camera goes around the ring: a macro rail on
+ *  the stone, a low front view sliding across, the back of the ring sliding the other way, then a top-down flat-lay
+ *  (refs A/B) that settles with the ring in the upper half and the title under it. gem = the stone's uv in each render. */
 const SHOTS_FROST: PlateShot[] = [
-  {t0: 0, t1: 2.6, tex: requireAsset("../../SpecsFX/Shots/ring_macro_s.jpg") as Texture, z: [1.0, 1.1], y: [0.02, -0.02], gem: [0.5, 0.5], glints: [1.5]},
-  {t0: 2.6, t1: 7.2, tex: requireAsset("../../SpecsFX/Shots/ring_hero_s.jpg") as Texture, z: [1.03, 1.13], y: [0, -0.015], gem: [0.5, 0.5512], glints: [3.6, 6.0]},
-  {t0: 7.2, t1: 99, tex: requireAsset("../../SpecsFX/Shots/ring_wide_s.jpg") as Texture, z: [1.1, 1.0], y: [-0.01, 0], gem: [0.5, 0.6652], glints: [8.6, 10.8]}
+  {t0: 0, t1: 2.4, tex: requireAsset("../../SpecsFX/Shots/ring4_macro.jpg") as Texture, z: [1.0, 1.1], y: [0.02, -0.02], gem: [0.5, 0.5], glints: [1.5]},
+  {t0: 2.4, t1: 5.0, tex: requireAsset("../../SpecsFX/Shots/ring4_front.jpg") as Texture, z: [1.08, 1.15], y: [0, 0], x: [0.03, -0.03], gem: [0.5, 0.4817], glints: [3.8]},
+  {t0: 5.0, t1: 7.6, tex: requireAsset("../../SpecsFX/Shots/ring4_back.jpg") as Texture, z: [1.08, 1.14], y: [0.01, -0.01], x: [-0.03, 0.03], gem: [0.5, 0.5335], glints: []},
+  {t0: 7.6, t1: 99, tex: requireAsset("../../SpecsFX/Shots/ring4_top.jpg") as Texture, z: [1.12, 1.0], y: [0, 0], gem: [0.5, 0.6235], glints: [9.0, 11.0]}
 ]
 
 export interface LookDef {

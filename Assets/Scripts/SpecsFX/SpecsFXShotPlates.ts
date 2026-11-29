@@ -17,6 +17,8 @@ export interface PlateShot {
   /** zoom (1 = frame filled) and vertical drift (fraction of frame height) at the start / end of the shot */
   z: [number, number]
   y: [number, number]
+  /** sideways drift (fraction of frame width): a slide past the ring, as if the camera circles it */
+  x?: [number, number]
   /** the stone's position in the render (u, v from bottom-left), and glint times (clip seconds) */
   gem: [number, number]
   glints: number[]
@@ -112,7 +114,8 @@ export class SpecsFXShotPlates {
       const zz = x.z[0] + (x.z[1] - x.z[0]) * u
       const tr = o.getTransform()
       tr.setLocalScale(new vec3(zz, zz, 1))
-      tr.setLocalPosition(new vec3(0, (x.y[0] + (x.y[1] - x.y[0]) * u) * this.h, 0))
+      const sx = x.x ? x.x[0] + (x.x[1] - x.x[0]) * u : 0
+      tr.setLocalPosition(new vec3(sx * this.w, (x.y[0] + (x.y[1] - x.y[0]) * u) * this.h, 0))
       return zz
     }
     const z = frame(s, t, this.plate!)

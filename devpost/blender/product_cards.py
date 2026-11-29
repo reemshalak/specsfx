@@ -597,7 +597,7 @@ sc.render.image_settings.color_mode = "RGBA" if MODE == "layers" else "RGB"
 
 if MODE == "shot":
     # FULL-FRAME hero shots (no turntable card): the ring nestled in a full snow surface, rendered at 1080x1920 so the
-    # Lens shows it oversampled (crisp), not upscaled. SHOT = macro | hero | wide (env var). Writes <out>.json with the
+    # Lens shows it oversampled (crisp), not upscaled. SHOT = macro | hero | front | back | top | wide (env var). Writes <out>.json with the
     # ruby's position in frame (u, v from bottom-left) so the Lens can place glints exactly on the stone.
     import json
     from bpy_extras.object_utils import world_to_camera_view
@@ -720,6 +720,21 @@ if MODE == "shot":
         cam.location = target + Vector((0.15, 0.85, 0.75))
         cam.data.lens = 105
         fstop = 0.6
+    elif shot == "front":  # low, almost at snow level: the stone faces the lens, foreground snow melts into bokeh
+        target = gpos + Vector((0, 0, 0.02))
+        cam.location = target + Vector((0.12, 2.5, 0.42))
+        cam.data.lens = 85
+        fstop = 1.4
+    elif shot == "back":  # from behind and above: the band and the back of the halo, light through the stone
+        target = gpos - Vector((0, 0, 0.05))
+        cam.location = target + Vector((-0.55, -2.3, 1.15))
+        cam.data.lens = 70
+        fstop = 2.0
+    elif shot == "top":  # straight down (refs A/B: flat-lay in snow); ring in the upper half, the title sits below it
+        target = gpos
+        cam.location = gpos + Vector((0, -0.24, 2.7))
+        cam.data.lens = 50
+        fstop = 4.0
     elif shot == "wide":
         target = gpos - Vector((0, 0, 0.2))
         cam.location = target + Vector((0.3, 3.2, 3.0))
@@ -731,6 +746,8 @@ if MODE == "shot":
         cam.data.lens = 58
         fstop = 2.4
     aim(cam, target)
+    if shot == "top":
+        cam.rotation_euler = (0, 0, 0)  # looks down -Z, image up = +Y (away from the hero side)
     if shot == "wide":  # leave the lower third for the title: aim a bit below the ring so it sits higher
         aim(cam, target - Vector((0, 0, 0.55)))
     cam.data.dof.use_dof = True
