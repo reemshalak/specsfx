@@ -19,6 +19,14 @@ interface CardDef {
   tex: Texture
   /** Blender units (dm) → product-node units */
   m: number
+  /** atlas layout + frame window, when it differs from the default 36 x 240x400 (8x5) layout */
+  n?: number
+  cols?: number
+  rows?: number
+  step?: number
+  win?: [number, number, number]
+  /** cross-fade neighbouring frames (off for products whose frames differ a lot, e.g. the tilted ring) */
+  blend?: boolean
 }
 // atlas layout + frame window: must match product_cards.py / product_cards_pack.sh
 const N = 36, COLS = 8, ROWS = 5, STEP = 10
@@ -29,7 +37,7 @@ const DEFS: Record<CardProduct, CardDef> = {
   fizz: {node: "Product_Fizz", tex: requireAsset("../../SpecsFX/Cards/card_fizz.png") as Texture, m: 0.1},
   can: {node: "Product_Can", tex: requireAsset("../../SpecsFX/Cards/card_sunset.png") as Texture, m: 0.22 / 1.22},
   perfume: {node: "Product_Perfume", tex: requireAsset("../../SpecsFX/Cards/card_perfume.png") as Texture, m: 0.22 / 1.14},
-  ring: {node: "Product_Ring", tex: requireAsset("../../SpecsFX/Cards/card_ring.png") as Texture, m: 0.22 / 0.95}
+  ring: {node: "Product_Ring", tex: requireAsset("../../SpecsFX/Cards/card_ring.png") as Texture, m: 0.22 / 0.95, n: 24, cols: 6, rows: 4, step: 15, win: [0.8, 1.1, 0.49], blend: false}
 }
 
 interface Quad {
@@ -82,12 +90,12 @@ export class SpecsFXProductCards {
     }
   }
 
-  private setCell(q: Quad, i: number, w: number, h: number): void {
+  private setCell(q: Quad, i: number, w: number, h: number, cols: number, rows: number): void {
     if (q.cell === i) return
     q.cell = i
-    const col = i % COLS, row = Math.floor(i / COLS)
-    const u0 = col / COLS, u1 = (col + 1) / COLS
-    const v1 = 1 - row / ROWS, v0 = 1 - (row + 1) / ROWS
+    const col = i % cols, row = Math.floor(i / cols)
+    const u0 = col / cols, u1 = (col + 1) / cols
+    const v1 = 1 - row / rows, v0 = 1 - (row + 1) / rows
     q.mb.setVertexInterleaved(0, [-w / 2, -h / 2, 0, 0, 0, 1, u0, v0])
     q.mb.setVertexInterleaved(1, [w / 2, -h / 2, 0, 0, 0, 1, u1, v0])
     q.mb.setVertexInterleaved(2, [w / 2, h / 2, 0, 0, 0, 1, u1, v1])
@@ -156,16 +164,17 @@ export class SpecsFXProductCards {
     const toEye = cam ? cam.getTransform().getWorldPosition().sub(origin) : back
     const local = nRot.invert().multiplyVec3(toEye)
     const yaw = mod(-(Math.atan2(local.x, local.z) * 180) / Math.PI, 360)
-    const f = yaw / STEP
-    const i0 = Math.floor(f) % N, i1 = (i0 + 1) % N, frac = f - Math.floor(f)
-    const w = WIN[0] * d.m, h = WIN[1] * d.m
-    this.setCell(this.quads[0], i0, w, h)
-    this.setCell(this.quads[1], i1, w, h)
+    const n = d.n ?? N, cols = d.cols ?? COLS, rows = d.rows ?? ROWS, step = d.step ?? STEP, win = d.win ?? WIN
+    const f = yaw / step
+    const i0 = (d.blend === false ? Math.round(f) : Math.floor(f)) % n, i1 = (i0 + 1) % n, frac = f - Math.floor(f)
+    const w = win[0] * d.m, h = win[1] * d.m
+    this.setCell(this.quads[0], i0, w, h, cols, rows)
+    this.setCell(this.quads[1], i1, w, h, cols, rows)
     // blend only in a short window around the switch: a long cross-fade ghosts the label lettering
-    const x = Math.max(0, Math.min(1, (frac - 0.38) / 0.24))
+    const x = d.blend === false ? 0 : Math.max(0, Math.min(1, (frac - 0.38) / 0.24))
     this.quads[1].mat.mainPass.baseColor = new vec4(1, 1, 1, x * x * (3 - 2 * x))
     const cardUp = face.multiplyVec3(vec3.up())
-    const p = origin.add(cardUp.uniformScale(WIN[2] * d.m * s))
+    const p = origin.add(cardUp.uniformScale(win[2] * d.m * s))
     for (let k = 0; k < 2; k++) {
       const tr = this.quads[k].obj.getTransform()
       tr.setWorldPosition(p.add(back.uniformScale(0.01 * k)))

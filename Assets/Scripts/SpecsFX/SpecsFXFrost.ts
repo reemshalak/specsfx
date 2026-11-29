@@ -14,7 +14,9 @@ const TEX_SOFT = requireAsset("../../SpecsFX/VFX/sprite_soft.png") as Texture
 const TEX_FLAKE = requireAsset("../../SpecsFX/VFX/sprite_flake.png") as Texture
 const TEX_STAR = requireAsset("../../SpecsFX/VFX/sprite_star.png") as Texture
 
-const N_FALL = 90
+const N_FALL = 170
+/** the first N_NEAR falling sprites are big soft out-of-focus flakes passing close to the lens */
+const N_NEAR = 26
 const N_GUST = 60
 const N_GLINT = 3
 const GLINTS = [3.3, 7.2, 10.8]
@@ -59,14 +61,14 @@ export class SpecsFXFrost {
 
   private sprite(name: string, tex: Texture): Sprite {
     const o = child(this.root!, name)
-    const mat = unlitMaterial(new vec4(1, 1, 1, 1), {tex, blend: BlendMode.PremultipliedAlphaAuto, twoSided: true, depthWrite: false})
+    const mat = unlitMaterial(new vec4(1, 1, 1, 1), {tex, blend: BlendMode.Normal, twoSided: true, depthWrite: false})
     const rmv = addVisual(o, planeMesh(1, 1), mat)
     return {obj: o, rmv, mat}
   }
 
   private build(): void {
     this.root = global.scene.createSceneObject("SpecsFX_Frost")
-    for (let i = 0; i < N_FALL; i++) this.fall.push(this.sprite("Flake" + i, TEX_FLAKE))
+    for (let i = 0; i < N_FALL; i++) this.fall.push(this.sprite("Flake" + i, i < N_NEAR ? TEX_SOFT : TEX_FLAKE))
     for (let i = 0; i < N_GUST; i++) this.gust.push(this.sprite("Powder" + i, TEX_SOFT))
     for (let i = 0; i < N_GLINT; i++) this.glint.push(this.sprite("Glint" + i, TEX_STAR))
     this.cam = this.find(null, "Camera Object")
@@ -90,30 +92,36 @@ export class SpecsFXFrost {
     const toEye = eye.sub(f.base).normalize()
     // product-relative frame point (cm) → world
     const at = (x: number, y: number, z: number) => f.base.add(right.uniformScale(x * k)).add(f.up.uniformScale(y * k)).add(f.fwd.uniformScale(z * k))
-    const place = (s: Sprite, p: vec3, size: number, alpha: number, col: vec3, roll: number = 0) => {
+    const place = (s: Sprite, p: vec3, size: number, alpha: number, col: vec3, roll: number = 0, stretch: number = 1) => {
       const on = alpha > 0.003 && size > 0
       s.obj.enabled = on
       if (!on) return
       const tr = s.obj.getTransform()
       tr.setWorldPosition(p)
       tr.setWorldRotation(roll ? camRot.multiply(quat.angleAxis(roll, vec3.forward())) : camRot)
-      tr.setWorldScale(new vec3(size * k, size * k, size * k))
-      s.mat.mainPass.baseColor = new vec4(col.x * alpha, col.y * alpha, col.z * alpha, alpha)
+      tr.setWorldScale(new vec3(size * k, size * k * stretch, size * k))
+      s.mat.mainPass.baseColor = new vec4(col.x, col.y, col.z, alpha) // straight alpha: premultiplying here greyed the powder
       // in front of the product card when nearer the eye than the product, else behind it
       s.rmv.setRenderOrder(p.sub(f.base).dot(toEye) > 0 ? ORDER_FRONT : ORDER_BEHIND)
     }
     const snow = new vec3(0.92, 0.95, 1.0)
 
-    // 1. falling snow: a 60 x 45 x 50 cm box around the product, wraps vertically, sways, gentle wind
+    // 1. falling snow in three depths, one wind field (gusts sway everything together):
+    //    near = big soft out-of-focus flakes sweeping past the lens (stretched = motion blur),
+    //    mid = flakes around the ring, far = small crisp flakes drifting behind it
+    const wind = 2.5 * Math.sin(t * 0.7) + 1.2 * Math.sin(t * 1.9 + 1.3)
     for (let i = 0; i < N_FALL; i++) {
-      const sp = 4 + 5 * rnd(i, 1) // cm/s
-      const y = 45 - ((rnd(i, 2) * 45 + sp * t) % 45) - 4
-      const x = (rnd(i, 3) - 0.5) * 60 + Math.sin(t * (0.6 + rnd(i, 4)) + i) * 2.2 + 1.5 * t * 0.3
-      const z = (rnd(i, 5) - 0.5) * 50
-      const near = clamp01((-z + 25) / 50) // nearer the camera (−z) → bigger and softer
-      const size = 0.6 + 1.5 * near * near + 0.4 * rnd(i, 6)
-      const a = 0.85 * clamp01((y + 4) / 4) * clamp01((41 - y) / 5)
-      place(this.fall[i], at(x, y, z), size, a, snow)
+      const near = i < N_NEAR
+      const far = !near && i % 3 === 0
+      const zr = near ? -18 - rnd(i, 5) * 14 : far ? 12 + rnd(i, 5) * 30 : (rnd(i, 5) - 0.5) * 22 // − = toward the camera
+      const span = near ? 60 : 48
+      const sp = (near ? 11 : far ? 3.5 : 6) * (0.7 + 0.6 * rnd(i, 1)) // cm/s
+      const y = span - ((rnd(i, 2) * span + sp * t) % span) - 6
+      const x = (rnd(i, 3) - 0.5) * (near ? 46 : 70) + Math.sin(t * (0.5 + rnd(i, 4)) + i) * 1.8 + wind * (near ? 1.6 : 1) * (0.5 + rnd(i, 7))
+      const size = near ? 3.2 + 3.5 * rnd(i, 6) : far ? 0.35 + 0.35 * rnd(i, 6) : 0.6 + 0.7 * rnd(i, 6)
+      const fade = clamp01((y + 6) / 5) * clamp01((span - 6 - y) / 6)
+      const a = (near ? 0.38 : far ? 0.7 : 0.9) * fade
+      place(this.fall[i], at(x, y, zr), size, a, snow, 0, near ? 1.5 : 1.15)
     }
 
     // 2. the gust: powder bursts off the ring and drifts down-wind (+x)

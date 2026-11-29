@@ -16,6 +16,7 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 PRODUCT, MODE, OUT = argv[0], argv[1], argv[2]
 YAW = float(argv[3]) if len(argv) > 3 else 25.0
 HERE = os.path.dirname(os.path.abspath(__file__))
+HDRI_ROT = float(os.environ.get("HDRI_ROT", "206"))  # which part of the panorama sits behind the product
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -152,77 +153,161 @@ def build_perfume():
     parts.append(cap)
 
 
+def gem_mat(name, color, ior, spread, density=0.0):
+    """Faceted gem: RGB dispersion (three glass lobes at IOR-spread, IOR, IOR+spread, tinted R/G/B, added) for
+    "fire", plus an absorbing volume for coloured stones (dark where thick, glowing at facet exits)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type == "BSDF_PRINCIPLED":
+            nt.nodes.remove(n)
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    lobes = []
+    for k, c in enumerate(((1, 0, 0), (0, 1, 0), (0, 0, 1))):
+        g = nt.nodes.new("ShaderNodeBsdfGlass")
+        g.inputs["IOR"].default_value = ior + (k - 1) * spread
+        g.inputs["Roughness"].default_value = 0.0
+        g.inputs["Color"].default_value = (*c, 1)
+        lobes.append(g)
+    a1 = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(lobes[0].outputs[0], a1.inputs[0])
+    nt.links.new(lobes[1].outputs[0], a1.inputs[1])
+    a2 = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(a1.outputs[0], a2.inputs[0])
+    nt.links.new(lobes[2].outputs[0], a2.inputs[1])
+    nt.links.new(a2.outputs[0], out.inputs["Surface"])
+    if density:
+        va = nt.nodes.new("ShaderNodeVolumeAbsorption")
+        va.inputs["Color"].default_value = (*color, 1)
+        va.inputs["Density"].default_value = density
+        nt.links.new(va.outputs[0], out.inputs["Volume"])
+    return m
+
+
+def brilliant(name, r, m):
+    """Round brilliant cut (table 56 %, crown 34.5 deg, pavilion 41 deg): table, 8 stars, 8 bezels, 16 upper girdle,
+    thin girdle, 16 lower girdle, 8 pavilion mains, culet -- as the convex hull of the facet corners."""
+    import math as M
+    pts = []
+    for i in range(8):  # table corners
+        a = i * M.pi / 4
+        pts.append((0.56 * r * M.cos(a), 0.56 * r * M.sin(a), 0.162 * r))
+    for i in range(8):  # star / bezel junctions
+        a = i * M.pi / 4 + M.pi / 8
+        pts.append((0.80 * r * M.cos(a), 0.80 * r * M.sin(a), 0.095 * r))
+    for i in range(32):  # girdle, top and bottom edges
+        a = i * M.pi / 16
+        pts.append((r * M.cos(a), r * M.sin(a), 0.012 * r))
+        pts.append((r * M.cos(a), r * M.sin(a), -0.012 * r))
+    for i in range(16):  # lower girdle points
+        a = i * M.pi / 8 + M.pi / 16
+        pts.append((0.62 * r * M.cos(a), 0.62 * r * M.sin(a), -0.17 * r))
+    for i in range(8):  # pavilion mains
+        a = i * M.pi / 4
+        pts.append((0.24 * r * M.cos(a), 0.24 * r * M.sin(a), -0.33 * r))
+    pts.append((0, 0, -0.43 * r))  # culet
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in pts]
+    bmesh.ops.convex_hull(bm, input=vs)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    sc.collection.objects.link(o)
+    o.data.materials.append(m)
+    return o
+
+
 def build_ring():
-    """Ruby Frost: polished silver band, 4-prong cathedral setting, round brilliant ruby. Base at z=0, ~0.95 dm tall."""
-    silver = mat("Silver", (0.94, 0.94, 0.96), 0.08, metal=1.0)
-    ruby = mat("Ruby", (1.0, 0.22, 0.28), 0.0, transmission=1.0, ior=1.77)
-    nt = ruby.node_tree  # deep red through absorption: dark at the thick pavilion, bright at the table/facet exits
-    va = nt.nodes.new("ShaderNodeVolumeAbsorption")
-    va.inputs["Color"].default_value = (*hexc("#ff0a24"), 1)
-    va.inputs["Density"].default_value = 140.0
-    nt.links.new(va.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs["Volume"])
-    R, r = 0.30, 0.028  # band: ring axis along Y (faces the camera at yaw 0)
-    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=128, minor_segments=24, location=(0, 0, R + r))
+    """Ruby Frost: a halo engagement-style ring -- 57-facet round brilliant ruby, a halo of 18 diamonds, pave
+    diamonds down both shoulders, four claws, a slim polished white-gold band. Base at z=0, ~0.95 dm tall."""
+    silver = mat("Silver", (0.93, 0.93, 0.95), 0.05, metal=1.0)
+    ruby = bpy.data.materials.new("Ruby")  # rubies show little fire: one red-tinted glass + light absorption
+    ruby.use_nodes = True
+    rn = ruby.node_tree
+    for n in list(rn.nodes):
+        if n.type == "BSDF_PRINCIPLED":
+            rn.nodes.remove(n)
+    rg = rn.nodes.new("ShaderNodeBsdfGlass")
+    rg.inputs["IOR"].default_value = 1.77
+    rg.inputs["Roughness"].default_value = 0.0
+    rg.inputs["Color"].default_value = (*hexc("#e8102c"), 1)
+    rout = next(n for n in rn.nodes if n.type == "OUTPUT_MATERIAL")
+    rn.links.new(rg.outputs[0], rout.inputs["Surface"])
+    rva = rn.nodes.new("ShaderNodeVolumeAbsorption")
+    rva.inputs["Color"].default_value = (*hexc("#ff1838"), 1)
+    rva.inputs["Density"].default_value = 14.0
+    rn.links.new(rva.outputs[0], rout.inputs["Volume"])
+    diamond = bpy.data.materials.new("Diamond")
+    diamond.use_nodes = True
+    dn = diamond.node_tree
+    for n in list(dn.nodes):
+        if n.type == "BSDF_PRINCIPLED":
+            dn.nodes.remove(n)
+    dg = dn.nodes.new("ShaderNodeBsdfGlass")
+    dg.inputs["IOR"].default_value = 2.42
+    dg.inputs["Roughness"].default_value = 0.0
+    dn.links.new(dg.outputs[0], next(n for n in dn.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    R, r = 0.30, 0.022  # band: ring axis along Y (faces the camera at yaw 0)
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=192, minor_segments=32, location=(0, 0, R + r))
     band = bpy.context.object
     band.name = "Band"
     band.rotation_euler = (math.pi / 2, 0, 0)
-    band.scale = (1, 1, 2.4)  # wider comfort-fit band (along the ring axis)
+    band.scale = (1, 1, 2.0)
     bpy.ops.object.transform_apply(rotation=True, scale=True)
     band.data.materials.append(silver)
     bpy.ops.object.shade_smooth()
     parts.append(band)
-    top = 2 * (R + r)  # top of the band
-    gz = top + 0.13  # gem girdle height
-    g = 0.17  # girdle radius
-    # round brilliant: convex hull of girdle (32), crown star (8 at 45%), table (8), pavilion culet
-    bm = bmesh.new()
-    pts = []
-    for i in range(32):
-        a = i * math.pi / 16
-        pts.append((g * math.cos(a), g * math.sin(a), 0.0))
-    for i in range(8):
-        a = i * math.pi / 4 + math.pi / 8
-        pts.append((g * 0.78 * math.cos(a), g * 0.78 * math.sin(a), g * 0.22))
-    for i in range(8):
-        a = i * math.pi / 4
-        pts.append((g * 0.55 * math.cos(a), g * 0.55 * math.sin(a), g * 0.33))
-    for i in range(16):
-        a = i * math.pi / 8 + math.pi / 16
-        pts.append((g * 0.5 * math.cos(a), g * 0.5 * math.sin(a), -g * 0.55))
-    pts.append((0, 0, -g * 0.86))
-    vs = [bm.verts.new(p) for p in pts]
-    bmesh.ops.convex_hull(bm, input=vs)
-    me = bpy.data.meshes.new("Gem")
-    bm.to_mesh(me)
-    bm.free()
-    gem = bpy.data.objects.new("Gem", me)
-    sc.collection.objects.link(gem)
-    gem.location = (0, 0, gz)
-    gem.data.materials.append(ruby)
-    parts.append(gem)
-    # basket + prongs (claws curl over the girdle)
-    bpy.ops.mesh.primitive_torus_add(major_radius=g * 0.62, minor_radius=0.014, location=(0, 0, gz - 0.07))
-    bk = bpy.context.object
-    bk.data.materials.append(silver)
+    top = 2 * (R + r)
+    g = 0.14
+    gz = top + 0.15
+    stone = brilliant("Gem", g, ruby)
+    stone.location = (0, 0, gz)
+    parts.append(stone)
+    # halo: a thin white-gold rim carrying 18 small brilliants around the ruby's girdle
+    hr = g * 1.32
+    bpy.ops.mesh.primitive_torus_add(major_radius=hr, minor_radius=0.03, major_segments=128, minor_segments=16, location=(0, 0, gz - 0.035))
+    rim = bpy.context.object
+    rim.scale = (1, 1, 0.7)
+    rim.data.materials.append(silver)
     bpy.ops.object.shade_smooth()
-    parts.append(bk)
+    parts.append(rim)
+    for i in range(18):
+        a = i * 2 * math.pi / 18
+        d = brilliant("Halo%d" % i, 0.026, diamond)
+        d.location = (hr * math.cos(a), hr * math.sin(a), gz - 0.012)
+        parts.append(d)
+    # four claws over the ruby
     for i in range(4):
         a = i * math.pi / 2 + math.pi / 4
-        p0 = Vector((g * 0.45 * math.cos(a), g * 0.45 * math.sin(a), top - 0.02))
-        p1 = Vector((g * 0.97 * math.cos(a), g * 0.97 * math.sin(a), gz + 0.012))
-        mid = (p0 + p1) / 2
+        p0 = Vector((g * 0.35 * math.cos(a), g * 0.35 * math.sin(a), top - 0.01))
+        p1 = Vector((g * 0.98 * math.cos(a), g * 0.98 * math.sin(a), gz + 0.02))
         d = p1 - p0
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.016, depth=d.length, location=mid)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.013, depth=d.length, location=(p0 + p1) / 2)
         pr = bpy.context.object
         pr.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
         pr.data.materials.append(silver)
         bpy.ops.object.shade_smooth()
         parts.append(pr)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.019, location=p1)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.016, location=p1)
         tip = bpy.context.object
         tip.data.materials.append(silver)
         bpy.ops.object.shade_smooth()
         parts.append(tip)
+    # pave: two rows of tiny brilliants set flush into the top of the band, down both shoulders
+    cy = R + r
+    for side in (-1, 1):
+        for j in range(9):
+            ang = math.radians(20 + j * 6.5) * side  # from under the halo down the shoulder
+            for row in (-1, 1):
+                x = (R + r * 0.55) * math.sin(ang)
+                z = cy + (R + r * 0.55) * math.cos(ang)
+                d = brilliant("Pave", 0.011, diamond)
+                d.location = (x, row * 0.014, z)
+                n = Vector((math.sin(ang), 0, math.cos(ang)))
+                d.rotation_euler = n.to_track_quat("Z", "Y").to_euler()
+                parts.append(d)
 
 
 if PRODUCT == "fizz":
@@ -231,6 +316,17 @@ elif PRODUCT == "sunset":
     build_can(recolor=("#ff6a3d", "#ff3d7f"))
 elif PRODUCT == "ring":
     build_ring()
+    # tilt the ring ~30 deg toward the viewer (crown visible, like a ring set in snow), then turn it on a yaw pivot
+    tilt = bpy.data.objects.new("RingTiltInner", None)
+    sc.collection.objects.link(tilt)
+    tilt.rotation_euler = (math.radians(-30), 0, 0)
+    pivot = bpy.data.objects.new("RingTilt", None)
+    sc.collection.objects.link(pivot)
+    tilt.parent = pivot
+    for o in parts:
+        if o.parent is None:
+            o.parent = tilt
+    parts[:] = [o for o in parts]
 else:
     build_perfume()
 
@@ -239,6 +335,9 @@ def set_yaw(deg):
     for o in parts:
         if o.parent is None:
             o.rotation_euler[2] = math.radians(deg)
+    rr = bpy.data.objects.get("RingTilt")
+    if rr:
+        rr.rotation_euler = (0, 0, math.radians(deg))
     root = bpy.data.objects.get("CanRoot")
     if root:  # glTF front (Lens +Z) is Blender -Y: turn it to face the camera (+Y) at yaw 0
         root.rotation_euler[2] = math.radians(deg + 180)
@@ -308,6 +407,20 @@ rim1 = area("RimL", (-1.1, -1.5, 1.1), mid, 380, 0.14, LK["rims"][0], sy=2.0)
 rim2 = area("RimR", (1.1, -1.5, 1.1), mid, 300, 0.14, LK["rims"][1], sy=2.0)
 top = area("Top", (0, 0.2, 2.6), mid, 120, 1.2, LK["key"], sy=0.15)
 fill = area("Fill", (2.6, 2.4, 1.0), mid, 70, 2.5, LK["key"])
+if PRODUCT == "ring":
+    # jewellery light tent: the gems need many small HARD sources against a dark world (each flashes in a facet),
+    # the metal needs long bright/dark bands -- so: a dome of 14 tiny lights + two narrow strips, soft key turned down
+    key.data.energy, key.data.size = 160, 0.6
+    fill.data.energy = 25
+    for i in range(14):
+        az = i * 2 * math.pi / 14
+        el = math.radians(25 + 35 * (i % 3) / 2)
+        loc = (2.2 * math.cos(az) * math.cos(el), 2.2 * math.sin(az) * math.cos(el), H * 0.7 + 2.2 * math.sin(el))
+        area("Spark%d" % i, loc, (0, 0, H * 0.75), 90 if i % 2 else 140, 0.1, "#ffffff")
+    area("Table", (0.0, 0.9, 2.6), (0, 0, H * 0.8), 160, 0.35, "#ffffff")  # crown/table reflection
+    area("GemBack", (0.0, -1.3, H * 0.9), (0, 0, H * 0.8), 220, 0.4, "#fff4f0")  # through the ruby: it glows
+    area("StripL", (-1.3, 0.8, 1.0), mid, 90, 0.06, "#eef4ff", sy=1.8)
+    area("StripR", (1.3, 0.8, 1.0), mid, 90, 0.06, "#eef4ff", sy=1.8)
 if PRODUCT == "perfume":  # backlight the juice so the glass glows
     area("Back", (0, -1.6, 0.5), (0, 0, 0.35), 45, 1.6, "#ffb060")
 
@@ -316,6 +429,23 @@ sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes["Background"]
 bg.inputs["Color"].default_value = (*hexc(LK["world"]), 1)
 bg.inputs["Strength"].default_value = 0.5
+if PRODUCT == "ring":
+    # Poly Haven "Snowy Forest Path 01" (CC0): real snowy spruces as backdrop + reflections, graded to cold twilight
+    wn = sc.world.node_tree
+    env = wn.nodes.new("ShaderNodeTexEnvironment")
+    env.image = bpy.data.images.load(os.path.join(HERE, "exports/hdri/snowy_forest_path_01_4k.hdr"))
+    tc = wn.nodes.new("ShaderNodeTexCoord")
+    mp = wn.nodes.new("ShaderNodeMapping")
+    mp.inputs["Rotation"].default_value = (0, 0, math.radians(HDRI_ROT))
+    wn.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+    wn.links.new(mp.outputs[0], env.inputs["Vector"])
+    grade = wn.nodes.new("ShaderNodeMixRGB")
+    grade.blend_type = "MULTIPLY"
+    grade.inputs["Fac"].default_value = 1.0
+    grade.inputs["Color2"].default_value = (*hexc("#7d96d8"), 1)  # cold blue twilight
+    wn.links.new(env.outputs[0], grade.inputs["Color1"])
+    wn.links.new(grade.outputs[0], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 0.55 if MODE == "plate" else 0.35  # layers: dim reflections, the tent does the sparkle
 
 # ------------------------------------------------------------------------------------------------ plate extras
 if MODE == "plate":
@@ -354,50 +484,17 @@ if MODE == "plate":
         disc.data.materials.append(em)
         bg.inputs["Strength"].default_value = 0.12
     elif style == "frost":
-        # winter night: navy sweep, soft snow drifts on the floor, out-of-focus falling snow, cold moon top light,
-        # a faint red glow behind where the stone sits (the only warm thing in the frame)
-        snow = mat("Snow", hexc("#b8c6dc"), 0.8)
-        sb = bsdf(snow)
-        sb.inputs["Subsurface Weight"].default_value = 0.4
-        sb.inputs["Subsurface Radius"].default_value = (0.4, 0.5, 0.7)
-        bpy.ops.mesh.primitive_plane_add(size=14, location=(0, 1.0, 0.0))
-        drift = bpy.context.object
-        drift.modifiers.new("sub", "SUBSURF").levels = 6
-        tex = bpy.data.textures.new("drift", "CLOUDS")
-        tex.noise_scale = 0.55
-        dm = drift.modifiers.new("disp", "DISPLACE")
-        dm.texture = tex
-        dm.strength = 0.38
-        drift.data.materials.append(snow)
-        bpy.ops.object.shade_smooth()
-        area("Moon", (3.4, 0.2, 0.7), (-1.0, 0.8, 0.0), 420, 0.8, "#bcd2ff")  # low raking moonlight: drift relief
-        area("Back", (0.0, -1.4, 1.0), (0, -3.4, 2.0), 160, 1.2, "#ff2a3c")
-        area("Fill", (-2.5, 3.5, 1.2), (0, 0, 0.5), 120, 3.0, "#8aa8e0")
-        import random
-        random.seed(7)
-        flake = bpy.data.materials.new("Flake")
-        flake.use_nodes = True
-        fn = flake.node_tree
-        for n in list(fn.nodes):
-            if n.type == "BSDF_PRINCIPLED":
-                fn.nodes.remove(n)
-        e = fn.nodes.new("ShaderNodeEmission")
-        e.inputs["Color"].default_value = (0.85, 0.9, 1.0, 1)
-        e.inputs["Strength"].default_value = 1.4
-        fn.links.new(e.outputs[0], next(n for n in fn.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1)
-        base_flake = bpy.context.object
-        base_flake.data.materials.append(flake)
-        for i in range(260):
-            o = base_flake.copy()
-            sc.collection.objects.link(o)
-            y = random.uniform(-3.2, -0.8)  # behind the product only: they melt into bokeh
-            o.location = (random.uniform(-3.5, 3.5), y, random.uniform(0.05, 3.2))
-            k = random.uniform(0.008, 0.022)
-            o.scale = (k, k, k)
-        bpy.data.objects.remove(base_flake)
-        bg.inputs["Strength"].default_value = 0.25
-    else:  # noir: dark warm room, hanging silk curtain backlit (Acqua di Gio anchor)
+        # photographic winter set (ring stands straight in the photo's snow): the world IS the backdrop -- Poly Haven "Snowy Forest Path 01" (CC0 HDRI, real
+        # snow-laden spruces), graded to cold blue twilight; the ring stands on a clear ice block set into real snow
+        # (a snow mound blends the block into the photo's ground; a shadow catcher keeps the photo ground under it).
+        # Falling snow is real-time in the Lens (SpecsFXFrost) -- nothing static here.
+        sw.hide_render = True
+        bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, -0.35))
+        gc = bpy.context.object
+        gc.is_shadow_catcher = True
+        area("Glow", (0.0, -2.5, 1.0), (0, -8, 1.4), 220, 2.0, "#ff2a3c")  # warm stone glow in the cold scene
+        area("Front", (1.2, 3.5, 1.8), (0, 0, 0), 25, 3.0, "#c8dcff")
+    else:  # noir: dark warm room    else:  # noir: dark warm room    else:  # noir: dark warm room, hanging silk curtain backlit (Acqua di Gio anchor)
         cur = os.path.join(HERE, "exports/Curtain.glb")  # source copy (the Lens no longer ships it)
         bpy.ops.import_scene.gltf(filepath=cur)
         for o in bpy.context.selected_objects:
@@ -497,7 +594,7 @@ elif MODE == "plate":
     aim(cam, (0, 0, H * 0.5))
     cam.data.dof.use_dof = True
     cam.data.dof.focus_distance = 4.6
-    cam.data.dof.aperture_fstop = 0.25 if LK["plate"] == "frost" else 5.6  # scene is ~10x real scale: macro-like bokeh needs a very wide aperture
+    cam.data.dof.aperture_fstop = 0.9 if LK["plate"] == "frost" else 5.6  # scene is ~10x real scale: macro-like bokeh needs a very wide aperture
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("rendered", OUT)
@@ -510,18 +607,22 @@ else:
     # 36 frames packed 8x5 into one <=2048 atlas: 240x400 px per frame, window 0.78 x 1.30 dm
     W_, H_ = 0.78, 1.30
     ZC = 0.59
+    PX = (240, 400)
+    STEP = 10
+    if PRODUCT == "ring":  # jewellery needs detail: 24 frames (15 deg) at 340x468, 6x4 atlas, more samples
+        W_, H_, ZC, PX, STEP = 0.80, 1.10, 0.49, (340, 468), 15
     ELEV = math.radians(6)
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = max(W_, H_)
     D = 6.0
     cam.location = (0, D * math.cos(ELEV), ZC + D * math.sin(ELEV))
     aim(cam, (0, 0, ZC))
-    sc.render.resolution_x, sc.render.resolution_y = 240, 400
-    sc.cycles.samples = 48
+    sc.render.resolution_x, sc.render.resolution_y = PX
+    sc.cycles.samples = 128 if PRODUCT == "ring" else 48
     os.makedirs(OUT, exist_ok=True)
     n = 0
-    nmax = int(argv[4]) if len(argv) > 4 else 36
-    for y in list(range(0, 360, 10))[:nmax]:  # 36 frames, 10° steps (the card cross-fades neighbours)
+    nmax = int(argv[4]) if len(argv) > 4 else 360 // STEP
+    for y in list(range(0, 360, STEP))[:nmax]:  # 36 frames, 10° steps (the card cross-fades neighbours)
         set_yaw(y)
         sc.render.filepath = os.path.join(OUT, "body_%03d.png" % y)
         bpy.ops.render.render(write_still=True)

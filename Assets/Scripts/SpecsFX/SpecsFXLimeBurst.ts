@@ -86,11 +86,12 @@ const MOVES: {[style: string]: Shot[]} = {
   // WORLD slow orbit through the snowfall (glint on the beat) → MACRO push on the facets → PACKSHOT, title clear.
   // Pitch stays low: the ring is a Blender image card rendered at ~6°.
   frost: [
-    [0, 1.5, [13, -8, 25, 8, 0], [12, -8, 10, 8, 0], "cut", 0],
-    [1.5, 4.5, [34, -2, -30, 4, 0], [30, -2, 0, 4, 0], "cut", 0],
-    [4.5, 8.0, [30, 0, 50, 6, 4], [28, 0, -20, 6, 0], "whip", 0.3],
-    [8.0, 9.6, [12, -9, 8, 6, 0], [10, -9, -6, 6, 0], "cut", 0],
-    [9.6, 12.5, [36, 4, 12, 4, 0], [31, 4, 0, 3, 0], "cut", 0]
+    // short yaw sweeps: the ring's frames are 15 deg apart with hard switches (its tilted frames ghost when blended)
+    [0, 1.5, [13, -8, 8, 8, 0], [12, -8, 3, 8, 0], "cut", 0],
+    [1.5, 4.5, [34, -2, -10, 4, 0], [30, -2, 0, 4, 0], "cut", 0],
+    [4.5, 8.0, [30, 0, 22, 6, 4], [28, 0, -8, 6, 0], "whip", 0.3],
+    [8.0, 9.6, [12, -9, 4, 6, 0], [10, -9, -3, 6, 0], "cut", 0],
+    [9.6, 12.5, [36, 4, 6, 4, 0], [31, 4, 0, 3, 0], "cut", 0]
   ],
   // can (anchor: Coke Zero 3D): HOOK macro on the tab → RITUAL can opens, ribbon erupts → WORLD coil + bubbles orbit → low hero → packshot
   sunset: [

@@ -82,7 +82,7 @@ export class SpecsFXRitual {
     const sph = sphereMesh(1, 6, 8)
     for (let i = 0; i < N_MIST; i++) {
       const o = child(this.root, "Mist" + i)
-      const m = unlitMaterial(hex("#ffffff", 0.5), {blend: BlendMode.PremultipliedAlphaAuto, depthWrite: false})
+      const m = unlitMaterial(hex("#ffffff", 0.5), {blend: BlendMode.Normal, depthWrite: false})
       addVisual(o, sph, m)
       this.mist.push(o)
       this.mistMat.push(m)
@@ -212,7 +212,7 @@ export class SpecsFXRitual {
       const alpha = (big ? 0.16 : 0.75) * Math.min(1, tau / 0.05) * (1 - smooth(tau / 3.2))
       o.getTransform().setLocalPosition(pos)
       o.getTransform().setLocalScale(new vec3(sc, sc, sc))
-      this.mistMat[i].mainPass.baseColor = new vec4(c.x * alpha, c.y * alpha, c.z * alpha, alpha)
+      this.mistMat[i].mainPass.baseColor = new vec4(c.x, c.y, c.z, alpha) // straight alpha (premultiplying greyed the mist)
     }
   }
 
