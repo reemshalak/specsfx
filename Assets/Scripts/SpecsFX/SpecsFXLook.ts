@@ -16,6 +16,7 @@
  * Owns: the look rig (lights, backdrop, floor, env textures). Must not: touch UI or timeline state.
  */
 import {SpecsFXProductCards} from "./SpecsFXProductCards"
+import {PlateShot, SpecsFXShotPlates} from "./SpecsFXShotPlates"
 import {addVisual, child, planeMesh, pbrMaterial, unlitMaterial} from "./SpecsFXMeshes"
 import {hexToVec3, hexToVec4} from "./SpecsFXData"
 import {sfxLog} from "./SpecsFXLog"
@@ -44,8 +45,16 @@ const PLATES: Record<string, Texture> = {
   emerald: requireAsset("../../SpecsFX/Plates/plate_fizz.png") as Texture,
   sunset: requireAsset("../../SpecsFX/Plates/plate_sunset.png") as Texture,
   noir: requireAsset("../../SpecsFX/Plates/plate_perfume.png") as Texture,
-  frost: requireAsset("../../SpecsFX/Plates/plate_ring_v3.png") as Texture // Christmas velvet display (navy velvet cuff, snow dust, red berries)
+  frost: requireAsset("../../SpecsFX/Shots/ring_hero_s.jpg") as Texture // under the full-frame shots (SHOTS_FROST)
 }
+
+/** Ruby Frost: full-frame Blender shots (product_cards.py "shot" mode, 1080x1920) — a macro rail, then the ring in
+ *  the snow, then a slow pull-out to the packshot with room for the title. gem = the stone's uv in each render. */
+const SHOTS_FROST: PlateShot[] = [
+  {t0: 0, t1: 2.6, tex: requireAsset("../../SpecsFX/Shots/ring_macro_s.jpg") as Texture, z: [1.0, 1.1], y: [0.02, -0.02], gem: [0.5, 0.5], glints: [1.5]},
+  {t0: 2.6, t1: 7.2, tex: requireAsset("../../SpecsFX/Shots/ring_hero_s.jpg") as Texture, z: [1.03, 1.13], y: [0, -0.015], gem: [0.5, 0.5512], glints: [3.6, 6.0]},
+  {t0: 7.2, t1: 99, tex: requireAsset("../../SpecsFX/Shots/ring_wide_s.jpg") as Texture, z: [1.1, 1.0], y: [-0.01, 0], gem: [0.5, 0.6652], glints: [8.6, 10.8]}
+]
 
 export interface LookDef {
   id: string
@@ -68,6 +77,10 @@ export interface LookDef {
   plate?: string
   /** show the product as Blender-rendered image cards (SpecsFXProductCards) while this look runs */
   cards?: boolean
+  /** full-frame Blender shots (product + set together, 1080x1920) shown in clean takes instead of the card */
+  shotPlates?: PlateShot[]
+  /** product node hidden while the shot plates show */
+  shotNode?: string
   /** optional product recolour (glossy tint over the product's own textures), e.g. a pink bottle */
   tint?: string
   /** optional glossy override that keeps the product's own textures (baked/AI meshes come in matte → flat, "plastic" label) */
@@ -160,7 +173,7 @@ export const LOOKS: LookDef[] = [
   {
     id: "frost",
     plate: "frost",
-    cards: true,
+    shotPlates: SHOTS_FROST,
     name: "Ruby frost (jewellery)",
     key: {color: "#e8f0ff", intensity: 1.4, at: [-40, 50, -10], shadow: 0.9},
     rims: [
@@ -300,8 +313,12 @@ export class SpecsFXLook {
   private texCache: {[k: string]: Texture} = {}
 
   private cards: SpecsFXProductCards
+  private plates: SpecsFXShotPlates
+  /** set by the app each frame: true in clean takes / framed stills (full-frame shots only show then) */
+  cleanView = false
   constructor(private product: SceneObject, private camera: SceneObject | null) {
     this.cards = new SpecsFXProductCards(product, () => this.camera)
+    this.plates = new SpecsFXShotPlates(product, () => this.camera, "Product_Ring")
     this.root = global.scene.createSceneObject("SpecsFX_Look")
     const light = (name: string, type: LightType) => {
       const l = child(this.root, name).createComponent("Component.LightSource") as LightSource
@@ -601,6 +618,7 @@ export class SpecsFXLook {
       this.place(d, t, frame)
     }
     this.cards.update(!!d && !!d.cards)
+    this.plates.update(d && d.shotPlates ? d.shotPlates : null, t)
     return !!d
   }
 

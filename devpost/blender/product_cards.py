@@ -595,7 +595,158 @@ sc.render.film_transparent = MODE == "layers"
 sc.cycles.film_transparent_glass = False  # glass refracts the (look-coloured) world: juice stays rich amber
 sc.render.image_settings.color_mode = "RGBA" if MODE == "layers" else "RGB"
 
-if MODE == "glb":
+if MODE == "shot":
+    # FULL-FRAME hero shots (no turntable card): the ring nestled in a full snow surface, rendered at 1080x1920 so the
+    # Lens shows it oversampled (crisp), not upscaled. SHOT = macro | hero | wide (env var). Writes <out>.json with the
+    # ruby's position in frame (u, v from bottom-left) so the Lens can place glints exactly on the stone.
+    import json
+    from bpy_extras.object_utils import world_to_camera_view
+    shot = os.environ.get("SHOT", "hero")
+    sw.hide_render = True
+    for o in list(sc.objects):  # generic product lights off; the jewellery tent (Spark*/Table/GemBack/Strip*) stays
+        if o.type == "LIGHT" and o.name in ("Key", "RimL", "RimR", "Top", "Fill"):
+            o.hide_render = True
+    piv = bpy.data.objects.get("RingTilt")
+    piv.location = (0, 0, -0.14)  # nestled: the lower band sinks into the snow
+    piv.rotation_euler = (0, 0, math.radians(18))
+    bpy.context.view_layer.update()
+    # snow surface: Poly Haven "Snow 02" scan (CC0, devpost/blender/exports/tex/snow_02) -- colour, normal,
+    # roughness + real displacement on a dense mesh; one 2k tile spans ~6 BU (macro-scale powder), plus ice sparkle
+    TEXD = os.path.join(HERE, "exports/tex/snow_02")
+    snow = bpy.data.materials.new("SnowSurf")
+    snow.use_nodes = True
+    nt = snow.node_tree
+    sb = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (11 / 6, 11 / 6, 1)
+    nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+    def img(name, noncolor):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(os.path.join(TEXD, name))
+        if noncolor:
+            n.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(mp.outputs[0], n.inputs["Vector"])
+        return n
+    diff = img("snow_02_diff_2k.jpg", False)
+    tint = nt.nodes.new("ShaderNodeMixRGB")  # cool it slightly: winter light
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Fac"].default_value = 1.0
+    tint.inputs["Color2"].default_value = (*hexc("#e6eeff"), 1)
+    nt.links.new(diff.outputs["Color"], tint.inputs["Color1"])
+    nt.links.new(tint.outputs[0], sb.inputs["Base Color"])
+    rough = img("snow_02_rough_2k.jpg", True)
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")  # ice crystals: tiny mirror-smooth cells = sparkle
+    vor.inputs["Scale"].default_value = 70.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[1].position = 0.08
+    nt.links.new(vor.outputs["Distance"], ramp.inputs[0])
+    rmin = nt.nodes.new("ShaderNodeMath")
+    rmin.operation = "MINIMUM"
+    nt.links.new(rough.outputs["Color"], rmin.inputs[0])
+    nt.links.new(ramp.outputs[0], rmin.inputs[1])
+    nt.links.new(rmin.outputs[0], sb.inputs["Roughness"])
+    nor = img("snow_02_nor_gl_2k.jpg", True)
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = 1.2
+    nt.links.new(nor.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], sb.inputs["Normal"])
+    sb.inputs["Subsurface Weight"].default_value = 0.3
+    sb.inputs["Subsurface Radius"].default_value = (0.012, 0.016, 0.024)
+    bpy.ops.mesh.primitive_plane_add(size=11, location=(0, -1.5, 0))
+    surf = bpy.context.object
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.subdivide(number_cuts=420)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    dtex = bpy.data.textures.new("snowdisp", "IMAGE")
+    dtex.image = bpy.data.images.load(os.path.join(TEXD, "snow_02_disp_2k.png"))
+    dtex.extension = "REPEAT"
+    dtex.repeat_x = dtex.repeat_y = 2  # 11 BU plane / ~6 BU tile
+    dd = surf.modifiers.new("scan", "DISPLACE")
+    dd.texture = dtex
+    dd.texture_coords = "UV"
+    dd.strength = 0.12
+    dd.mid_level = 0.5
+    t1 = bpy.data.textures.new("drift", "CLOUDS")
+    t1.noise_scale = 0.9
+    d1 = surf.modifiers.new("disp", "DISPLACE")
+    d1.texture = t1
+    d1.strength = 0.18
+    d1.mid_level = 0.55
+    surf.data.materials.append(snow)
+    bpy.ops.object.shade_smooth()
+    import random
+    # (snow grains on the halo read as pearls at this scale: none)
+    random.seed(3)
+    gem = bpy.data.objects["Gem"]
+    gpos = gem.matrix_world.translation.copy()
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
+    g0 = bpy.context.object
+    g0.data.materials.append(bpy.data.materials.get("SnowSurf"))
+    for i in range(0):
+        a = random.uniform(0, 2 * math.pi)
+        rr = random.uniform(0.215, 0.25)
+        o = g0.copy()
+        o.data = g0.data
+        sc.collection.objects.link(o)
+        o.location = gpos + Vector((rr * math.cos(a), rr * math.sin(a), random.uniform(0.0, 0.035)))
+        k = random.uniform(0.004, 0.011)
+        o.scale = (k, k, k)
+    bpy.data.objects.remove(g0)
+    # light: soft overcast top light (refs A/B) + low cool rake for the snow's grain + the gem tent for sparkle
+    area("Overcast", (0.4, 0.6, 4.0), (0, 0, 0), 90, 5.0, "#eef3ff")
+    area("Rake", (-4.0, -0.5, 0.45), (0, 0, 0.05), 420, 1.2, "#b8ccff")
+    area("Warm", (2.5, 1.5, 1.6), gpos, 90, 0.8, "#ffd8b0")  # Cartier warmth on the metal
+    bg.inputs["Strength"].default_value = 0.15
+    # diamonds only read white if they reflect something bright: glossy rays see the sky 10x brighter than diffuse
+    wo = next(n for n in wn.nodes if n.type == "OUTPUT_WORLD")
+    src = wo.inputs["Surface"].links[0].from_socket
+    gl_bg = wn.nodes.new("ShaderNodeBackground")
+    gl_bg.inputs["Strength"].default_value = 1.6
+    wn.links.new(env.outputs[0], gl_bg.inputs["Color"])  # raw (neutral) sky: white diamonds, not blue beads
+    glp = wn.nodes.new("ShaderNodeLightPath")
+    gmix = wn.nodes.new("ShaderNodeMixShader")
+    wn.links.new(glp.outputs["Is Glossy Ray"], gmix.inputs["Fac"])
+    wn.links.new(src, gmix.inputs[1])
+    wn.links.new(gl_bg.outputs[0], gmix.inputs[2])
+    wn.links.new(gmix.outputs[0], wo.inputs["Surface"])
+    for o in sc.objects:  # the gem tent is for the stone, not the snow: keep it small
+        if o.type == "LIGHT" and o.name.startswith("Spark"):
+            o.data.energy *= 0.5
+    # cameras per shot (9:16, 1080x1920)
+    if shot == "macro":
+        target = gpos + Vector((0, 0, 0.0))
+        cam.location = target + Vector((0.15, 0.85, 0.75))
+        cam.data.lens = 105
+        fstop = 0.6
+    elif shot == "wide":
+        target = gpos - Vector((0, 0, 0.2))
+        cam.location = target + Vector((0.3, 3.2, 3.0))
+        cam.data.lens = 50
+        fstop = 3.0
+    else:
+        target = gpos - Vector((0, 0, 0.12))
+        cam.location = target + Vector((0.25, 2.3, 1.9))
+        cam.data.lens = 58
+        fstop = 2.4
+    aim(cam, target)
+    if shot == "wide":  # leave the lower third for the title: aim a bit below the ring so it sits higher
+        aim(cam, target - Vector((0, 0, 0.55)))
+    cam.data.dof.use_dof = True
+    cam.data.dof.focus_object = gem
+    cam.data.dof.aperture_fstop = fstop
+    sc.view_settings.exposure = -1.5  # snow is the brightest thing in frame: keep grain + the ruby's colour
+    q = os.environ.get("QUICK") == "1"
+    sc.render.resolution_x, sc.render.resolution_y = (540, 960) if q else (1080, 1920)
+    sc.cycles.samples = 48 if q else 128
+    sc.render.filepath = OUT
+    bpy.context.view_layer.update()
+    uv = world_to_camera_view(sc, cam, gem.matrix_world.translation)
+    json.dump({"shot": shot, "gem": [round(uv.x, 4), round(uv.y, 4)]}, open(os.path.splitext(OUT)[0] + ".json", "w"))
+    bpy.ops.render.render(write_still=True)
+    print("rendered", OUT, "gem uv", uv.x, uv.y)
+elif MODE == "glb":
     # light real-time mesh for the Lens product (replaces the 5 MB AI meshes): 0.22 m tall, base at 0, glTF front = -Y.
     # Transmission/volume do not survive glTF → Lens, so the glass becomes glossy amber and the juice is dropped.
     for o in list(bpy.data.objects):

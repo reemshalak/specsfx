@@ -2113,6 +2113,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       }
       let lookOn = false
       if (this.look) {
+        this.look.cleanView = this.isCleanTake
         lookOn = this.look.update(live && lk ? lk.pid.substring(5) : null, lk ? s.time - lk.start : 0, this.limeBurst ? this.limeBurst.camFrame : null)
       }
       if (this.userMusic) this.userMusic.update(s.playing, s.time)

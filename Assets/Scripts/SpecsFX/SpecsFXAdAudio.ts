@@ -12,7 +12,7 @@ import {sfxLog} from "./SpecsFXLog"
 // post (devpost/sound), and the Lens plays the cues only.
 /** [time s, cue scene-object name] per look — on the beats of each look's ritual (see SpecsFXRitual / Frost) */
 const CUES: Record<string, [number, string][]> = {
-  frost: [[1.5, "Glitter Long 1"], [3.3, "Glitter Short 1"], [7.2, "Glitter Short 2"], [9.6, "Glitter Long 2"], [10.8, "Glitter Short 3"]],
+  frost: [[1.5, "Glitter Long 1"], [3.6, "Glitter Short 1"], [6.0, "Glitter Short 2"], [8.6, "Glitter Long 2"], [10.8, "Glitter Short 3"]], // on the shot-plate glints (SpecsFXLook SHOTS_FROST)
   blush: [[1.25, "Tap Jump"], [1.7, "Glitter Long 3"], [3.4, "Glitter Short 4"], [9.2, "Glitter Long 2"]],
   noir: [[1.7, "Bubble High"], [4.4, "Glitter Short 2"], [9.2, "Glitter Long 1"]],
   emerald: [[0.9, "Tap Click 3"], [1.8, "Bubble Low"], [4.0, "Bubble Mid"], [8.6, "Upgrade"]],

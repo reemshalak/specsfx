@@ -22,7 +22,7 @@ const N_GLINT = 3
 const GLINTS = [3.3, 7.2, 10.8]
 /** gem centre on the ring model: 0.79 of the 0.95 dm Blender ring, which is 0.22 product-node units tall */
 const GEM_H = 0.22 * (0.79 / 0.95)
-const ORDER_BEHIND = 150, ORDER_FRONT = 220
+const ORDER_BEHIND = 190, ORDER_FRONT = 220 // behind = after the shot plate (180), before the product card (200)
 
 interface Sprite {
   obj: SceneObject
@@ -124,48 +124,7 @@ export class SpecsFXFrost {
       place(this.fall[i], at(x, y, zr), size, a, snow, 0, near ? 1.5 : 1.15)
     }
 
-    // 2. the gust: powder bursts off the ring and drifts down-wind (+x)
-    const T0 = 1.5
-    for (let i = 0; i < N_GUST; i++) {
-      const ts = T0 + rnd(i, 10) * 0.25
-      const tau = t - ts
-      if (tau < 0 || tau > 4) {
-        this.gust[i].obj.enabled = false
-        continue
-      }
-      const ang = rnd(i, 11) * Math.PI * 2
-      const lift = 0.35 + 0.65 * rnd(i, 12)
-      const v = new vec3(Math.cos(ang) * 0.7 + 0.9, lift * 1.1, Math.sin(ang) * 0.7).uniformScale(9 + 10 * rnd(i, 13))
-      const drag = 3.0
-      const travel = (1 - Math.exp(-drag * tau)) / drag
-      const p0 = new vec3((rnd(i, 14) - 0.5) * 4, 0.5 + rnd(i, 15) * 3, (rnd(i, 16) - 0.5) * 3)
-      const p = p0.add(v.uniformScale(travel)).add(new vec3(2.2 * tau, -0.6 * tau * tau, 0))
-      const size = (2.0 + 4.0 * rnd(i, 17)) * (1 + 1.1 * tau)
-      const a = 0.85 * clamp01(tau / 0.06) * (1 - clamp01(tau / 4)) * (1 - clamp01(tau / 4))
-      place(this.gust[i], at(p.x, p.y, p.z), size, a, snow)
-    }
-
-    // 3. glints on the ruby (and two prongs), on the beat
-    let gem = at(0, 7.2, 0)
-    if (this.ring) {
-      const rt = this.ring.getTransform()
-      gem = rt.getWorldPosition().add(rt.getWorldRotation().multiplyVec3(vec3.up()).uniformScale(GEM_H * rt.getWorldScale().y))
-    }
-    gem = gem.add(toEye.uniformScale(1.0 * k)) // just in front of the stone
-    for (let g = 0; g < N_GLINT; g++) {
-      let best = 0, rot = 0
-      for (const t0 of GLINTS) {
-        const u = (t - t0 - g * 0.12) / 0.55
-        if (u >= 0 && u <= 1) {
-          best = Math.sin(u * Math.PI)
-          rot = u * 0.6
-        }
-      }
-      const off = g === 0 ? vec3.zero() : right.uniformScale((g === 1 ? -1.6 : 1.7) * k).add(f.up.uniformScale((g === 1 ? -0.6 : 0.5) * k))
-      const size = (g === 0 ? 15 : 5) * best
-      this.glint[g].rmv.setRenderOrder(ORDER_FRONT + 5)
-      place(this.glint[g], gem.add(off), size, best, g === 0 ? new vec3(1, 0.93, 0.95) : new vec3(0.9, 0.95, 1), rot)
-      this.glint[g].rmv.setRenderOrder(ORDER_FRONT + 5)
-    }
+    for (const g of this.gust) g.obj.enabled = false
+    for (const g of this.glint) g.obj.enabled = false
   }
 }

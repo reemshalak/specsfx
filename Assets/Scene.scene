@@ -17,9 +17,9 @@
     - !<own> 57f24943-415b-4702-a316-b8deddac0ac0
     - !<own> 4150e709-f9ac-4205-bc3c-39b339786d2d
     - !<own> d010a697-d3a0-47f4-87dd-db822ca19fa2
-    - !<own> f0f4aaac-afd6-420f-ba21-468867d363c5
     - !<own> 790757c1-311e-4fd6-810e-3b360d6a3f49
     - !<own> 2a22a459-7492-4e4f-9326-f3cb62abd9dc
+    - !<own> 08812b6e-f4b9-4b7d-8822-9309a3eea94e
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -108,22 +108,6 @@
     []
   Components:
     - !<own> 4d11d15b-bb3a-4565-8722-2ee96f7daf45
-- !<ScriptComponent/00d0c9aa-93c6-4402-b5ae-146836a49067>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 3f29a835-c3ea-4438-a2f7-2b68f475f640
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/015c5124-ae0a-4fd9-8da8-b259067a888d>
   PrefabRemaps:
     []
@@ -256,6 +240,22 @@
     []
   Components:
     []
+- !<ScriptComponent/02d946f4-8dce-4927-9a29-1a220657eada>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 3f29a835-c3ea-4438-a2f7-2b68f475f640
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/02df4da1-1411-43ed-bcc8-28594f0fff07>
   PrefabRemaps:
     []
@@ -795,6 +795,21 @@
     - !<own> a739dfdb-686a-4124-9ed7-1dfefa0148a6
   Components:
     []
+- !<SceneObject/08812b6e-f4b9-4b7d-8822-9309a3eea94e>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 02d946f4-8dce-4927-9a29-1a220657eada
 - !<SceneObject/08ca41a4-2ca6-4cef-ab79-93cfe8390a39>
   PrefabRemaps:
     []
@@ -18475,21 +18490,6 @@
     []
   Components:
     - !<own> b2f91e3b-39e0-40ea-9406-1f5ac4cdf071
-- !<SceneObject/f0f4aaac-afd6-420f-ba21-468867d363c5>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 00d0c9aa-93c6-4402-b5ae-146836a49067
 - !<RenderMeshVisual/f11a2786-dae0-44ce-8787-1cf5eddba0bb>
   PrefabRemaps:
     []
