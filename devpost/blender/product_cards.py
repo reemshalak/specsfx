@@ -754,8 +754,22 @@ if MODE == "shot":
     cam.data.dof.focus_object = gem
     cam.data.dof.aperture_fstop = fstop
     sc.view_settings.exposure = -1.5  # snow is the brightest thing in frame: keep grain + the ruby's colour
+    if os.environ.get("ENVBAKE") == "1":
+        # the stills' world as an equirect for the live ring's reflections (SpecsFXLook jewel env): snow + HDRI + the
+        # jewellery lights, seen from the stone, with the ring itself hidden
+        for o in sc.objects:
+            if o.type == "MESH" and any(m and m.name in ("Silver", "Ruby", "Diamond") for m in o.data.materials):
+                o.hide_render = True
+        cam.data.type = "PANO"
+        try:
+            cam.data.panorama_type = "EQUIRECTANGULAR"
+        except Exception:
+            cam.data.cycles.panorama_type = "EQUIRECTANGULAR"
+        cam.data.dof.use_dof = False
+        cam.location = gpos + Vector((0, 0, 0.05))
+        cam.rotation_euler = (math.pi / 2, 0, 0)
     q = os.environ.get("QUICK") == "1"
-    sc.render.resolution_x, sc.render.resolution_y = (540, 960) if q else (1080, 1920)
+    sc.render.resolution_x, sc.render.resolution_y = (512, 256) if os.environ.get("ENVBAKE") == "1" else (540, 960) if q else (1080, 1920)
     sc.cycles.samples = 48 if q else 128
     sc.render.filepath = OUT
     bpy.context.view_layer.update()
@@ -780,6 +794,13 @@ elif MODE == "gem":
             bpy.data.objects.remove(o)
     c = gem.matrix_world.translation.copy()
     rg = max(gem.dimensions.x, gem.dimensions.y) / 2
+    # the stills' ruby glows because bright snow lights it from below and behind: thinner absorption + a big white
+    # bounce under the stone (the live ring sits in white snow, so this is the matching light)
+    va = next((n for n in bpy.data.materials["Ruby"].node_tree.nodes if n.type == "VOLUME_ABSORPTION"), None)
+    if va:
+        va.inputs["Density"].default_value = float(os.environ.get("GEM_DENSITY", "4"))
+    if float(os.environ.get("GEM_BOUNCE", "0")) > 0:
+        area("SnowBounce", tuple(c + Vector((0, 0, -1.2))), tuple(c), float(os.environ["GEM_BOUNCE"]), 2.5, "#f2f6ff")
     sc.render.film_transparent = True
     sc.render.image_settings.color_mode = "RGBA"  # without it the transparent film is written as black
     sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get("GEM_PX", "192"))

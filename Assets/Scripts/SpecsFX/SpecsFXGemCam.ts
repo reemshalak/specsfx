@@ -4,7 +4,7 @@
  * A real-time Lens cannot refract light through a cut stone, so the live ruby rendered as flat red paint. Here the
  * stone shows the REAL glass ruby instead: devpost/blender/product_cards.py (mode "gem") renders it in Cycles —
  * refraction, absorption, the jewellery tent's facet flashes, the snowy-forest HDRI — from 6 elevations x 4 azimuths
- * (a round brilliant repeats every 45 deg) into Assets/SpecsFX/Cards/gem_ruby_v2.png (192 px cells, rows = elevation).
+ * (a round brilliant repeats every 45 deg) into Assets/SpecsFX/Cards/gem_ruby_v3.png, graded by devpost/blender/gem_grade.sh (192 px cells, rows = elevation).
  * Every frame the view direction is measured against the live stone's table normal; the matching cells are shown on
  * a quad in the camera's image plane, rolled so the table normal points "up" as in the bake, and the two nearest
  * elevations cross-fade. As the studio camera orbits, the facets light up and go dark like a real stone.
@@ -14,8 +14,11 @@
 import {addVisual, child, planeMesh, unlitMaterial} from "./SpecsFXMeshes"
 import {sfxLog} from "./SpecsFXLog"
 
-const TEX_GEM = requireAsset("../../SpecsFX/Cards/gem_ruby_v2.png") as Texture
+const TEX_GEM = requireAsset("../../SpecsFX/Cards/gem_ruby_v3.png") as Texture
 const TEX_STAR = requireAsset("../../SpecsFX/VFX/sprite_star.png") as Texture
+const TEX_SOFT = requireAsset("../../SpecsFX/VFX/sprite_soft.png") as Texture
+/** soft contact shadow where the band enters the snow: snow-bed mound top + footprint, in Product_Ring units */
+const SNOW_TOP = 0.031, SHADOW_W = 0.16, SHADOW_D = 0.09
 // must match product_cards.py gem mode (GEM_EL / GEM_AZ) and the atlas packing (4 columns x 6 rows)
 const ELS = [10, 26, 42, 58, 74, 90]
 const N_AZ = 4, AZ_STEP = 11.25, COLS = 4, ROWS = 6
@@ -38,6 +41,7 @@ export class SpecsFXGemCam {
   private root: SceneObject | null = null
   private quads: Quad[] = []
   private twinkles: {obj: SceneObject; mat: Material}[] = []
+  private shadow: SceneObject | null = null
   private gem: SceneObject | null = null
   private gemVis: RenderMeshVisual | null = null
   private on = false
@@ -71,6 +75,9 @@ export class SpecsFXGemCam {
       addVisual(o, mb.getMesh(), mat).setRenderOrder(ORDER + k)
       this.quads.push({obj: o, mb, mat, cell: -1})
     }
+    this.shadow = child(this.root, "ContactShadow")
+    const sm = unlitMaterial(new vec4(0.02, 0.03, 0.08, 0.42), {tex: TEX_SOFT, blend: BlendMode.Normal, twoSided: true, depthWrite: false})
+    addVisual(this.shadow, planeMesh(1, 1), sm).setRenderOrder(ORDER - 20)
     for (let i = 0; i < HALO_N; i++) {
       const o = child(this.root, "Twinkle" + i)
       const mat = unlitMaterial(new vec4(1, 1, 1, 0), {tex: TEX_STAR, blend: BlendMode.Normal, twoSided: true, depthWrite: false})
@@ -163,20 +170,32 @@ export class SpecsFXGemCam {
     this.quads[0].mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
     this.quads[1].mat.mainPass.baseColor = new vec4(1, 1, 1, sm)
 
+    // contact shadow: a soft dark ellipse on the snow under the ring (the stills' snow is shadowed where the band sinks)
+    let ringNode: SceneObject | null = this.gem
+    while (ringNode && ringNode.name !== "Product_Ring") ringNode = ringNode.getParent()
+    if (ringNode && this.shadow) {
+      const rt = ringNode.getTransform()
+      const rr = rt.getWorldRotation()
+      const ks = rt.getWorldScale().y
+      const st = this.shadow.getTransform()
+      st.setWorldPosition(rt.getWorldPosition().add(rr.multiplyVec3(vec3.up()).uniformScale(SNOW_TOP * ks)))
+      st.setWorldRotation(rr.multiply(quat.angleAxis(-Math.PI / 2, vec3.right())))
+      st.setWorldScale(new vec3(SHADOW_W * ks, SHADOW_D * ks, 1))
+    }
     // halo diamonds: each twinkles at its own viewing angles (a hard flash, like a facet catching the light)
     for (let i = 0; i < HALO_N; i++) {
       const a = (i * 2 * Math.PI) / HALO_N
       const p = c.add(ax.uniformScale(Math.cos(a) * HALO_R * r)).add(ay.uniformScale(Math.sin(a) * HALO_R * r)).add(n.uniformScale(HALO_Y * r))
       const phase = Math.sin(i * 12.9898) * 43758.5453
       const w = Math.sin(deg(Math.atan2(vp.dot(ay), vp.dot(ax))) * 0.21 + el * 0.13 + (phase - Math.floor(phase)) * 6.283)
-      const g = Math.pow(Math.max(0, w), 14)
+      const g = Math.pow(Math.max(0, w), 7) // bright white sparkle, as in the stills
       const t = this.twinkles[i]
       t.obj.enabled = g > 0.02
       if (!t.obj.enabled) continue
       const tr = t.obj.getTransform()
       tr.setWorldPosition(p.add(v.uniformScale(0.15 * r)))
       tr.setWorldRotation(ct.getWorldRotation().multiply(quat.angleAxis(i * 0.7, vec3.forward())))
-      const sz = 0.55 * r * (0.4 + 0.6 * g)
+      const sz = 0.8 * r * (0.45 + 0.55 * g)
       tr.setWorldScale(new vec3(sz, sz, sz))
       t.mat.mainPass.baseColor = new vec4(1, 1, 1, g)
     }

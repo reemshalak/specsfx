@@ -87,10 +87,12 @@ const MOVES: {[style: string]: Shot[]} = {
   // One continuous orbit direction so the cuts feel like one camera moving around the piece.
   frost: [
     // high angles are NEGATIVE pitch here (positive pitch drops the eye below the snow line)
-    [0, 2.4, [24, 0, 25, -38, 0], [19, 0, 5, -42, 0], "cut", 0],
-    [2.4, 5.4, [50, 0, -50, -10, 0], [46, 0, 30, -12, 0], "cut", 0],
-    [5.4, 8.2, [50, 0, 130, -22, 0], [48, 0, 215, -28, 0], "whip", 0],
-    [8.2, 12.5, [58, 0, 345, -45, 0], [62, 4, 360, -80, 0], "cut", 0]
+    // framing copied from the Cycles stills: macro with the ruby filling the frame, the ring at ~60% of the frame
+    // low in the snow, a 3/4 from behind, then the top-down end card (ring upper half, title below)
+    [0, 2.4, [8.5, 0, 25, -44, 0], [7, 0, 8, -48, 0], "cut", 0],
+    [2.4, 5.0, [19, 0, -25, -34, 0], [17, 0, 10, -36, 0], "cut", 0],
+    [5.0, 7.6, [24, 1, 160, -8, 0], [23, 1, 200, -10, 0], "cut", 0],
+    [7.6, 12.5, [34, 0, 350, -60, 0], [32, 4, 360, -84, 0], "cut", 0]
   ],
   // can (anchor: Coke Zero 3D): HOOK macro on the tab → RITUAL can opens, ribbon erupts → WORLD coil + bubbles orbit → low hero → packshot
   sunset: [

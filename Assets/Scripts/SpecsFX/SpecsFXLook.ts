@@ -80,6 +80,9 @@ export interface LookDef {
   gloss?: {rough: number; metal: number}
   /** live jewellery: the ring's Silver / Diamond / Ruby meshes get studio PBR (lit by the look's lights + envmap) */
   jewel?: boolean
+  /** baked equirect for the envmap (instead of the procedural studio HDRI) and a backdrop image (instead of the gradient) */
+  envTex?: Texture
+  backdropTex?: Texture
 }
 
 export const LOOKS: LookDef[] = [
@@ -168,6 +171,10 @@ export const LOOKS: LookDef[] = [
   {
     id: "frost",
     jewel: true,
+    // the Cycles stills' world, baked from product_cards.py (ENVBAKE=1): snowy forest + scanned snow + tent sparkles,
+    // and its horizon blurred as the backdrop (the real-time stand-in for the stills' depth of field)
+    envTex: requireAsset("../../SpecsFX/Plates/env_snow_v3.jpg") as Texture,
+    backdropTex: requireAsset("../../SpecsFX/Plates/bd_snow.jpg") as Texture,
     // live 3D: the real-time ring (RubyRing_v2.glb) in a scanned-snow bed (SnowBed.glb), lit by these lights and
     // filmed by the studio camera (limecam MOVES.frost); no pre-rendered plates
     name: "Ruby frost (jewellery)",
@@ -371,7 +378,7 @@ export class SpecsFXLook {
    *  envmap is on; the simple studio PBR does not) and tunes them: mirror silver, diamonds as tiny mirrors that flash
    *  as the camera moves, the ruby half-metal so its facets catch the lights. Restored with the tint. */
   private jewelMaterials(): void {
-    const tune: {[k: string]: [number, number]} = {Silver: [0.12, 1], Diamond: [0.02, 1], Ruby: [0.03, 0.8], Snow: [0.8, 0]} // [roughness, metallic]
+    const tune: {[k: string]: [number, number]} = {Silver: [0.05, 1], Diamond: [0.0, 1], Ruby: [0.03, 0.8], Snow: [0.8, 0]} // [roughness, metallic]
     let n = 0
     const walk = (o: SceneObject) => {
       const t = tune[o.name]
@@ -586,14 +593,14 @@ export class SpecsFXLook {
       // Only jewellery looks turn it on, so the other looks keep the lighting they were tuned with.
       ;(this.env as any).useEnvmap = !!d.jewel
       try {
-        const t = this.texFor("env", d)
+        const t = d.envTex ?? this.texFor("env", d)
         ;(this.env as any).diffuseEnvmapTexture = t
         ;(this.env as any).specularEnvmapTexture = t
       } catch (e) {
         sfxLog("VFX", "env texture not applied: " + e)
       }
     }
-    this.backdropMat.mainPass.baseTex = d.plate && PLATES[d.plate] ? PLATES[d.plate] : this.texFor("bd", d)
+    this.backdropMat.mainPass.baseTex = d.plate && PLATES[d.plate] ? PLATES[d.plate] : d.backdropTex ?? this.texFor("bd", d)
     const fc = hexToVec4(d.floor.color)
     this.floorMat.mainPass.baseColor = fc
     this.floorMat.mainPass.roughness = d.floor.rough

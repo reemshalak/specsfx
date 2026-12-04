@@ -63,7 +63,11 @@ ni.image = bpy.data.images.load(os.path.join(TEX, os.environ.get("SNOW_TEX", "51
 ni.image.colorspace_settings.name = "Non-Color"
 nm = nt.nodes.new("ShaderNodeNormalMap")
 nt.links.new(ni.outputs["Color"], nm.inputs["Color"])
-nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+if os.environ.get("SNOW_NORMAL", "1") == "1":  # off: low-res normal maps drew bright veins in the Lens
+    nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+else:
+    nt.nodes.remove(nm)
+    nt.nodes.remove(ni)
 b.inputs["Roughness"].default_value = 0.75
 me.materials.append(m)
 
