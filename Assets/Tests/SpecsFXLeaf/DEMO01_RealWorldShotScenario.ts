@@ -22,6 +22,7 @@ export class DEMO01_RealWorldShotScenario extends Scenario {
     await ix.tap("Btn_Start", pace)
     await ix.tap("Btn_Mode_real", pace)
     await ix.tap("Btn_Product_can", pace)
+    app().onboarding.showLook("crash")
     await ix.tap("Btn_Look_crash", pace * 2)
     // the floor reticle follows the view; place where it shows
     await waitUntil(() => obj("SpecsFX_PlaceReticle").enabled, 4000, () => "reticle not shown")

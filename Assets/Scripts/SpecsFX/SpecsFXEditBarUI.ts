@@ -23,8 +23,8 @@ const ICONS: {[k: string]: Texture} = {
   shading: requireAsset("../../Icons/deployed_code.png") as Texture,
   outliner: requireAsset("../../Icons/account_tree.png") as Texture,
   panels: requireAsset("../../Icons/dashboard.png") as Texture,
-  guide: requireAsset("../../Icons/sentiment_satisfied.png") as Texture,
-  clean: requireAsset("../../Icons/hide_source.png") as Texture
+  guide: requireAsset("../../Icons/support_agent.png") as Texture,
+  clean: requireAsset("../../Icons/visibility_off.png") as Texture
 }
 
 export type EditAction = "undo" | "redo" | "duplicate" | "delete" | "shading" | "outliner" | "panels" | "guide" | "clean"
@@ -53,7 +53,7 @@ export class SpecsFXEditBarUI {
         const b = button(flexChild(r, "Cell_" + it[0], BTN_W, BTN_H), "Btn_Edit_" + it[0], it[1], BTN_W, BTN_H, () => this.onAction(it[0]), {
           shape: "Capsule",
           icon: ICONS[it[0]],
-          role: "Caption",
+          role: "Callout",
           iconSize: 1.7
         })
         this.buttons[it[0]] = b

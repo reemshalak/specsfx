@@ -10,12 +10,14 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import animate from "SpectaclesInteractionKit.lspkg/Utils/animate"
-import {BACKDROPS, ProductId, TEMPLATES} from "./SpecsFXData"
+import {BACKDROPS, ProductId, TEMPLATES, TemplateDef} from "./SpecsFXData"
 import {INK2, INK3, IRIDESCENT, ON_LIGHT, button, flexBox, flexChild, frameWindow, icon, makeText, roundedRect, so, stack} from "./SpecsFXKitUI"
+import {ICON_CAPTURE, PRODUCT_THUMB, TEMPLATE_THUMB, picture, shortName} from "./SpecsFXThumbs"
 
-const ICON_PRODUCT = requireAsset("../../Icons/inventory_2.png") as Texture
 const ICON_PHOTO = requireAsset("../../Icons/add_a_photo.png") as Texture
-const ICON_WAND = requireAsset("../../Icons/wand_stars.png") as Texture
+const ICON_WAND = requireAsset("../../Icons/stars_2.png") as Texture
+const ICON_PREV = requireAsset("../../Icons/chevron_left.png") as Texture
+const ICON_NEXT = requireAsset("../../Icons/chevron_right.png") as Texture
 
 @component
 export class SpecsFXOnboardingUI extends BaseScriptComponent {
@@ -35,7 +37,7 @@ export class SpecsFXOnboardingUI extends BaseScriptComponent {
   welcomeTitle: string = "Welcome to SpecsFX"
   @input
   @hint("Welcome line under the title")
-  welcomeBody: string = "A spatial CGI studio for your glasses. Put a product in your room, light it, add VFX and shoot it."
+  welcomeBody: string = "Make a 12-second product ad in your room: pick a product and a look, then press Record."
   @input
   @hint("Placement hint text (step 4)")
   placeHint: string = "Pinch the glowing spot to place your product"
@@ -148,64 +150,105 @@ export class SpecsFXOnboardingUI extends BaseScriptComponent {
       const row = flexBox(pane, "Modes", "row", W - 4, 12, {gap: 1.4, justify: FlexJustify.Center, align: FlexAlign.Center})
       const cw = (W - 4 - 1.4) / 2
       const modes: ["studio" | "real", string, string][] = [
-        ["studio", "Studio", "Backdrop walls, studio lights, a clean set"],
-        ["real", "Real world", "Your floor and tables: drops, floods, breaks"]
+        ["studio", "Studio", "A virtual set with backdrop and lights"],
+        ["real", "My room", "Your real floor or table is the set"]
       ]
       for (const m of modes) {
         const cell = flexChild(row, "Mode_" + m[0], cw, 11)
         roundedRect(cell, "Bg", cw, 11, {colors: m[0] === "real" ? ["#c4efff", "#d9f7e8"] : [IRIDESCENT[0], IRIDESCENT[1]], radius: 1.6, alpha: 1})
         button(cell, "Btn_Mode_" + m[0], "", cw, 11, () => this._onMode.invoke(m[0]), {style: "Ghost"})
-        stack(cell, cw - 2, 9, [
-          {text: m[1], role: "Headline1", h: 3, color: ON_LIGHT},
-          {text: m[2], role: "Caption", h: 3.4, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75), wrap: true}
+        // a picture of each mode: the clean studio set vs a can on your real floor
+        picture(cell, TEMPLATE_THUMB[m[0] === "real" ? "crash" : "clean"], cw - 1.2, 5.4, new vec3(0, 2.4, 0.12))
+        const txt = so(cell, "Txt", new vec3(0, -3, 0))
+        stack(txt, cw - 2, 4.4, [
+          {text: m[1], role: "Headline2", h: 2.2, color: ON_LIGHT},
+          {text: m[2], role: "Caption", h: 2, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75), wrap: true}
         ])
       }
       this.dots(pane, 1)
     } else if (step === 2) {
       makeText(flexChild(pane, "Title", W - 4, 3), "What are we shooting?", "Headline1", W - 4, 3)
-      makeText(flexChild(pane, "Body", W - 4, 2.6), "Pick a sample, or turn a product photo into 3D (Tripo3D).", "Body", W - 4, 2.6, {color: INK2})
+      makeText(flexChild(pane, "Body", W - 4, 2.6), "Pick a sample product, or turn a photo of yours into 3D.", "Body", W - 4, 2.6, {color: INK2})
       const row = flexBox(pane, "Choices", "row", W - 4, 9, {gap: 1.2, justify: FlexJustify.Center, align: FlexAlign.Center})
       const items: [ProductId, string, Texture][] = [
-        ["serum", "Serum", ICON_PRODUCT],
-        ["can", "Soda can", ICON_PRODUCT],
-        ["perfume", "Perfume", ICON_PRODUCT],
-        ["photo", "From photo", ICON_PHOTO]
+        ["serum", "Serum", PRODUCT_THUMB.serum],
+        ["can", "Soda can", PRODUCT_THUMB.can],
+        ["perfume", "Perfume", PRODUCT_THUMB.perfume],
+        ["photo", "My photo", ICON_PHOTO]
       ]
       const cw = (W - 4 - 3 * 1.2) / 4
       for (const it of items) {
         const cell = flexChild(row, "Cell_" + it[0], cw, 8.4)
         const b = button(cell, "Btn_Product_" + it[0], "", cw, 8.4, () => this._onProduct.invoke(it[0]), {toggle: true})
         b.onInitialized.add(() => (b.isOn = it[0] === this.selected))
-        stack(cell, cw - 0.4, 7, [
-          {text: "", role: "Caption", h: 3.2, icon: it[2], iconSize: 3},
-          {text: it[1], role: "Caption", h: 2}
-        ])
+        if (it[0] === "photo") icon(cell, it[2], 3, new vec3(0, 1, 0.15))
+        else picture(cell, it[2], 4, 6, new vec3(0, 0.9, 0.5))
+        makeText(cell, it[1], "Subheadline", cw - 0.4, 2, {z: 0.15}).getSceneObject().getTransform().setLocalPosition(new vec3(0, -3.1, 0.15))
       }
       this.dots(pane, 2)
     } else {
-      makeText(flexChild(pane, "Title", W - 4, 3), "How do you want to start?", "Headline1", W - 4, 3)
-      button(flexChild(pane, "NewRow", W - 4, 3.6), "Btn_Look_empty", "+  Start new (empty timeline)", W - 10, 3.4, () => this._onLook.invoke("empty"), {
-        shape: "Capsule",
-        style: "Primary",
-        role: "Subheadline"
-      })
-      makeText(flexChild(pane, "Body", W - 4, 1.8), "or start from a template", "Caption", W - 4, 1.8, {color: INK2})
-      const grid = flexBox(pane, "Looks", "row", W - 4, 10.2, {gap: 1, wrap: true, justify: FlexJustify.Center, align: FlexAlign.Center})
-      const lookCols = TEMPLATES.length > 4 ? 3 : 2
-      const tw = (W - 4 - (lookCols - 1)) / lookCols - 0.1
-      for (const t of TEMPLATES) {
-        const cell = flexChild(grid, "Look_" + t.id, tw, 4.6)
-        const bd = BACKDROPS.filter((b) => b.id === t.backdrop)[0]
-        const colors = t.backdrop === "irid" ? IRIDESCENT : [bd.swatch[0], bd.swatch[1]]
-        roundedRect(cell, "Swatch", tw, 4.6, {colors, radius: 1.2, alpha: 1})
-        button(cell, "Btn_Look_" + t.id, "", tw, 4.6, () => this._onLook.invoke(t.id), {style: "Ghost"})
-        stack(cell, tw - 1.6, 4.2, [
-          {text: t.name, role: "Subheadline", h: 2, align: "left", color: ON_LIGHT},
-          {text: t.sub, role: "Caption", h: 1.8, align: "left", color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75)}
-        ])
+      makeText(flexChild(pane, "Title", W - 4, 3), "Pick a look", "Headline1", W - 4, 3)
+      makeText(flexChild(pane, "Body", W - 4, 1.8), "Each look sets the backdrop, lights and effects. You can change everything later.", "Caption", W - 4, 1.8, {color: INK2})
+      // 4 looks per page (CapCut / Spline style picture cards), ‹ › to page
+      const per = 4
+      const looks = this.orderedLooks()
+      const pages = Math.ceil(looks.length / per)
+      this.lookPage = Math.max(0, Math.min(pages - 1, this.lookPage))
+      const gap = 1
+      const tw = (W - 4 - (per - 1) * gap) / per
+      const ph = tw * 0.625
+      const th = ph + 3.4
+      const grid = flexBox(pane, "Looks", "row", W - 4, th, {gap, justify: FlexJustify.Start, align: FlexAlign.Center})
+      for (const t of looks.slice(this.lookPage * per, this.lookPage * per + per)) {
+        const cell = flexChild(grid, "Look_" + t.id, tw, th)
+        roundedRect(cell, "Card", tw, th, {color: new vec4(1, 1, 1, 0.16), radius: 1.1, borderColors: IRIDESCENT, borderSize: 0.1})
+        button(cell, "Btn_Look_" + t.id, "", tw, th, () => this._onLook.invoke(t.id), {style: "Ghost"})
+        const thumb = TEMPLATE_THUMB[t.id]
+        const py = th / 2 - 0.4 - ph / 2
+        if (thumb) picture(cell, thumb, tw - 0.8, ph - 0.4, new vec3(0, py, 0.12))
+        else {
+          const bd = BACKDROPS.filter((b) => b.id === t.backdrop)[0]
+          const ph0 = so(cell, "NoThumb", new vec3(0, py, 0.1))
+          roundedRect(ph0, "Swatch", tw - 0.8, ph - 0.4, {colors: [bd.swatch[0], bd.swatch[1]], radius: 0.8})
+          icon(ph0, ICON_CAPTURE, 2.6, new vec3(0, 0, 0.05), ON_LIGHT)
+        }
+        const txt = so(cell, "Txt", new vec3(0, -th / 2 + 1.7, 0))
+        stack(txt, tw - 0.8, 3, [
+          {text: shortName(t.name), role: "Subheadline", h: 1.6},
+          {text: t.sub, role: "Caption", h: 1.3, color: INK2}
+        ], 0.1)
       }
+      const nav = flexBox(pane, "Pager", "row", W - 4, 3.6, {gap: 1, justify: FlexJustify.Center, align: FlexAlign.Center})
+      button(flexChild(nav, "PrevCell", 3.6, 3.6), "Btn_LookPrev", "", 3.4, 3.4, () => this.pageLooks(-1), {shape: "Round", icon: ICON_PREV, iconSize: 1.8})
+      makeText(flexChild(nav, "PageCell", 6, 3), this.lookPage + 1 + " / " + pages, "Subheadline", 6, 3)
+      button(flexChild(nav, "NextCell", 3.6, 3.6), "Btn_LookNext", "", 3.4, 3.4, () => this.pageLooks(1), {shape: "Round", icon: ICON_NEXT, iconSize: 1.8})
+      button(flexChild(nav, "NewCell", 13, 3.6), "Btn_Look_empty", "Start empty", 12.6, 3.4, () => this._onLook.invoke("empty"), {shape: "Capsule", style: "Ghost", role: "Subheadline"})
       this.dots(pane, 3)
     }
+  }
+
+  /** template picker page (4 looks per page) */
+  private lookPage = 0
+
+  /** Photoreal looks first (they have rendered thumbnails), then the rest in data order. */
+  private orderedLooks(): TemplateDef[] {
+    const first = ["limeburst", "noirgold", "sunsetpop", "rubyfrost", "blushbloom", "dewy", "golden", "neon"]
+    const rank = (id: string) => (first.indexOf(id) < 0 ? 100 : first.indexOf(id))
+    return TEMPLATES.slice().sort((a, b) => rank(a.id) - rank(b.id))
+  }
+
+  pageLooks(d: number): void {
+    const pages = Math.ceil(TEMPLATES.length / 4)
+    this.lookPage = (this.lookPage + d + pages) % pages
+    this.build(3)
+  }
+
+  /** Page that holds a template (tests / voice). */
+  showLook(id: string): void {
+    const i = this.orderedLooks().map((t) => t.id).indexOf(id)
+    if (i < 0) return
+    this.lookPage = Math.floor(i / 4)
+    this.build(3)
   }
 
   private dots(pane: SceneObject, idx: number): void {

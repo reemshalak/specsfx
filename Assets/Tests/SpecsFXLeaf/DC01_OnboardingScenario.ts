@@ -32,6 +32,7 @@ export class DC01_OnboardingScenario extends Scenario {
     expect(a.onboardingStep, "product pick → step 2").toBe(2)
     expect(a.product, "picked product").toBe("can")
 
+    app().onboarding.showLook("neon")
     await ix.tap("Btn_Look_neon", 600)
     expect(a.onboardingStep, "look pick → step 3").toBe(3)
     expect(obj("PlacementGlow").isEnabledInHierarchy, "PlacementGlow ring visible at step 3").toBe(true)

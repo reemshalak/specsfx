@@ -12,7 +12,7 @@ import animate, {CancelSet} from "SpectaclesInteractionKit.lspkg/Utils/animate"
 import {INK2, IRIDESCENT, flexBox, flexChild, icon, makeText, roundedRect, so} from "./SpecsFXKitUI"
 import {addVisual, boxMesh, child, planeMesh, unlitMaterial} from "./SpecsFXMeshes"
 
-const ICON_WAND = requireAsset("../../Icons/wand_stars.png") as Texture
+const ICON_WAND = requireAsset("../../Icons/hourglass_top.png") as Texture
 const ICON_CHECK = requireAsset("../../Icons/check.png") as Texture
 
 @component

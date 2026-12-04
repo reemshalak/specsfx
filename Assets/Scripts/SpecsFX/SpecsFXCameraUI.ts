@@ -9,7 +9,7 @@ import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/L
 import {CameraRatio, RATIOS} from "./SpecsFXData"
 import {INK2, INK3, IRIDESCENT, button, flexBox, flexChild, frameWindow, makeText, roundedRect, slider, stack, toggleSwitch} from "./SpecsFXKitUI"
 
-const ICON_WAND = requireAsset("../../Icons/wand_stars.png") as Texture
+const ICON_WAND = requireAsset("../../Icons/star.png") as Texture
 
 export interface CameraView {
   ratio: CameraRatio

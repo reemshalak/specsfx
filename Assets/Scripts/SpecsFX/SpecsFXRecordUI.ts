@@ -2,7 +2,7 @@
  * SpecsFXRecordUI — the "Record take" moments, placed in front of you when a take starts:
  *  - a big 3 · 2 · 1 countdown,
  *  - a REC bar with a red progress fill over the 12 s take (plus a red outline around the view),
- *  - the end card: a still of the shot, "Take N · 12 s · 16:9", and Replay / Send to library.
+ *  - the end card: a still of the shot, "Take N · 12 s · 16:9", and Replay / Save to library.
  *
  * Passive view: built at runtime by SpecsFXApp; taps flow out through the callbacks.
  */
@@ -11,7 +11,7 @@ import {button, flexBox, flexChild, icon, makeText, roundedRect, so} from "./Spe
 import {addVisual, boxMesh, child, unlitMaterial} from "./SpecsFXMeshes"
 
 const ICON_REPLAY = requireAsset("../../Icons/play_arrow.png") as Texture
-const ICON_UPLOAD = requireAsset("../../Icons/cloud_upload.png") as Texture
+const ICON_UPLOAD = requireAsset("../../Icons/download.png") as Texture
 const ICON_CLOSE = requireAsset("../../Icons/close.png") as Texture
 const RED = new vec4(1, 0.36, 0.42, 1)
 
@@ -91,7 +91,7 @@ export class SpecsFXRecordUI {
     this.recText.text = "● REC " + t.toFixed(1) + " s / " + len + " s"
   }
 
-  /** End card: still + title + Replay / Send to library. */
+  /** End card: still + title + Replay / Save to library. */
   showCard(title: string, meta: string, still: Texture | null): void {
     this.hideAll()
     if (this.card) this.card.destroy()
@@ -111,7 +111,7 @@ export class SpecsFXRecordUI {
     makeText(flexChild(col, "Title", IW, 2.4), title, "Headline2", IW, 2.4, {align: "left"})
     makeText(flexChild(col, "Meta", IW, 2), meta, "Caption", IW, 2, {align: "left", color: new vec4(1, 1, 1, 0.75)})
     button(flexChild(col, "Replay", IW, 3), "Btn_TakeReplay", "Replay", IW, 2.8, () => this.onReplay(), {shape: "Capsule", icon: ICON_REPLAY, role: "Caption", iconSize: 1.4})
-    button(flexChild(col, "Send", IW, 3), "Btn_TakeSend", "Send to library", IW, 2.8, () => this.onSend(), {shape: "Capsule", style: "Primary", icon: ICON_UPLOAD, role: "Caption", iconSize: 1.4})
+    button(flexChild(col, "Send", IW, 3), "Btn_TakeSend", "Save to library", IW, 2.8, () => this.onSend(), {shape: "Capsule", style: "Primary", icon: ICON_UPLOAD, role: "Caption", iconSize: 1.4})
     const close = so(c, "CloseCell", new vec3(W / 2 - 1.6, H / 2 - 1.6, 0.2))
     button(close, "Btn_TakeClose", "", 2.2, 2.2, () => this.onClose(), {shape: "Round", style: "Ghost", icon: ICON_CLOSE, iconSize: 1.1})
     this.root.enabled = true

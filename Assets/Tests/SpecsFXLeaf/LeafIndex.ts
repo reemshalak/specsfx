@@ -2,6 +2,8 @@ import {scenariosIndex} from "Leaf.lspkg/Scenarios/decorator/ScenarioIndexDecora
 import {ScenarioMetadata} from "Leaf.lspkg/Scenarios/scenario/ScenarioMetadata"
 import {DC01_OnboardingScenario} from "./DC01_OnboardingScenario"
 import {EDIT01_EditorToolsScenario} from "./EDIT01_EditorToolsScenario"
+import {UX01_NewUserFlowScenario} from "./UX01_NewUserFlowScenario"
+import {WALK01_NewUserWalkthroughScenario} from "./WALK01_NewUserWalkthroughScenario"
 import {DC02_SelectManipulateScenario} from "./DC02_SelectManipulateScenario"
 import {DC02_TwoHandScaleScenario} from "./DC02_TwoHandScaleScenario"
 import {DC03_LightsScenario} from "./DC03_LightsScenario"
@@ -80,6 +82,8 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "GEN02_LoadGenerated", typename: GEN02_LoadGeneratedScenario.getTypeName(), parameters: {url: "https://cchapydovpouxbedfdmb.supabase.co/storage/v1/object/public/specsfx-library/products/gen-mwy1wrd4-selftest.glb"}},
     {id: "HERO02_LimeBurst", typename: HERO02_LimeBurstScenario.getTypeName(), parameters: {mode: "still", at: "3.0", template: "limeburst"}},
     {id: "EDIT01_EditorTools", typename: EDIT01_EditorToolsScenario.getTypeName()},
+    {id: "UX01_NewUserFlow", typename: UX01_NewUserFlowScenario.getTypeName()},
+    {id: "WALK01_NewUserWalkthrough", typename: WALK01_NewUserWalkthroughScenario.getTypeName()},
     {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1"}},
     {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0", box: "24"}},
     {id: "CAP02_CapturedAd", typename: CAP02_CapturedAdScenario.getTypeName(), parameters: {url: "local", record: "1"}}

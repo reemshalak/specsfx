@@ -11,9 +11,9 @@ import {CameraRatio, fmtTime} from "./SpecsFXData"
 import {button, flexBox, flexChild, makeText, so} from "./SpecsFXKitUI"
 
 const ICON_REC = requireAsset("../../Icons/fiber_manual_record.png") as Texture
-const ICON_CROP = requireAsset("../../Icons/crop.png") as Texture
+const ICON_CROP = requireAsset("../../Icons/aspect_ratio.png") as Texture
 const ICON_MIC = requireAsset("../../Icons/mic.png") as Texture
-const ICON_UPLOAD = requireAsset("../../Icons/cloud_upload.png") as Texture
+const ICON_UPLOAD = requireAsset("../../Icons/download.png") as Texture
 
 @component
 export class SpecsFXPillsUI extends BaseScriptComponent {
@@ -61,7 +61,7 @@ export class SpecsFXPillsUI extends BaseScriptComponent {
     const widths = [13.5, 8, 10.5, 14.5]
     const total = widths.reduce((a, b) => a + b, 0) + this.gap * 3
     const row = flexBox(this.sceneObject, "Pills", "row", total, h + 0.4, {gap: this.gap, justify: FlexJustify.Center, align: FlexAlign.Center})
-    const rec = button(flexChild(row, "RecordCell", widths[0], h), "Btn_Record", "Record take", widths[0], h, () => this._onRecord.invoke(), {
+    const rec = button(flexChild(row, "RecordCell", widths[0], h), "Btn_Record", "Record", widths[0], h, () => this._onRecord.invoke(), {
       shape: "Capsule",
       icon: ICON_REC,
       role: "Subheadline"
@@ -79,7 +79,7 @@ export class SpecsFXPillsUI extends BaseScriptComponent {
       role: "Subheadline"
     })
     this.askText = this.labelOf(ask.getSceneObject())
-    button(flexChild(row, "SendCell", widths[3], h), "Btn_SendLibrary", "Send to library", widths[3], h, () => this._onSend.invoke(), {
+    button(flexChild(row, "SendCell", widths[3], h), "Btn_SendLibrary", "Save to library", widths[3], h, () => this._onSend.invoke(), {
       shape: "Capsule",
       icon: ICON_UPLOAD,
       role: "Subheadline"

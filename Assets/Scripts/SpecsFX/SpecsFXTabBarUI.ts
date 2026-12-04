@@ -12,12 +12,15 @@ import {TabId} from "./SpecsFXData"
 import {IRIDESCENT, button, flexBox, flexChild, makeText, roundedRect, so} from "./SpecsFXKitUI"
 
 const TAB_ICONS: {[k: string]: Texture} = {
-  presets: requireAsset("../../Icons/wand_stars.png") as Texture,
-  product: requireAsset("../../Icons/inventory_2.png") as Texture,
-  set: requireAsset("../../Icons/wallpaper.png") as Texture,
+  presets: requireAsset("../../Icons/stars_2.png") as Texture,
+  product: requireAsset("../../Icons/deployed_code.png") as Texture,
+  set: requireAsset("../../Icons/landscape.png") as Texture,
   lights: requireAsset("../../Icons/lightbulb.png") as Texture,
-  shots: requireAsset("../../Icons/movie.png") as Texture
+  shots: requireAsset("../../Icons/video_library.png") as Texture
 }
+
+/** What the user reads (object names stay "Tab_Set" / "Tab_Shots" for tests and voice). */
+const TAB_LABEL: {[k: string]: string} = {presets: "Effects", product: "Product", set: "Backdrop", lights: "Lights", shots: "Takes"}
 
 const TABS: [TabId, string][] = [
   ["presets", "Presets"],
@@ -69,10 +72,13 @@ export class SpecsFXTabBarUI extends BaseScriptComponent {
       })
       this.buttons[t[0]] = b
       b.onInitialized.add(() => (b.isOn = t[0] === this.active))
+      // hovering a tab names it (icon-only tabs are otherwise guesswork for a new user)
+      b.onHoverEnter.add(() => this.label && (this.label.text = TAB_LABEL[t[0]]))
+      b.onHoverExit.add(() => this.label && (this.label.text = TAB_LABEL[this.active]))
     }
     const pill = so(this.sceneObject, "ActiveTabPill", new vec3(0, h / 2 + 2, 0.3))
     roundedRect(pill, "PillBg", 9, 2.6, {color: new vec4(1, 1, 1, 0.24), radius: 1.3})
-    this.label = makeText(pill, "Presets", "Caption", 8.6, 2.4)
+    this.label = makeText(pill, TAB_LABEL.presets, "Subheadline", 8.6, 2.4)
   }
 
   setActive(tab: TabId): void {
@@ -80,7 +86,7 @@ export class SpecsFXTabBarUI extends BaseScriptComponent {
     for (const t of TABS) {
       const b = this.buttons[t[0]]
       if (b && b.initialized) b.isOn = t[0] === tab
-      if (t[0] === tab && this.label) this.label.text = t[1]
+      if (t[0] === tab && this.label) this.label.text = TAB_LABEL[t[0]]
     }
   }
 }

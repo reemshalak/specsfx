@@ -59,7 +59,7 @@
     - '// @input float cardWidth = 38 {"hint":"Card width in cm", "widget":"slider", "min":24, "max":60, "step":1}'
     - '// @input float cardHeight = 27 {"hint":"Card height in cm", "widget":"slider", "min":18, "max":50, "step":1}'
     - '// @input string welcomeTitle = "Welcome to SpecsFX" {"hint":"Welcome title"}'
-    - '// @input string welcomeBody = "A spatial CGI studio for your glasses. Put a product in your room, light it, add VFX and shoot it." {"hint":"Welcome line under the title"}'
+    - '// @input string welcomeBody = "Make a 12-second product ad in your room: pick a product and a look, then press Record." {"hint":"Welcome line under the title"}'
     - '// @input string placeHint = "Pinch the glowing spot to place your product" {"hint":"Placement hint text (step 4)"}'
     - '// @input vec3 hintOffset = "{0,-16,-22}" {"hint":"Where the placement hint pill floats, relative to this card (cm)"}'
     - '// @ui {"widget":"group_end"}'

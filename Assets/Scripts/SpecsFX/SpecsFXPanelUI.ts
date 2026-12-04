@@ -28,6 +28,7 @@ import {
   flexBox,
   flexChild,
   frameWindow,
+  icon,
   makeText,
   roundedRect,
   slider,
@@ -35,10 +36,11 @@ import {
   stack,
   toggleSwitch
 } from "./SpecsFXKitUI"
+import {CATEGORY_ICON, PRODUCT_THUMB, TEMPLATE_THUMB, picture, shortName} from "./SpecsFXThumbs"
 
-const ICON_PRODUCT = requireAsset("../../Icons/inventory_2.png") as Texture
+const ICON_PRODUCT = requireAsset("../../Icons/deployed_code.png") as Texture
 const ICON_PHOTO = requireAsset("../../Icons/add_a_photo.png") as Texture
-const ICON_UPLOAD = requireAsset("../../Icons/cloud_upload.png") as Texture
+const ICON_UPLOAD = requireAsset("../../Icons/download.png") as Texture
 
 export interface PanelShot {
   name: string
@@ -313,15 +315,25 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
       const tCols = big ? 2 : Math.max(4, TEMPLATES.length)
       const tRows = Math.ceil(TEMPLATES.length / tCols)
       const tw = (W - (tCols - 1) * this.tileGap) / tCols - 0.05
-      const th = big ? 7 : 3.6
+      const th = big ? 9 : 4.4
       const tRow = flexBox(pane, "Templates", "row", W, tRows * th + (tRows - 1) * this.tileGap, {gap: this.tileGap, wrap: true, justify: FlexJustify.Start, align: FlexAlign.Center})
       for (const t of TEMPLATES) {
         const cell = flexChild(tRow, "Tpl_" + t.id, tw, th)
         roundedRect(cell, "TplBg", tw, th, {colors: [IRIDESCENT[0], IRIDESCENT[1], IRIDESCENT[2], IRIDESCENT[3]], radius: 1.2})
+        const thumb = TEMPLATE_THUMB[t.id]
+        if (thumb) {
+          // the picture fills the card; the name sits on a glass strip at the bottom
+          picture(cell, thumb, tw - 0.3, th - 0.3, new vec3(0, 0, 0.05))
+          const strip = so(cell, "NameStrip", new vec3(0, -th / 2 + 0.95, 0.08))
+          roundedRect(strip, "StripBg", tw - 0.4, 1.7, {color: new vec4(0.12, 0.1, 0.2, 0.55), radius: 0.6})
+        }
         button(cell, "Btn_Template_" + t.id, "", tw, th, () => this._onTemplate.invoke(t.id), {style: "Ghost"})
-        const lines: any[] = [{text: t.name, role: big ? "Subheadline" : "Caption", h: 1.8, color: ON_LIGHT, align: big ? "left" : "center"}]
-        if (big) lines.push({text: t.sub, role: "Caption", h: 1.8, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75), align: "left"})
-        stack(cell, tw - 1.2, th - 0.6, lines)
+        const lines: any[] = [{text: shortName(t.name), role: big ? "Subheadline" : "Caption", h: 1.8, color: thumb ? new vec4(1, 1, 1, 1) : ON_LIGHT, align: big ? "left" : "center"}]
+        if (big) lines.push({text: t.sub, role: "Caption", h: 1.8, color: thumb ? new vec4(1, 1, 1, 0.85) : new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75), align: "left"})
+        if (thumb) {
+          const at = so(cell, "NameAt", new vec3(0, -th / 2 + (big ? 2 : 0.95), 0))
+          stack(at, tw - 1.2, big ? 3.6 : 1.8, lines, 0.1)
+        } else stack(cell, tw - 1.2, th - 0.6, lines)
       }
     }
     if (this.category !== "Templates") {
@@ -331,7 +343,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
       const compact = list.length > 20
       const cols = compact ? this.columns + 2 : this.columns
       const tw = (W - (cols - 1) * this.tileGap) / cols - 0.05
-      const th = compact ? 3.2 : 4.1
+      const th = compact ? 3.6 : 4.4
       const rows = Math.ceil(list.length / cols)
       const grid = flexBox(pane, "PresetGrid", "row", W, rows * th + (rows - 1) * this.tileGap, {gap: this.tileGap, wrap: true, justify: FlexJustify.Start, align: FlexAlign.Start})
       for (const p of list) this.presetTile(grid, p.id, tw, th, compact)
@@ -343,9 +355,14 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     const cell = flexChild(grid, "Tile_" + pid, tw, th)
     roundedRect(cell, "TileBg", tw, th, {colors: [p.h[0], p.h[1]], radius: 1.1, borderColors: IRIDESCENT, borderSize: 0.08})
     const b = button(cell, "Tile_" + pid, "", tw, th, () => {}, {style: "Ghost"})
-    const lines: any[] = [{text: p.name, role: "Caption", h: 1.7, color: ON_LIGHT}]
-    if (!compact) lines.push({text: p.track, role: "Caption", h: 1.3, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.6)})
-    stack(cell, tw - 0.6, th - 0.6, lines)
+    // category icon on the left (one meaning per icon), name (+ track) beside it
+    const ci = CATEGORY_ICON[p.cat]
+    const isz = Math.min(1.8, th * 0.5)
+    if (ci) icon(cell, ci, isz, new vec3(-tw / 2 + 0.5 + isz / 2, 0, 0.15), ON_LIGHT)
+    const lines: any[] = [{text: p.name, role: "Caption", h: 1.7, color: ON_LIGHT, align: "left"}]
+    if (!compact) lines.push({text: p.track, role: "Caption", h: 1.3, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.6), align: "left"})
+    const tx = so(cell, "TileText", new vec3(isz / 2 + 0.3, 0, 0))
+    stack(tx, tw - isz - 1.2, th - 0.6, lines)
     this.wireDrag(b, pid)
   }
 
@@ -407,8 +424,8 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     const row = flexBox(pane, "Products", "row", W, 7.4, {gap: 0.8, justify: FlexJustify.Center, align: FlexAlign.Center})
     const nItems = PRODUCTS.length + 1
     const cw = (W - (nItems - 1) * 0.8) / nItems - 0.05
-    const items: [ProductId, string, Texture][] = PRODUCTS.map((p) => [p.id, p.name, ICON_PRODUCT] as [ProductId, string, Texture])
-    items.push(["photo", "From photo", ICON_PHOTO])
+    const items: [ProductId, string, Texture][] = PRODUCTS.map((p) => [p.id, p.name, PRODUCT_THUMB[p.id] ?? ICON_PRODUCT] as [ProductId, string, Texture])
+    items.push(["photo", "My photo", ICON_PHOTO])
     for (const it of items) {
       const cell = flexChild(row, "P_" + it[0], cw, 7)
       const b = button(cell, "Btn_ProductPick_" + it[0], "", cw, 7, () => {
@@ -416,10 +433,9 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
         else this._onProduct.invoke(it[0])
       }, {toggle: true})
       b.onInitialized.add(() => (b.isOn = it[0] === v.product))
-      stack(cell, cw - 0.4, 6, [
-        {text: "", role: "Caption", h: 2.8, icon: it[2], iconSize: 2.6},
-        {text: it[1], role: "Caption", h: 1.8}
-      ])
+      if (PRODUCT_THUMB[it[0]]) picture(cell, it[2], 2.9, 4.4, new vec3(0, 0.8, 0.15))
+      else icon(cell, it[2], 2.6, new vec3(0, 0.8, 0.15))
+      makeText(cell, it[1], "Caption", cw - 0.4, 1.8, {z: 0.15}).getSceneObject().getTransform().setLocalPosition(new vec3(0, -2.6, 0.15))
     }
     // make a product in 3D: from the sample photo, or describe it (voice / keyboard / idea chips)
     const gen = flexBox(flexChild(pane, "GenRow", W, 3), "Gen", "row", W, 3, {gap: 0.6, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -562,7 +578,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
   // ---------------- Set ----------------
   private buildSet(pane: SceneObject): void {
     const v = this.view!
-    this.header(pane, "Set", v.realWorld ? "Real world: your room is the set" : "Backdrop walls ~120 cm, behind the product")
+    this.header(pane, "Backdrop", v.realWorld ? "Real world: your room is the set" : "Backdrop walls ~120 cm, behind the product")
     const W = this.inner()
     this.toggleRow(pane, "Real-world mode", v.realWorld, (b) => this._onRealWorld.invoke(b))
     if (v.realWorld) {
@@ -633,7 +649,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
   // ---------------- Shots ----------------
   private buildShots(pane: SceneObject): void {
     const v = this.view!
-    this.header(pane, "Shots", "Plan a film or ad shot by shot")
+    this.header(pane, "Takes", "Your recorded takes, and shots you plan next")
     const W = this.inner()
     const shots = v.shots.slice(-4)
     const offset = v.shots.length - shots.length
@@ -651,7 +667,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
         {text: "Shot " + (idx + 1) + " · " + s.name + (s.example ? " (Example)" : ""), role: "Caption", h: 1.8, align: "left"},
         {text: s.len + "s · " + s.ratio + (s.libraryUrl ? " · in library" : ""), role: "Caption", h: 1.6, align: "left", color: INK3}
       ])
-      button(flexChild(row, "Send", 10.2, 3), "Btn_SendLibrary_Shot" + (idx + 1), "Send to library", 10.2, 2.8, () => this._onSendLibrary.invoke(idx), {
+      button(flexChild(row, "Send", 10.2, 3), "Btn_SendLibrary_Shot" + (idx + 1), "Save to library", 10.2, 2.8, () => this._onSendLibrary.invoke(idx), {
         icon: ICON_UPLOAD,
         shape: "Capsule",
         role: "Caption",

@@ -54,6 +54,7 @@ import {SpecsFXUserMusic} from "./SpecsFXUserMusic"
 import {SpecsFXRitual} from "./SpecsFXRitual"
 import {SpecsFXLook} from "./SpecsFXLook"
 import {SpecsFXEditor} from "./SpecsFXEditor"
+import {SpecsFXCoachUI} from "./SpecsFXCoachUI"
 import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
 import {addVisual, child, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
 
@@ -189,6 +190,8 @@ export class SpecsFXApp extends BaseScriptComponent {
   realBar: SpecsFXRealBarUI | null = null
   /** edit layer: undo/redo, delete, duplicate, shading, outliner, panels, guide, clean take */
   editor: SpecsFXEditor | null = null
+  /** First-run coach marks (null once done). */
+  coach: SpecsFXCoachUI | null = null
   /** the user moved the ghost: keep it where they put it */
   private ghostPinned = false
   /** floor reticle shown while placing in real world */
@@ -597,10 +600,16 @@ export class SpecsFXApp extends BaseScriptComponent {
       })
       ev.reset(delay + 0.01)
     }
-    if (this.editor) this.editor.show()
+    const firstRun = !SpecsFXCoachUI.done
+    if (this.editor && !firstRun) this.editor.show()
     const ev2 = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
-    ev2.bind(() => this.guide.say("Spec, your guide", "Your studio is ready. Drag any preset onto the timeline or straight onto the product, then press Record.", []))
+    ev2.bind(() => {
+      if (firstRun) this.startCoach()
+      else this.guide.say("Spec, your guide", "Your studio is ready. Drag any effect onto the timeline or straight onto the product, then press Record.", [])
+    })
     ev2.reset(instant ? 0.1 : 1.1)
+    // calm first open: the Camera window waits until the tour is done
+    if (firstRun) this.setWindowOpen("Window_Camera", false)
   }
 
   private syncAll(): void {
@@ -1279,6 +1288,21 @@ export class SpecsFXApp extends BaseScriptComponent {
     return null
   }
 
+  /** First-run tour: one next action at a time (Add an effect → Play → Record). */
+  startCoach(): void {
+    if (!this.coach) {
+      this.coach = new SpecsFXCoachUI(this.sceneObject, this.mainCamera, (n) => this.findByName(n) ?? this.windowRoot(n))
+      this.coach.onFinish = () => {
+        this.setWindowOpen("Window_Camera", true)
+        if (this.editor) this.editor.show()
+        sfxLog("App", "coach tour finished")
+      }
+    }
+    this.guide.hide()
+    this.coach.start()
+    sfxLog("App", "coach tour started")
+  }
+
   private setWindowOpen(name: string, on: boolean): void {
     const r = this.windowRoot(name)
     if (r) r.enabled = on
@@ -1597,6 +1621,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     }
     this.audio.play("click")
     this.timeline.flashTrack(p.track)
+    if (this.coach) this.coach.notify("clip")
     this.toast(p.name + " added at " + c.start.toFixed(1) + "s on " + p.track)
     return c
   }
@@ -1652,6 +1677,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.state.playing = true
     this.timeline.setPlaying(true)
     this.state.emit("playing")
+    if (this.coach) this.coach.notify("play")
   }
 
   pause(): void {
@@ -1690,6 +1716,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       return
     }
     this.countingDown = true
+    if (this.coach) this.coach.notify("record")
     this.setCleanTake(true) // clean take starts with the countdown so the shot is framed clean
     this.pause()
     this.guide.hide()
@@ -2250,6 +2277,7 @@ export class SpecsFXApp extends BaseScriptComponent {
   private update(): void {
     const dt = Math.min(0.05, getDeltaTime())
     this.clock += dt
+    if (this.coach) this.coach.update(dt)
     const s = this.state
     if (s.playing) {
       s.time += dt

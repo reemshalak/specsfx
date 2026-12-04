@@ -20,10 +20,10 @@ const ICON_MOVE = requireAsset("../../Icons/open_with.png") as Texture
 const ICON_ROTATE = requireAsset("../../Icons/3d_rotation.png") as Texture
 const ICON_SCALE = requireAsset("../../Icons/open_in_full.png") as Texture
 const ICON_KEY = requireAsset("../../Icons/diamond.png") as Texture
-const ICON_FX = requireAsset("../../Icons/wand_stars.png") as Texture
-const ICON_TIMELINE = requireAsset("../../Icons/movie.png") as Texture
+const ICON_FX = requireAsset("../../Icons/stars_2.png") as Texture
+const ICON_TIMELINE = requireAsset("../../Icons/view_timeline.png") as Texture
 const ICON_REC = requireAsset("../../Icons/fiber_manual_record.png") as Texture
-const ICON_STUDIO = requireAsset("../../Icons/wallpaper.png") as Texture
+const ICON_STUDIO = requireAsset("../../Icons/dashboard.png") as Texture
 const ICON_LIFE = requireAsset("../../Icons/straighten.png") as Texture
 const ICON_GIANT = requireAsset("../../Icons/zoom_out_map.png") as Texture
 
@@ -55,7 +55,7 @@ export class SpecsFXRealBarUI {
         const b = button(flexChild(r, "Cell_" + it[0], BTN_W, BTN_H), "Btn_Real_" + it[0], it[1], BTN_W, BTN_H, () => this.onAction(it[0]), {
           shape: "Capsule",
           icon: it[2],
-          role: "Caption",
+          role: "Callout",
           iconSize: 1.7
         })
         this.buttons[it[0]] = b
@@ -64,7 +64,7 @@ export class SpecsFXRealBarUI {
       }
     }
     row("RealBar_Tools", [["move", "Move", ICON_MOVE], ["rotate", "Rotate", ICON_ROTATE], ["scale", "Scale", ICON_SCALE], ["life", "1:1", ICON_LIFE], ["giant", "Giant", ICON_GIANT]])
-    row("RealBar_Shot", [["key", "Key", ICON_KEY], ["effects", "Effects", ICON_FX], ["timeline", "Timeline", ICON_TIMELINE], ["record", "Record take", ICON_REC], ["studio", "Windows", ICON_STUDIO]])
+    row("RealBar_Shot", [["key", "Keyframe", ICON_KEY], ["effects", "Effects", ICON_FX], ["timeline", "Timeline", ICON_TIMELINE], ["record", "Record take", ICON_REC], ["studio", "Windows", ICON_STUDIO]])
     this.root.enabled = false
     this.placeLabel = global.scene.createSceneObject("RealHint_Label")
     this.placeLabel.createComponent("Component.Canvas")

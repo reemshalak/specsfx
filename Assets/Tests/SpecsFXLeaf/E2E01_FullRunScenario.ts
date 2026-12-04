@@ -24,6 +24,7 @@ export class E2E01_FullRunScenario extends Scenario {
     await ix.tap("Btn_Start", 600)
     await ix.tap("Btn_Mode_studio", 600)
     await ix.tap("Btn_Product_serum", 600)
+    app().onboarding.showLook("dewy")
     await ix.tap("Btn_Look_dewy", 900)
     await ix.trigger(findIt("PlacementSpot")!)
     await waitUntil(() => a.productPlaced, 6000, () => "product not placed")

@@ -13,10 +13,12 @@ import {findInteractablesByName, getInteractables} from "Leaf.lspkg/Interactors/
 import {findSceneObject, findSceneObjectByName, matchSceneObjectName, nextFrame, sleep, waitUntil} from "Leaf.lspkg/Utils/common/Utils"
 import {Interactable} from "SpectaclesInteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import {SpecsFXApp} from "../../Scripts/SpecsFX/SpecsFXApp"
+import {SpecsFXCoachUI} from "../../Scripts/SpecsFX/SpecsFXCoachUI"
 
 export function app(): SpecsFXApp {
   const a = SpecsFXApp.instance
   if (!a) throw new Error("SpecsFXApp.instance is null — is the SpecsFX object enabled?")
+  SpecsFXCoachUI.suppressed = true // first-run tour off in tests; UX01 starts it explicitly
   return a
 }
 
