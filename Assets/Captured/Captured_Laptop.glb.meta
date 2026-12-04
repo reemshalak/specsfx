@@ -1,0 +1,173 @@
+- !<AssetImportMetadata/bd569454-bdc1-4c9f-a192-143efe1ec126>
+  ImportedAssetIds:
+    .hidden/tripo_mat_37296a81: !<reference> ad1dd875-72b6-4a0f-9f35-bb3646bf2196
+    26ba073d67b9d0dd: !<reference> 870d611d-3997-4da1-b70a-2bdd6677d790
+    6367fc1c1864cf3e: !<reference> 4bb0ffd0-4572-46bc-a73c-ab3b6a857984
+    657c264db4d38ac9: !<reference> a8768f6e-112c-4c72-a930-cb4f7e491fd1
+    81f3df9f6bd2961b: !<reference> 82314068-aa6b-4487-8785-40120a086263
+    82c0e0cb0a401758: !<reference> 547a84ad-6ad0-4c2b-b059-fd16331065f3
+    88ab437fd121cc69: !<reference> 21c18697-cdc0-4e13-8460-0a7d3b7331d1
+    Materials/tripo_mat_37296a81: !<reference> 338ebd53-b144-4bad-931b-30a957d691bd
+    Materials/tripo_mat_37296a81|tripo_mat_37296a81|GraphPassInfo: !<reference> e1da6d6a-4a7a-426c-a3f7-1ce9f5b8e010
+    Meshes/tripo_mesh_37296a81: !<reference> ae7da554-37ca-4314-8ff2-8c8acd2bbd5e
+    Meshes/tripo_mesh_37296a81.001: !<reference> 9fc123fe-63a5-4751-a52f-905acf2d2a8d
+    Scene: !<reference> 4c3689c2-3961-4832-ac84-7be8fa9e1c68
+    Textures/Color: !<reference> 6f8cedf6-716e-4820-9a97-bec22e30a339
+    Textures/Normal: !<reference> 5808d4da-1429-42b2-a905-2c55ac30e934
+    Textures/laptop_metallic-laptop_roughness: !<reference> 6470249f-b99b-44a6-851a-67e626f86770
+    ce02eec9c6ba896e: !<reference> ef57b86f-6eba-4bbf-bcf5-9562fe24c4a8
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 4c3689c2-3961-4832-ac84-7be8fa9e1c68
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 0ad4f9f4-57b9-44b5-878e-442dade40365
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<ObjectPrefabAssetData/0ad4f9f4-57b9-44b5-878e-442dade40365>
+  Prototype: !<ObjectOwner/157a2568-00bc-4945-84a2-57501a8ae808>
+    PackagePath: ""
+    objects:
+      - !<own> 870d611d-3997-4da1-48f5-d4229988286f
+- !<SceneObject/21c18697-cdc0-4e13-7b9f-f582c48cce2e>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a8768f6e-112c-4c72-56cf-34b081b6e02e
+  Components:
+    []
+- !<SceneObject/4bb0ffd0-4572-46bc-58c3-54c4957a867b>
+  PrefabRemaps:
+    []
+  Name: Lid_90
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.086625, z: -0.401221}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 547a84ad-6ad0-4c2b-4fa6-02e9ccef9a0c
+- !<RenderMeshVisual/547a84ad-6ad0-4c2b-4fa6-02e9ccef9a0c>
+  PrefabRemaps:
+    []
+  Name: tripo_mesh_37296a81.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 338ebd53-b144-4bad-931b-30a957d691bd
+  Mesh: !<reference> 9fc123fe-63a5-4751-a52f-905acf2d2a8d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/82314068-aa6b-4487-787a-bfedf5f79d9c>
+  PrefabRemaps:
+    []
+  Name: Base
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 4bb0ffd0-4572-46bc-58c3-54c4957a867b
+  Components:
+    - !<own> ef57b86f-6eba-4bbf-430a-6a9d01db3b57
+- !<SceneObject/870d611d-3997-4da1-48f5-d4229988286f>
+  PrefabRemaps:
+    []
+  Name: Captured_Laptop
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 21c18697-cdc0-4e13-7b9f-f582c48cce2e
+  Components:
+    []
+- !<SceneObject/a8768f6e-112c-4c72-56cf-34b081b6e02e>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 82314068-aa6b-4487-787a-bfedf5f79d9c
+  Components:
+    []
+- !<RenderMeshVisual/ef57b86f-6eba-4bbf-430a-6a9d01db3b57>
+  PrefabRemaps:
+    []
+  Name: tripo_mesh_37296a81
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 338ebd53-b144-4bad-931b-30a957d691bd
+  Mesh: !<reference> ae7da554-37ca-4314-8ff2-8c8acd2bbd5e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

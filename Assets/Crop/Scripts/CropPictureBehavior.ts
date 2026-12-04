@@ -5,6 +5,7 @@
 import { Logger } from "Utilities.lspkg/Scripts/Utils/Logger";
 import {SIK} from "SpectaclesInteractionKit.lspkg/SIK"
 import {SpecsFXCropRegion as CropRegion} from "./CropCropRegion"
+import {unlitMaterial} from "../../Scripts/SpecsFX/SpecsFXMeshes"
 
 const BOX_MIN_SIZE = 8 //min size in cm for image capture
 
@@ -90,7 +91,8 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
     if (this.enableLoggingLifecycle) this.logger.debug("LIFECYCLE: onAwake()");
     this.loadingObj.enabled = false
     this.loadingTrans = this.loadingObj.getTransform()
-    this.captureRendMesh.mainMaterial = this.captureRendMesh.mainMaterial.clone()
+    // plain unlit clip material: the template's graph shaders can come in broken (magenta) after re-imports
+    this.captureRendMesh.enabled = false
 
     this.camTrans = (this.editorCamObj || SpecsFXCropPicture.cameraObj).getTransform()
 
@@ -112,7 +114,7 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
       this.layoutEditor(SpecsFXCropPicture.editorSize.x, SpecsFXCropPicture.editorSize.y)
       delayedEvent.bind(() => {
         this.lastClip = ProceduralTextureProvider.createFromTexture(this.screenCropTexture)
-        this.captureRendMesh.mainPass.captureImage = this.lastClip
+        this.showClip(this.lastClip)
         this.cropRegion.enabled = false
         this.deliver()
       })
@@ -153,14 +155,23 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
 
   /** loader on while SpecsFX uploads; the clip stays in the frame */
   setLoading(on: boolean) {
-    this.loadingObj.enabled = on
+    this.loadingObj.enabled = false // SpecsFX shows its own progress; the template's gif shader is unreliable here
+  }
+
+  private clipMat: Material | null = null
+  private showClip(tex: Texture) {
+    if (!this.clipMat) {
+      this.clipMat = unlitMaterial(new vec4(1, 1, 1, 1), {tex, twoSided: true})
+      this.captureRendMesh.mainMaterial = this.clipMat
+    }
+    this.clipMat.mainPass.baseTex = tex
+    this.captureRendMesh.enabled = true
   }
 
   private lastClip: Texture | null = null
 
   private deliver() {
-    this.loadingObj.enabled = true
-    const clip = this.lastClip || (this.captureRendMesh.mainPass.captureImage as Texture)
+    const clip = this.lastClip
     if (SpecsFXCropPicture.onCaptured) SpecsFXCropPicture.onCaptured(clip)
   }
 
@@ -216,7 +227,7 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
       //have to do this or else it wont show up in capture
       if (this.screenCropTexture.getColorspace() == 3) {
         this.lastClip = ProceduralTextureProvider.createFromTexture(this.screenCropTexture)
-        this.captureRendMesh.mainPass.captureImage = this.lastClip
+        this.showClip(this.lastClip)
       }
 
       //set top left and bottom right to both pinch positions

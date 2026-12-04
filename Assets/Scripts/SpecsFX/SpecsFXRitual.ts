@@ -9,7 +9,7 @@
  * Pure function of clip time. Drawn in the set's frame (from SpecsFXLook.frame) so camera moves carry it.
  * Owns: SpecsFX_Ritual objects (ribbon mesh, particle pool, lipstick cap). Restores the lipstick parts.
  */
-import {addVisual, child, cylinderMesh, pbrMaterial, sphereMesh, unlitMaterial} from "./SpecsFXMeshes"
+import {addVisual, child, cylinderMesh, pbrMaterial, planeMesh, sphereMesh, unlitMaterial} from "./SpecsFXMeshes"
 import {sfxLog} from "./SpecsFXLog"
 import {SpecsFXLipCards} from "./SpecsFXLipCards"
 import {SpecsFXFrost} from "./SpecsFXFrost"
@@ -99,6 +99,7 @@ export class SpecsFXRitual {
   update(kind: string | null, t: number, f: SetFrame | null, liquid: string): void {
     if (kind !== this.current) {
       if (this.current === "lipstick") this.restoreLipstick()
+      if (this.current === "lidopen") this.restoreLid()
       this.current = kind
       this.root.enabled = !!kind
       if (kind) sfxLog("VFX", "ritual: " + kind)
@@ -115,6 +116,7 @@ export class SpecsFXRitual {
     if (kind === "canopen") this.canOpen(t, liquid)
     else if (kind === "spritz") this.spritz(t)
     else if (kind === "lipstick") this.lipstick(t)
+    else if (kind === "lidopen") this.lidOpen(t)
     if (!this.frost) this.frost = new SpecsFXFrost(this.productRoot)
     this.frost.update(kind === "ringreveal" ? t : null, kind === "ringreveal" ? f : null)
   }
@@ -279,5 +281,67 @@ export class SpecsFXRitual {
     }
     this.lipParts = null
     if (this.cap) this.cap.enabled = false
+  }
+
+  // ------------------------------------------------------------------ laptop: lid swings open, screen wakes
+  // tools/prepare_captured_glb.py ... laptop splits the model into "Base" + "Lid_<deg>" (origin on the hinge,
+  // hinge along local X, screen facing +Z); the lid starts folded flat and swings up to its modelled angle.
+  private lid: {o: SceneObject; rot: quat; openRad: number; glow: SceneObject; glowMat: Material} | null = null
+
+  private lidFind(): void {
+    if (this.lid) return
+    let lid: SceneObject | null = null
+    const walk = (o: SceneObject) => {
+      if (o.name.indexOf("Lid_") === 0) lid = o
+      for (let i = 0; i < o.getChildrenCount() && !lid; i++) walk(o.getChild(i))
+    }
+    walk(this.productRoot)
+    if (!lid) return
+    const l = lid as SceneObject
+    const deg = parseFloat(l.name.substring(4)) || 100
+    // the screen glow: a cool additive card just in front of the lid's inner face, sized from the lid mesh
+    let mn = new vec3(-0.15, 0, -0.01), mx = new vec3(0.15, 0.22, 0.01)
+    const findMesh = (o: SceneObject): RenderMeshVisual | null => {
+      const v = o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      if (v && v.mesh) return v
+      for (let i = 0; i < o.getChildrenCount(); i++) {
+        const r = findMesh(o.getChild(i))
+        if (r) return r
+      }
+      return null
+    }
+    const mv = findMesh(l)
+    if (mv) {
+      mn = mv.mesh.aabbMin
+      mx = mv.mesh.aabbMax
+    }
+    const glow = child(l, "SpecsFX_ScreenGlow", new vec3((mn.x + mx.x) / 2, mn.y + (mx.y - mn.y) * 0.55, mx.z + (mx.z - mn.z) * 0.08))
+    const glowMat = unlitMaterial(new vec4(0, 0, 0, 0), {blend: BlendMode.Add, twoSided: true, depthWrite: false})
+    addVisual(glow, planeMesh((mx.x - mn.x) * 0.86, (mx.y - mn.y) * 0.78), glowMat)
+    this.lid = {o: l, rot: l.getTransform().getLocalRotation(), openRad: (deg * Math.PI) / 180, glow, glowMat}
+    sfxLog("VFX", "lid found: " + l.name + " open " + deg + " deg")
+  }
+
+  private lidOpen(t: number): void {
+    this.lidFind()
+    if (!this.lid) return
+    // closed for a beat, a small "unlatch" lift, then a long decelerating swing with a soft settle
+    const u = clamp01((t - 0.6) / 2.2)
+    const swing = u >= 1 ? 1 : 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2)
+    const latch = t > 0.35 && t < 0.6 ? 0.05 * Math.sin(((t - 0.35) / 0.25) * Math.PI) : 0
+    const closedBy = this.lid.openRad * (1 - swing) - latch // radians still to fold toward the front (+Z)
+    this.lid.o.getTransform().setLocalRotation(quat.angleAxis(closedBy, new vec3(1, 0, 0)).multiply(this.lid.rot))
+    // screen wakes once the lid is mostly up: quick bloom, then a steady cool glow that breathes slightly
+    const wake = smooth((swing - 0.55) / 0.35) * (u > 0 ? 1 : 0)
+    const flash = t > 2.2 && t < 3.0 ? 0.35 * Math.sin(((t - 2.2) / 0.8) * Math.PI) : 0
+    const a = Math.min(1, wake * (0.55 + 0.04 * Math.sin(t * 2.1)) + flash)
+    this.lid.glowMat.mainPass.baseColor = new vec4(0.55 * a, 0.72 * a, 1.0 * a, 1)
+    this.lid.glow.enabled = a > 0.01
+  }
+
+  private restoreLid(): void {
+    if (!this.lid) return
+    this.lid.o.getTransform().setLocalRotation(this.lid.rot)
+    this.lid.glow.enabled = false
   }
 }

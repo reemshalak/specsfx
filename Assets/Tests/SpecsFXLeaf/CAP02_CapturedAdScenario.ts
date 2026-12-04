@@ -29,7 +29,7 @@ export class CAP02_CapturedAdScenario extends Scenario {
     await openTab(ix, "Presets")
     await clearClips(ix)
     // url "local": the user's own model imported as Assets/Captured/Captured_Object.glb (Tripo3D)
-    const ok = url === "local" ? a.loadCapturedLocal() : await a.loadCapturedFromUrl(url)
+    const ok = url === "laptop" ? a.loadCapturedLaptop() : url === "local" ? a.loadCapturedLocal() : await a.loadCapturedFromUrl(url)
     if (!ok) throw new Error("captured GLB not shown: " + url)
     await sleep(800)
     a.seek(0)

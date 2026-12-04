@@ -383,10 +383,11 @@ export class SpecsFXStudio extends BaseScriptComponent {
   }
 
   /** Attach a Tripo3D GLTF result into the photo slot. */
-  attachPhotoModel(asset: GltfAsset, material: Material): boolean {
+  attachPhotoModel(asset: GltfAsset | ObjectPrefab, material: Material): boolean {
     try {
       for (let i = this.productPhoto.getChildrenCount() - 1; i >= 0; i--) this.productPhoto.getChild(i).destroy()
-      const o = asset.tryInstantiate(this.productPhoto, material)
+      // a .glb inside Assets is imported as a prefab; a downloaded GLB is a GltfAsset
+      const o = (asset as any).tryInstantiate ? (asset as GltfAsset).tryInstantiate(this.productPhoto, material) : (asset as ObjectPrefab).instantiate(this.productPhoto)
       if (!o) return false
       // untextured meshes (e.g. Hunyuan3D-2 "white mesh") arrive without a material: give them the studio PBR
       const paint = (n: SceneObject) => {
@@ -397,10 +398,10 @@ export class SpecsFXStudio extends BaseScriptComponent {
       // generated models come in any size: normalise to the ~22 cm studio product height
       o.getTransform().setLocalScale(vec3.one())
       this.setProduct("photo")
-      // ~22 cm tall, but a flat or wide object (a record player, a laptop) fits a 32 cm box instead
+      // ~22 cm tall, but a flat or wide object (a record player, a laptop) fits a 44 cm box instead
       const h = this.productHeightAtUnit()
       const e = this.productExtentAtUnit()
-      const s = h > 0.001 ? Math.min(22 / h, e > 0.001 ? 32 / e : 1e9) : 25
+      const s = h > 0.001 ? Math.min(22 / h, e > 0.001 ? 44 / e : 1e9) : 25
       o.getTransform().setLocalScale(new vec3(s, s, s))
       return true
     } catch (e) {

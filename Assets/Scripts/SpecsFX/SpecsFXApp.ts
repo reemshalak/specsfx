@@ -2129,6 +2129,12 @@ export class SpecsFXApp extends BaseScriptComponent {
     return this.showCapturedModel(asset, false)
   }
 
+  /** The user's Tripo3D laptop (tools/prepare_captured_glb.py ... laptop → Base + hinged Lid_<deg>), with the laptop ad. */
+  loadCapturedLaptop(): boolean {
+    const asset = requireAsset("../../Captured/Captured_Laptop.glb") as ObjectPrefab
+    return this.showCapturedModel(asset, false, "laptop")
+  }
+
   private capturedMat: Material | null = null
   /** Untextured capture meshes (e.g. Hunyuan's white mesh) get a dark satin finish so they read on any set,
    *  and flat objects (height < 40% of width) tilt ~20° toward the viewer so their top face shows. */
@@ -2181,16 +2187,16 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   /** The captured object comes back as a GLB (asset or URL): put it under ProductMotion and play the "captured" ad. */
-  showCapturedModel(asset: GltfAsset, untextured: boolean = false): boolean {
+  showCapturedModel(asset: GltfAsset | ObjectPrefab, untextured: boolean = false, template: string = "captured"): boolean {
     const ok = this.studio.attachPhotoModel(asset, this.gltfMaterial)
     if (ok) {
       this.styleCapturedModel(untextured)
       this.state.product = "photo"
       this.state.photoModelReady = true
       this.state.emit("product")
-      this.applyTemplate("captured")
+      this.applyTemplate(template)
     }
-    sfxLog("Capture", ok ? "captured model shown, template captured" : "captured model could not be instantiated")
+    sfxLog("Capture", ok ? "captured model shown, template " + template : "captured model could not be instantiated")
     return ok
   }
 

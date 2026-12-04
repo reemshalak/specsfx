@@ -34,6 +34,7 @@ export const MAX_CAMERA_MOVES = 3
 export const PRESETS: PresetDef[] = [
   {id: "orbit", name: "Orbit", cat: "Camera", track: "Camera", len: 5, h: ["#c4efff", "#ddd2ff"]},
   {id: "limecam", name: "Ad camera (4 shots)", cat: "Camera", track: "Camera", len: 12, h: ["#c8ff6a", "#3fd18a"]},
+  {id: "ritual_lidopen", name: "Ritual: lid opens", cat: "Elements", track: "VFX", len: 4, h: ["#9cc8ff", "#ffffff"]},
   {id: "ritual_canopen", name: "Ritual: can opens", cat: "Elements", track: "VFX", len: 12, h: ["#ffd24a", "#ffffff"]},
   {id: "ritual_lipstick", name: "Ritual: lipstick swivel", cat: "Elements", track: "VFX", len: 12, h: ["#e23a78", "#e2b46a"]},
   {id: "ritual_ringreveal", name: "Ritual: snow gust + glints", cat: "Elements", track: "VFX", len: 12, h: ["#eef4ff", "#ff2a3c"]},
@@ -325,6 +326,25 @@ export const TEMPLATES: TemplateDef[] = [
       ["orbit", 0.5, 7],
       ["dolly", 7.5, 4],
       ["text_title", 9, 3]
+    ]
+  },
+  {
+    id: "laptop",
+    name: "Captured laptop",
+    sub: "Lid opens, screen wakes, slow orbit, push-in on the keyboard",
+    backdrop: "studio",
+    rimColor: 3,
+    key: 30,
+    fill: 14,
+    rim: 50,
+    product: "photo",
+    title: "Captured with Specs",
+    clips: [
+      ["look_noir", 0, 14],
+      ["ritual_lidopen", 0, 14],
+      ["orbit", 3.2, 7],
+      ["dolly", 10, 4],
+      ["text_title", 11.5, 2.5]
     ]
   }
 ]
