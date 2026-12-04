@@ -112,43 +112,42 @@ export class SpecsFXCapture {
     })
   }
 
-  /** crop to the box rect (or a centre square), nearest-neighbour downscale to maxSide */
+  /** clip to the box rect (the Crop sample's CropRegion) or a centre square; nearest downscale to maxSide */
   private crop(src: Texture, rect?: ScreenRect): Texture {
     const W = src.getWidth(), H = src.getHeight()
-    let side: number, x0: number, y0: number
+    let cw: number, ch: number, x0: number, y0: number
     if (rect) {
-      // square around the rect's centre (the box is square in the world; the screen may stretch it)
-      const cx = ((rect.x0 + rect.x1) / 2) * W, cy = (1 - (rect.y0 + rect.y1) / 2) * H // texture rows start at the bottom
-      side = Math.floor(Math.min(Math.max((rect.x1 - rect.x0) * W, (rect.y1 - rect.y0) * H), W, H))
-      x0 = Math.floor(Math.min(W - side, Math.max(0, cx - side / 2)))
-      y0 = Math.floor(Math.min(H - side, Math.max(0, cy - side / 2)))
+      cw = Math.max(8, Math.floor((rect.x1 - rect.x0) * W))
+      ch = Math.max(8, Math.floor((rect.y1 - rect.y0) * H))
+      x0 = Math.floor(rect.x0 * W)
+      y0 = Math.floor((1 - rect.y1) * H) // texture rows start at the bottom
     } else {
-      side = Math.floor(Math.min(W, H) * this.cropFraction)
-      x0 = Math.floor((W - side) / 2)
-      y0 = Math.floor((H - side) / 2)
+      cw = ch = Math.floor(Math.min(W, H) * this.cropFraction)
+      x0 = Math.floor((W - cw) / 2)
+      y0 = Math.floor((H - ch) / 2)
     }
-    const px = new Uint8Array(side * side * 4)
-    ;(src.control as ProceduralTextureProvider).getPixels(x0, y0, side, side, px)
-    const out = Math.min(side, this.maxSide)
-    if (out === side) {
-      const t = ProceduralTextureProvider.createWithFormat(side, side, TextureFormat.RGBA8Unorm)
-      ;(t.control as ProceduralTextureProvider).setPixels(0, 0, side, side, px)
-      return t
-    }
-    const dst = new Uint8Array(out * out * 4)
-    const k = side / out
-    for (let y = 0; y < out; y++) {
-      const sy = Math.floor(y * k) * side
-      for (let x = 0; x < out; x++) {
-        const s = (sy + Math.floor(x * k)) * 4, d = (y * out + x) * 4
-        dst[d] = px[s]
-        dst[d + 1] = px[s + 1]
-        dst[d + 2] = px[s + 2]
-        dst[d + 3] = 255
+    x0 = Math.min(Math.max(0, x0), W - cw)
+    y0 = Math.min(Math.max(0, y0), H - ch)
+    const px = new Uint8Array(cw * ch * 4)
+    ;(src.control as ProceduralTextureProvider).getPixels(x0, y0, cw, ch, px)
+    const k = Math.max(1, Math.max(cw, ch) / this.maxSide)
+    const ow = Math.floor(cw / k), oh = Math.floor(ch / k)
+    let out = px
+    if (k > 1) {
+      out = new Uint8Array(ow * oh * 4)
+      for (let y = 0; y < oh; y++) {
+        const sy = Math.floor(y * k) * cw
+        for (let x = 0; x < ow; x++) {
+          const s = (sy + Math.floor(x * k)) * 4, d = (y * ow + x) * 4
+          out[d] = px[s]
+          out[d + 1] = px[s + 1]
+          out[d + 2] = px[s + 2]
+          out[d + 3] = 255
+        }
       }
     }
-    const t = ProceduralTextureProvider.createWithFormat(out, out, TextureFormat.RGBA8Unorm)
-    ;(t.control as ProceduralTextureProvider).setPixels(0, 0, out, out, dst)
+    const t = ProceduralTextureProvider.createWithFormat(ow, oh, TextureFormat.RGBA8Unorm)
+    ;(t.control as ProceduralTextureProvider).setPixels(0, 0, ow, oh, out)
     return t
   }
 

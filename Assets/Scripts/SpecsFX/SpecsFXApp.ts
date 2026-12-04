@@ -1973,14 +1973,15 @@ export class SpecsFXApp extends BaseScriptComponent {
   captureAutoGenerate = false
 
   /** Capture what the user is looking at: a still (Preview: the simulated room), centre crop, upload for 3D. */
-  /** the capture box: size (cm) and distance from the eyes (cm) */
-  captureBoxSize = 24
+  /** the capture box the Preview draws (cm; on Specs the user's hands set it) and its distance from the eyes */
+  captureBoxW = 20
+  captureBoxH = 16
   captureBoxDist = 60
   private captureBox: SpecsFXCaptureBox | null = null
 
-  /** Capture: the box-border frame where the user looks (Crop-sample feel), 3-2-1, shutter, still in the box.
-   *  The still is cropped to what's inside the corners and uploaded; with captureAutoGenerate it goes on to
-   *  image-to-3D, otherwise the user makes the model (e.g. Tripo3D) and loads the GLB (loadCapturedLocal / URL). */
+  /** Capture, after Snap's Crop sample: pinch with both hands and pull a box around the object, release to clip
+   *  that part of the camera image; the clip shows in the frame and uploads. With captureAutoGenerate it goes on
+   *  to image-to-3D, otherwise the user makes the model (Tripo3D) and loads the GLB (loadCapturedLocal / URL). */
   captureObject(): Promise<CaptureResult> {
     if (this.busy["capture"]) return Promise.resolve(this.lastCapture as CaptureResult)
     this.busy["capture"] = true
@@ -2005,38 +2006,57 @@ export class SpecsFXApp extends BaseScriptComponent {
       this.studio.product.enabled = wasProduct
       this.studio.setRealWorld(wasReal)
     }
+    const fail = (why: string): CaptureResult => {
+      const r: CaptureResult = {ok: false, url: "", still: null, reason: why}
+      this.lastCapture = r
+      this.busy["capture"] = false
+      restore()
+      this.toast(why)
+      return r
+    }
     try {
-      cap.liveTexture() // start the stream now so the first frame is ready at the shutter
+      cap.liveTexture() // start the stream now so a frame is ready at release
     } catch (e) {
       sfxLog("Capture", "camera stream unavailable: " + e)
     }
-    box.show(this.mainCamera, this.captureBoxSize, this.captureBoxDist)
     const camera = this.mainCamera.getComponent("Component.Camera") as Camera
-    return new Promise<void>((res) => setTimeout(() => res(), 1600))
-      .then(() => box.countdown(3))
-      .then(() => {
-        const rect = camera ? box.screenRect(camera) : undefined
-        box.hide() // the box must not be in the still
-        this.audio.play("chime")
-        return cap.capture(rect)
-      })
-      .then((r) => {
-        box.root.enabled = true
-        box.shutter(r.still)
-        this.lastCapture = r
-        this.busy["capture"] = false
-        if (!r.ok) {
-          setTimeout(restore, 1800)
-          this.state.lastFallbackUsed = "Capture: " + r.reason
-          this.toast("Capture failed — " + r.reason)
+    const onSpecs = !global.deviceInfoSystem.isEditor()
+    box.open(this.mainCamera, this.captureBoxDist)
+    box.setCaption(onSpecs ? "Pinch with both hands and pull" : "Frame it")
+    const drawn: Promise<boolean> = onSpecs
+      ? box.drawWithHands(this.mainCamera)
+      : new Promise<void>((r) => setTimeout(() => r(), 700)).then(() => box.drawTo(this.captureBoxW, this.captureBoxH)).then(() => true)
+    return drawn.then((ok) => {
+      if (!ok) return fail("Box too small — pull it wider")
+      return new Promise<void>((r) => setTimeout(() => r(), 900))
+        .then(() => {
+          const rect = camera ? box.screenRect(camera) : undefined
+          box.setFrameVisible(false) // the frame must not be in the clip
+          setTimeout(() => {
+            box.setFrameVisible(true)
+            box.setCaption("Capture")
+            box.setLoading(true)
+          }, 450)
+          this.audio.play("chime")
+          return cap.capture(rect)
+        })
+        .then((r) => {
+          box.setLoading(false)
+          box.shutter(r.still)
+          this.lastCapture = r
+          this.busy["capture"] = false
+          if (!r.ok) {
+            setTimeout(restore, 1800)
+            this.state.lastFallbackUsed = "Capture: " + r.reason
+            this.toast("Capture failed — " + r.reason)
+            return r
+          }
+          box.setCaption(this.captureAutoGenerate ? "Turning it 3D…" : "Captured")
+          setTimeout(restore, 3200)
+          if (this.captureAutoGenerate) setTimeout(() => this.generateProduct("image", "", r.url), 1900)
           return r
-        }
-        box.setHint(this.captureAutoGenerate ? "Captured — building it in 3D…" : "Captured — make it 3D, then load the GLB")
-        setTimeout(restore, 2600)
-        this.toast(this.captureAutoGenerate ? "Captured! Sent for 3D" : "Captured! Still saved for 3D")
-        if (this.captureAutoGenerate) setTimeout(() => this.generateProduct("image", "", r.url), 1900)
-        return r
-      })
+        })
+    })
   }
 
   /** The user's own model of the capture (e.g. from Tripo3D): import it (tools/prepare_captured_glb.py →
