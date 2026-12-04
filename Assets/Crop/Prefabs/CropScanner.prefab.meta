@@ -1,0 +1,245 @@
+- !<AssetImportMetadata/ec81c73d-a54c-40bf-b95a-0116c7b87160>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 22b48de4-923f-4853-867f-747d9680ff39
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 22b48de4-923f-4853-867f-747d9680ff39
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 5878e8f4-25df-4246-b284-e6b234d9fde6
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<ScriptComponent/06cc8001-8c94-4feb-928c-06f99bf2e366>
+  PrefabRemaps:
+    []
+  Name: CropCropRegion
+  Enabled: true
+  ScriptAsset: !<reference> c2025b70-955b-4a12-a1fa-60eb8f3c575f
+  ScriptInputsDefault:
+    cameraService: true
+    screenCropTexture: true
+    pointsToTrack: true
+    enableLogging: true
+    enableLoggingLifecycle: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraService: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      screenCropTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      pointsToTrack: !<reference.SceneObject[]>
+        []
+      enableLogging: false
+      enableLoggingLifecycle: false
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/2fc7f0a9-59f0-4c35-b780-4b099c986a77>
+  PrefabRemaps:
+    []
+  Name: CameraCrop
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.500000, y: 0.500000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> da47ad48-22f0-423c-b4d0-99ddf9e95f3e
+    - !<own> 06cc8001-8c94-4feb-928c-06f99bf2e366
+- !<SceneObject/30d17616-8d79-4f43-843b-f7dde408c6d7>
+  PrefabRemaps:
+    []
+  Name: TopLeftCorner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -6.650000, y: 5.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/37a1f442-2a21-4348-9e04-80c84f1aa40b>
+  PrefabRemaps:
+    []
+  Name: BottomRightCorner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 6.650000, y: -5.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/39e0bf82-538f-4e21-a47f-8725d29c02ab>
+  PrefabRemaps:
+    []
+  Name: LoadingGif
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.100000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 13.299999, y: 10.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a9367dfc-d5a8-4035-8474-9dae44a8b859
+- !<SceneObject/47c32559-085b-40f0-ad54-73340edc1827>
+  PrefabRemaps:
+    []
+  Name: Scanner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 39e0bf82-538f-4e21-a47f-8725d29c02ab
+    - !<own> 6ab3aa4c-eff5-433f-b3c8-6e7a220936e5
+    - !<own> 30d17616-8d79-4f43-843b-f7dde408c6d7
+    - !<own> d647906d-f24a-4d7d-b5ec-479aa3ef6aaa
+    - !<own> 37a1f442-2a21-4348-9e04-80c84f1aa40b
+    - !<own> f517b149-6fb0-4ac9-a325-e8ab4e56f9b4
+  Components:
+    - !<own> f9283f34-128d-407c-9a19-78def35b7f01
+- !<ObjectPrefabAssetData/5878e8f4-25df-4246-b284-e6b234d9fde6>
+  Prototype: !<ObjectOwner/86e3812a-4171-4e97-b3b3-fa89fb6600d7>
+    PackagePath: ""
+    objects:
+      - !<own> 47c32559-085b-40f0-ad54-73340edc1827
+- !<SceneObject/6ab3aa4c-eff5-433f-b3c8-6e7a220936e5>
+  PrefabRemaps:
+    []
+  Name: ImageAnchor
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 6.650000, y: -5.000000, z: 0.000001}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 13.299999, y: 10.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2fc7f0a9-59f0-4c35-b780-4b099c986a77
+  Components:
+    []
+- !<RenderMeshVisual/a9367dfc-d5a8-4035-8474-9dae44a8b859>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 1
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> d76ccc63-e031-494f-8237-a2577c0e92ba
+  Mesh: !<reference> 019dc018-cc9c-41d3-81d6-ee2c333b3ed1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d647906d-f24a-4d7d-b5ec-479aa3ef6aaa>
+  PrefabRemaps:
+    []
+  Name: TopRightCorner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 6.650000, y: 5.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<RenderMeshVisual/da47ad48-22f0-423c-b4d0-99ddf9e95f3e>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 269c4b89-727f-4c97-a1e3-60ddea643014
+  Mesh: !<reference> 019dc018-cc9c-41d3-81d6-ee2c333b3ed1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/f517b149-6fb0-4ac9-a325-e8ab4e56f9b4>
+  PrefabRemaps:
+    []
+  Name: BottomLeftCorner
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -6.650000, y: -5.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<ScriptComponent/f9283f34-128d-407c-9a19-78def35b7f01>
+  PrefabRemaps:
+    []
+  Name: CropPictureBehavior
+  Enabled: true
+  ScriptAsset: !<reference> e803e95e-2784-485a-a069-4a463d27fd73
+  ScriptInputsDefault:
+    circleObjs: true
+    editorCamObj: true
+    picAnchorObj: true
+    loadingObj: true
+    captureRendMesh: true
+    screenCropTexture: true
+    cropRegion: true
+    enableLogging: true
+    enableLoggingLifecycle: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      circleObjs: !<reference.SceneObject[]>
+        []
+      editorCamObj: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      picAnchorObj: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      loadingObj: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      captureRendMesh: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      screenCropTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      cropRegion: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      enableLogging: false
+      enableLoggingLifecycle: false
+  ScriptTypes:
+    "":
+      {}

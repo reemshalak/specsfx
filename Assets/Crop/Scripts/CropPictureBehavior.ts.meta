@@ -1,0 +1,78 @@
+- !<AssetImportMetadata/b6fc48b7-a160-43e9-81d8-ac3e93b4fc28>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> e803e95e-2784-485a-a069-4a463d27fd73
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> e803e95e-2784-485a-a069-4a463d27fd73
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 498cdfa4-377c-467b-a450-d156b65d7602
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/498cdfa4-377c-467b-a450-d156b65d7602>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: dc2868a9-b6d0-4946-952b-3cc25419f35f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    captureRendMesh: false
+    circleObjs: false
+    cropRegion: false
+    editorCamObj: false
+    enableLogging: false
+    enableLoggingLifecycle: false
+    loadingObj: false
+    picAnchorObj: false
+    screenCropTexture: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - circleObjs: !<reference.SceneObject[]>
+        []
+      editorCamObj: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      picAnchorObj: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      loadingObj: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      captureRendMesh: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      screenCropTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      cropRegion: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      enableLogging: false
+      enableLoggingLifecycle: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">PictureBehavior – positions crop area and triggers image capture</span><br/><span style=\"color: #94A3B8; font-size: 11px;\">Tracks hand pinch positions to define the crop rectangle and hands the cropped still to SpecsFX on release.</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Scene References</span>"}'
+    - '// @input SceneObject[] circleObjs {"hint":"Corner objects defining the four crop boundary points"}'
+    - '// @input SceneObject editorCamObj {"hint":"Camera object used for positioning in editor preview mode (SpecsFX: falls back to SpecsFXCropPicture.cameraObj)"}'
+    - '// @input SceneObject picAnchorObj {"hint":"Anchor transform that frames and scales the captured image"}'
+    - '// @input SceneObject loadingObj {"hint":"Loading indicator shown while awaiting AI response"}'
+    - '// @input Component.RenderMeshVisual captureRendMesh {"hint":"Render mesh visual that displays the captured crop image"}'
+    - '// @input Asset.Texture screenCropTexture {"hint":"Camera crop texture that provides the cropped region feed"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Dependencies</span>"}'
+    - '// @input AssignableType_1 cropRegion {"hint":"CropRegion component that controls the crop rectangle texture"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Logging</span>"}'
+    - '// @input bool enableLogging {"hint":"Enable general logging"}'
+    - '// @input bool enableLoggingLifecycle {"hint":"Enable lifecycle logging (onAwake, onStart, onUpdate, onDestroy)"}'

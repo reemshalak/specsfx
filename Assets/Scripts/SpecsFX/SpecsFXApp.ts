@@ -46,7 +46,8 @@ import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
 import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
 import {CaptureResult, SpecsFXCapture} from "./SpecsFXCapture"
-import {SpecsFXCaptureBox} from "./SpecsFXCaptureBox"
+import {SpecsFXCropCamera as CameraService} from "../../Crop/Scripts/CameraServiceCrop"
+import {SpecsFXCropPicture as PictureBehavior} from "../../Crop/Scripts/CropPictureBehavior"
 import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
 import {SpecsFXBloom} from "./SpecsFXBloom"
 import {SpecsFXAdAudio} from "./SpecsFXAdAudio"
@@ -1999,90 +2000,120 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** off: the user makes the 3D model themselves (Tripo3D) and loads the GLB */
   captureAutoGenerate = false
 
-  /** Capture what the user is looking at: a still (Preview: the simulated room), centre crop, upload for 3D. */
-  /** the capture box the Preview draws (cm; on Specs the user's hands set it) and its distance from the eyes */
-  captureBoxW = 20
-  captureBoxH = 16
-  captureBoxDist = 60
-  private captureBox: SpecsFXCaptureBox | null = null
+  /** Capture with Snap's Crop template scanner (Assets/Crop: Scanner.prefab, PictureBehavior, CropRegion,
+   *  CameraService — its AI/caption parts left out). Specs: bring both pinches together, pull the frame open
+   *  around the object, release; the Screen Crop Texture clip is uploaded. Preview (no hands): the scanner opens
+   *  60 cm ahead at captureBoxW x captureBoxH cm and takes the clip itself. With captureAutoGenerate it goes on
+   *  to image-to-3D; otherwise the user makes the model (Tripo3D) and loads the GLB (loadCapturedLocal / URL). */
+  captureBoxW = 13.3
+  captureBoxH = 10
+  private scannerPrefab: ObjectPrefab = requireAsset("../../Crop/Prefabs/CropScanner.prefab") as ObjectPrefab
+  private screenCropTexture: Texture = requireAsset("../../Crop/Rendering/Screen Crop Texture.screenCropTexture") as Texture
+  private deviceCamTexture: Texture = requireAsset("../../Render/Device Camera Texture.deviceCameraTexture") as Texture
+  private cropService: CameraService | null = null
+  private scanner: SceneObject | null = null
 
-  /** Capture, after Snap's Crop sample: pinch with both hands and pull a box around the object, release to clip
-   *  that part of the camera image; the clip shows in the frame and uploads. With captureAutoGenerate it goes on
-   *  to image-to-3D, otherwise the user makes the model (Tripo3D) and loads the GLB (loadCapturedLocal / URL). */
+  /** the Crop template's CameraService, made once in code (editor camera = mainCamera; Specs: tracking-camera twins) */
+  private ensureCropService(): void {
+    if (this.cropService) return
+    const holder = global.scene.createSceneObject("SpecsFX_CropCameraService")
+    holder.setParent(this.mainCamera)
+    const twin = (name: string) => {
+      const o = global.scene.createSceneObject(name)
+      o.setParent(this.mainCamera)
+      const c = o.createComponent("Component.Camera") as Camera
+      c.enabled = false // only used for worldSpaceToScreenSpace
+      return c
+    }
+    const svc = holder.createComponent(CameraService.getTypeName()) as CameraService
+    svc.editorCamera = this.mainCamera.getComponent("Component.Camera") as Camera
+    if (!global.deviceInfoSystem.isEditor()) {
+      svc.specsLeftCamera = twin("SpecsFX_CropLeftCam")
+      svc.specsRightCamera = twin("SpecsFX_CropRightCam")
+    }
+    svc.screenCropTexture = this.screenCropTexture
+    svc.deviceCamTexture = this.deviceCamTexture
+    this.cropService = svc
+  }
+
+  /** Specs: resolves when both pinches come down with the thumbs close (the template's PictureController) */
+  private waitForDualPinch(timeoutS: number): Promise<boolean> {
+    const l = SIK.HandInputData.getHand("left"), r = SIK.HandInputData.getHand("right")
+    return new Promise((resolve) => {
+      let t = 0
+      const ev = this.createEvent("UpdateEvent")
+      ev.bind(() => {
+        t += getDeltaTime()
+        const go = l.isPinching() && r.isPinching() && l.thumbTip && r.thumbTip && l.thumbTip.position.distance(r.thumbTip.position) < 10
+        if (go || t > timeoutS) {
+          this.removeEvent(ev)
+          resolve(!!go)
+        }
+      })
+    })
+  }
+
   captureObject(): Promise<CaptureResult> {
     if (this.busy["capture"]) return Promise.resolve(this.lastCapture as CaptureResult)
     this.busy["capture"] = true
     if (!this.capturer) this.capturer = new SpecsFXCapture()
-    if (!this.captureBox) this.captureBox = new SpecsFXCaptureBox(this.getSceneObject(), this)
     const cap = this.capturer
-    const box = this.captureBox
     this.audio.play("click")
     // see the real room while framing: set and current product step aside, restored after the capture
     const wasReal = this.studio.isRealWorld
     const wasProduct = this.studio.product.enabled
     this.studio.setRealWorld(true)
     this.studio.product.enabled = false
-    // clean framing: studio chrome (windows, rig, guide) steps aside so only the room and the box show
     const prefClean = this.editor ? this.editor.cleanTake : true
     if (this.editor) this.editor.cleanTake = true
     this.setCleanTake(true)
     if (this.editor) this.editor.cleanTake = prefClean
     const restore = () => {
-      box.hide()
+      if (this.scanner) this.scanner.destroy()
+      this.scanner = null
+      PictureBehavior.onCaptured = null
+      PictureBehavior.onCancelled = null
       this.setCleanTake(false)
       this.studio.product.enabled = wasProduct
       this.studio.setRealWorld(wasReal)
     }
-    const fail = (why: string): CaptureResult => {
-      const r: CaptureResult = {ok: false, url: "", still: null, reason: why}
+    const done = (r: CaptureResult, wait: number): CaptureResult => {
       this.lastCapture = r
       this.busy["capture"] = false
-      restore()
-      this.toast(why)
+      setTimeout(restore, wait)
       return r
     }
-    try {
-      cap.liveTexture() // start the stream now so a frame is ready at release
-    } catch (e) {
-      sfxLog("Capture", "camera stream unavailable: " + e)
-    }
-    const camera = this.mainCamera.getComponent("Component.Camera") as Camera
+    this.ensureCropService()
+    PictureBehavior.cameraObj = this.mainCamera
+    PictureBehavior.editorSize = new vec2(this.captureBoxW, this.captureBoxH)
     const onSpecs = !global.deviceInfoSystem.isEditor()
-    box.open(this.mainCamera, this.captureBoxDist)
-    box.setCaption(onSpecs ? "Pinch with both hands and pull" : "Frame it")
-    const drawn: Promise<boolean> = onSpecs
-      ? box.drawWithHands(this.mainCamera)
-      : new Promise<void>((r) => setTimeout(() => r(), 700)).then(() => box.drawTo(this.captureBoxW, this.captureBoxH)).then(() => true)
-    return drawn.then((ok) => {
-      if (!ok) return fail("Box too small — pull it wider")
-      return new Promise<void>((r) => setTimeout(() => r(), 900))
-        .then(() => {
-          const rect = camera ? box.screenRect(camera) : undefined
-          box.setFrameVisible(false) // the frame must not be in the clip
-          setTimeout(() => {
-            box.setFrameVisible(true)
-            box.setCaption("Capture")
-            box.setLoading(true)
-          }, 450)
-          this.audio.play("chime")
-          return cap.capture(rect)
-        })
-        .then((r) => {
-          box.setLoading(false)
-          box.shutter(r.still)
-          this.lastCapture = r
-          this.busy["capture"] = false
+    if (onSpecs) this.toast("Pinch both hands together, pull a frame around it, let go")
+    const clip = new Promise<Texture | null>((resolve) => {
+      PictureBehavior.onCaptured = (t) => resolve(t)
+      PictureBehavior.onCancelled = () => resolve(null)
+    })
+    const ready: Promise<boolean> = onSpecs ? this.waitForDualPinch(30) : new Promise((r) => setTimeout(() => r(true), 300))
+    return ready.then((go) => {
+      if (!go) return done({ok: false, url: "", still: null, reason: "no frame drawn"}, 0)
+      this.scanner = this.scannerPrefab.instantiate(this.getSceneObject())
+      return clip.then((t) => {
+        if (!t) {
+          this.toast("Frame too small — pull it wider")
+          return done({ok: false, url: "", still: null, reason: "frame too small"}, 0)
+        }
+        this.audio.play("chime")
+        return cap.captureStill(t).then((r) => {
+          const pb = this.scanner ? (this.scanner.getComponent(PictureBehavior.getTypeName()) as PictureBehavior) : null
+          if (pb) pb.setLoading(false)
           if (!r.ok) {
-            setTimeout(restore, 1800)
             this.state.lastFallbackUsed = "Capture: " + r.reason
             this.toast("Capture failed — " + r.reason)
-            return r
+            return done(r, 1800)
           }
-          box.setCaption(this.captureAutoGenerate ? "Turning it 3D…" : "Captured")
-          setTimeout(restore, 3200)
           if (this.captureAutoGenerate) setTimeout(() => this.generateProduct("image", "", r.url), 1900)
-          return r
+          return done(r, 3200)
         })
+      })
     })
   }
 

@@ -63,6 +63,27 @@ export class SpecsFXCapture {
     }
   }
 
+  /** Snap Crop scanner path: the clip is already cropped (Screen Crop Texture); copy it and upload it. */
+  async captureStill(clip: Texture): Promise<CaptureResult> {
+    let still: Texture = clip
+    try {
+      still = ProceduralTextureProvider.createFromTexture(clip)
+    } catch (e) {
+      sfxLog("Capture", "clip copy failed (" + e + "), using it as is")
+    }
+    this.lastStill = still
+    sfxLog("Capture", "still " + still.getWidth() + "x" + still.getHeight() + " (Crop scanner)")
+    if (!hasSupabase()) return {ok: false, url: "", still, reason: "no Supabase key for the upload"}
+    try {
+      const url = await this.upload(still)
+      this.lastUrl = url
+      return {ok: true, url, still, reason: ""}
+    } catch (e) {
+      sfxLog("Capture", "upload failed: " + e)
+      return {ok: false, url: "", still, reason: "upload failed (" + e + ")"}
+    }
+  }
+
   private stream: Texture | null = null
   /** The live camera stream (Preview: the simulated room) for the viewfinder. */
   liveTexture(): Texture {

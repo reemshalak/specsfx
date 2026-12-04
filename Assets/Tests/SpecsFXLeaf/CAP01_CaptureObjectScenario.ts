@@ -45,7 +45,8 @@ export class CAP01_CaptureObjectScenario extends Scenario {
     await openTab(ix, "Product")
     await sleep(900)
     a.captureBoxW = Number(config?.get("box") ?? "20")
-    a.captureBoxH = Math.round(a.captureBoxW * 0.8)
+    const bh = Number(config?.get("boxh") ?? "0")
+    a.captureBoxH = bh > 0 ? bh : Math.round(a.captureBoxW * 0.8)
     a.lastCapture = null
     await ix.tap("Btn_CaptureObject", 900)
     await waitUntil(() => a.lastCapture !== null, 30000, () => "capture did not finish")

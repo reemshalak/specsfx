@@ -1,0 +1,71 @@
+- !<AssetImportMetadata/ffd01396-22c3-4135-9f2b-26f9ae848b64>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 6991e435-51a6-4744-af94-27aea08ec7ae
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 6991e435-51a6-4744-af94-27aea08ec7ae
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ce06b359-9f38-4c8e-8472-0f3a65d28410
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ce06b359-9f38-4c8e-8472-0f3a65d28410>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  ComponentUid: 843b6652-48e9-4320-91bf-23522a4879a1
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    deviceCamTexture: false
+    editorCamera: false
+    enableLogging: false
+    enableLoggingLifecycle: false
+    screenCropTexture: false
+    specsLeftCamera: false
+    specsRightCamera: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - editorCamera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      specsLeftCamera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      specsRightCamera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      screenCropTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      deviceCamTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      enableLogging: false
+      enableLoggingLifecycle: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">CameraService – provides camera textures and coordinate projection</span><br/><span style=\"color: #94A3B8; font-size: 11px;\">Sets up camera module requests and virtual cameras for world-to-screen-space conversion.</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Cameras</span>"}'
+    - '// @input Component.Camera editorCamera {"hint":"Editor camera used for world-to-screen projection in preview mode"}'
+    - '// @input Component.Camera specsLeftCamera {"hint":"Left eye virtual camera mirroring the Spectacles left tracking camera"}'
+    - '// @input Component.Camera specsRightCamera {"hint":"Right eye virtual camera mirroring the Spectacles right tracking camera"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Textures</span>"}'
+    - '// @input Asset.Texture screenCropTexture {"hint":"Crop texture driven by the camera module output"}'
+    - '// @input Asset.Texture deviceCamTexture {"hint":"Raw camera device texture from the camera module request"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Logging</span>"}'
+    - '// @input bool enableLogging {"hint":"Enable general logging"}'
+    - '// @input bool enableLoggingLifecycle {"hint":"Enable lifecycle logging (onAwake, onStart, onUpdate, onDestroy)"}'

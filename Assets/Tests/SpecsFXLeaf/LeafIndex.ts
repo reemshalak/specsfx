@@ -85,7 +85,7 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "UX01_NewUserFlow", typename: UX01_NewUserFlowScenario.getTypeName()},
     {id: "WALK01_NewUserWalkthrough", typename: WALK01_NewUserWalkthroughScenario.getTypeName()},
     {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1"}},
-    {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0", box: "24"}},
+    {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0", box: "24", boxh: "0"}},
     {id: "CAP02_CapturedAd", typename: CAP02_CapturedAdScenario.getTypeName(), parameters: {url: "local", record: "1"}}
   ]
 }
