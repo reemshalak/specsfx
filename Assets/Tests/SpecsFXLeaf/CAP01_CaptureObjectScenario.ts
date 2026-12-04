@@ -8,6 +8,11 @@ import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {ScenarioConfig} from "Leaf.lspkg/Scenarios/scenario/ScenarioConfig"
 import {sleep, waitUntil} from "Leaf.lspkg/Utils/common/Utils"
 import {SpecsFXInteractor, app, ensureStudio, log, openTab} from "./SpecsFXLeafKit"
+import {SpecsFXCropPicture} from "../../Crop/Scripts/CropPictureBehavior"
+
+function setEditorDelay(s: number): void {
+  SpecsFXCropPicture.editorDelay = s
+}
 
 function leafOverlay(on: boolean): void {
   for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
@@ -48,6 +53,8 @@ export class CAP01_CaptureObjectScenario extends Scenario {
     const bh = Number(config?.get("boxh") ?? "0")
     a.captureBoxH = bh > 0 ? bh : Math.round(a.captureBoxW * 0.8)
     a.lastCapture = null
+    // Preview: how long the frame takes to draw out before the clip (0.6 s = instant)
+    setEditorDelay(Number(config?.get("draw") ?? "0.6"))
     await ix.tap("Btn_CaptureObject", 900)
     await waitUntil(() => a.lastCapture !== null, 30000, () => "capture did not finish")
     const r = a.lastCapture!

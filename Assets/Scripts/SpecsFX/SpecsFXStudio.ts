@@ -85,6 +85,31 @@ export class SpecsFXStudio extends BaseScriptComponent {
   @input
   @hint("Virtual camera rig (draggable)")
   virtualCamera: SceneObject
+  private directorCam: SceneObject | null = null
+  private directorDir: vec3 | null = null
+  private directorDist = 60
+  private directorOrbit = 1
+  private directorYaw = 0
+  private directorTracking: Component[] = []
+  /** Preview recordings: drive `cam` (the main camera) from the ad's camera moves, `dist` cm from the
+   *  product; `orbitScale` scales the Orbit clip's turn. null hands the camera back to device tracking. */
+  setDirector(cam: SceneObject | null, dist = 60, orbitScale = 1, startYaw = 0): void {
+    if (this.directorCam && this.directorCam !== cam) for (const c of this.directorTracking) c.enabled = true
+    this.directorTracking = []
+    this.directorCam = cam
+    this.directorDir = null
+    this.directorDist = dist
+    this.directorOrbit = orbitScale
+    this.directorYaw = startYaw
+    if (cam) {
+      for (const c of cam.getComponents("Component.DeviceTracking")) {
+        if (c.enabled) {
+          c.enabled = false
+          this.directorTracking.push(c)
+        }
+      }
+    }
+  }
   @input
   @hint("Camera frame overlay root")
   cameraFrame: SceneObject
@@ -633,6 +658,21 @@ export class SpecsFXStudio extends BaseScriptComponent {
       this.unboxBox.getTransform().setLocalPosition(new vec3(0, 14 - m.unboxP * 30, 0))
     } else {
       this.unboxBox.enabled = false
+    }
+    // director view (Lens Studio Preview recordings only): the viewer's eye follows the ad camera's
+    // orbit / push-in at close range, so a recorded take shows the moves the virtual camera makes
+    if (this.directorCam) {
+      const c = this.productCenter()
+      const dt = this.directorCam.getTransform()
+      if (!this.directorDir) {
+        const d = dt.getWorldPosition().sub(c)
+        this.directorDir = new vec3(d.x, 0, d.z).length > 0.001 ? new vec3(d.x, 0, d.z).normalize() : new vec3(0, 0, 1)
+      }
+      let off = this.directorDir.uniformScale(this.directorDist).add(new vec3(0, this.directorDist * 0.32, 0))
+      off = quat.fromEulerAngles(0, ((m.orbitDeg * this.directorOrbit + this.directorYaw) * Math.PI) / 180, 0).multiplyVec3(off)
+      off = off.uniformScale(1 - 0.42 * m.dolly)
+      dt.setWorldPosition(c.add(off))
+      dt.setWorldRotation(quat.lookAt(off.normalize(), vec3.up()))
     }
     // virtual camera moves (orbit / dolly / tilt / twist) — up to three can run at once
     if (this.virtualCamera.enabled) {

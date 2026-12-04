@@ -111,7 +111,22 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
       trans.setWorldRotation(quat.lookAt(this.camTrans.forward, vec3.up()))
       //wait for small delay and capture image
       const delayedEvent = this.createEvent("DelayedCallbackEvent")
-      this.layoutEditor(SpecsFXCropPicture.editorSize.x, SpecsFXCropPicture.editorSize.y)
+      const W = SpecsFXCropPicture.editorSize.x, H = SpecsFXCropPicture.editorSize.y
+      const draw = SpecsFXCropPicture.editorDelay - 0.5
+      if (draw > 0.3) {
+        // no hands in the Preview: pull the frame out from the centre, like two pinches drawing it
+        let k = 0
+        this.layoutEditor(W * 0.2, H * 0.2)
+        const grow = this.createEvent("UpdateEvent")
+        grow.bind(() => {
+          k = Math.min(1, k + getDeltaTime() / draw)
+          const e = 1 - Math.pow(1 - k, 3)
+          this.layoutEditor(W * (0.2 + 0.8 * e), H * (0.2 + 0.8 * e))
+          if (k >= 1) grow.enabled = false
+        })
+      } else {
+        this.layoutEditor(W, H)
+      }
       delayedEvent.bind(() => {
         this.lastClip = ProceduralTextureProvider.createFromTexture(this.screenCropTexture)
         this.showClip(this.lastClip)
