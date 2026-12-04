@@ -21,7 +21,7 @@ sc = bpy.context.scene
 
 # ring units (the ring is 0.95 tall, band bottom at z=0); exported with the ring's scale so both share a frame
 R = 2.6
-bpy.ops.mesh.primitive_grid_add(x_subdivisions=100, y_subdivisions=100, size=2 * R)
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=int(os.environ.get("SNOW_GRID", "100")), y_subdivisions=int(os.environ.get("SNOW_GRID", "100")), size=2 * R)
 snow = bpy.context.object
 snow.name = "Snow"
 me = snow.data
@@ -56,10 +56,10 @@ m.use_nodes = True
 nt = m.node_tree
 b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
 di = nt.nodes.new("ShaderNodeTexImage")
-di.image = bpy.data.images.load(os.path.join(TEX, "512/diff.jpg"))
+di.image = bpy.data.images.load(os.path.join(TEX, os.environ.get("SNOW_TEX", "512") + "/diff.jpg"))
 nt.links.new(di.outputs["Color"], b.inputs["Base Color"])
 ni = nt.nodes.new("ShaderNodeTexImage")
-ni.image = bpy.data.images.load(os.path.join(TEX, "512/nor.jpg"))
+ni.image = bpy.data.images.load(os.path.join(TEX, os.environ.get("SNOW_TEX", "512") + "/nor.jpg"))
 ni.image.colorspace_settings.name = "Non-Color"
 nm = nt.nodes.new("ShaderNodeNormalMap")
 nt.links.new(ni.outputs["Color"], nm.inputs["Color"])

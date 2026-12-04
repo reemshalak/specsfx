@@ -763,6 +763,44 @@ if MODE == "shot":
     json.dump({"shot": shot, "gem": [round(uv.x, 4), round(uv.y, 4)]}, open(os.path.splitext(OUT)[0] + ".json", "w"))
     bpy.ops.render.render(write_still=True)
     print("rendered", OUT, "gem uv", uv.x, uv.y)
+elif MODE == "gem":
+    # baked gem for the live Lens ring (SpecsFXGemCam): the real glass ruby (refraction, absorption, the tent's
+    # facet flashes, the snowy-forest HDRI) rendered alone from GEM_EL x GEM_AZ view angles, transparent background.
+    # A round brilliant repeats every 45 deg, so azimuth 0..45 covers every direction. Image up = the table normal
+    # projected on the image (the Lens rolls its quad the same way). OUT = folder; writes gem_<el>_<az>.png
+    for n in ("RingTilt", "RingTiltInner"):
+        t = bpy.data.objects.get(n)
+        if t:
+            t.rotation_euler = (0, 0, 0)
+            t.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    gem = bpy.data.objects["Gem"]
+    for o in list(bpy.data.objects):
+        if o.type == "MESH" and o != gem:
+            bpy.data.objects.remove(o)
+    c = gem.matrix_world.translation.copy()
+    rg = max(gem.dimensions.x, gem.dimensions.y) / 2
+    sc.render.film_transparent = True
+    sc.render.image_settings.color_mode = "RGBA"  # without it the transparent film is written as black
+    sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get("GEM_PX", "192"))
+    sc.cycles.samples = 160
+    sc.cycles.max_bounces = sc.cycles.transmission_bounces = sc.cycles.glossy_bounces = 16
+    sc.view_settings.exposure = 1.1  # the Lens shows it at night on snow: bright facets read, the body stays deep red
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = rg * 2.15
+    cam.data.dof.use_dof = False
+    os.makedirs(OUT, exist_ok=True)
+    ELS = [int(x) for x in os.environ.get("GEM_EL", "10,26,42,58,74,90").split(",")]
+    AZS = [float(x) for x in os.environ.get("GEM_AZ", "0,11.25,22.5,33.75").split(",")]
+    for i, el in enumerate(ELS):  # el = angle from the table normal (0 = straight down on the table)
+        for j, az in enumerate(AZS):
+            e, a = math.radians(el), math.radians(az)
+            d = Vector((math.sin(e) * math.cos(a), math.sin(e) * math.sin(a), math.cos(e)))
+            cam.location = c + d * 3.0
+            aim(cam, c)  # up reference = world Z = the table normal
+            sc.render.filepath = os.path.join(OUT, "gem_%d_%d.png" % (i, j))
+            bpy.ops.render.render(write_still=True)
+    print("baked", len(ELS) * len(AZS), "gem frames to", OUT, "radius", rg)
 elif MODE == "glb":
     # light real-time mesh for the Lens product (replaces the 5 MB AI meshes): 0.22 m tall, base at 0, glTF front = -Y.
     # Transmission/volume do not survive glTF → Lens, so the glass becomes glossy amber and the juice is dropped.

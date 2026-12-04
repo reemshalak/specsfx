@@ -16,6 +16,7 @@
  * Owns: the look rig (lights, backdrop, floor, env textures). Must not: touch UI or timeline state.
  */
 import {SpecsFXProductCards} from "./SpecsFXProductCards"
+import {SpecsFXGemCam} from "./SpecsFXGemCam"
 import {PlateShot, SpecsFXShotPlates} from "./SpecsFXShotPlates"
 import {addVisual, child, planeMesh, pbrMaterial, unlitMaterial} from "./SpecsFXMeshes"
 import {hexToVec3, hexToVec4} from "./SpecsFXData"
@@ -309,11 +310,13 @@ export class SpecsFXLook {
 
   private cards: SpecsFXProductCards
   private plates: SpecsFXShotPlates
+  private gemCam: SpecsFXGemCam
   /** set by the app each frame: true in clean takes / framed stills (full-frame shots only show then) */
   cleanView = false
   constructor(private product: SceneObject, private camera: SceneObject | null) {
     this.cards = new SpecsFXProductCards(product, () => this.camera)
     this.plates = new SpecsFXShotPlates(product, () => this.camera, "Product_Ring")
+    this.gemCam = new SpecsFXGemCam(product, () => this.camera)
     this.root = global.scene.createSceneObject("SpecsFX_Look")
     const light = (name: string, type: LightType) => {
       const l = child(this.root, name).createComponent("Component.LightSource") as LightSource
@@ -655,6 +658,7 @@ export class SpecsFXLook {
     }
     this.cards.update(!!d && !!d.cards)
     this.plates.update(d && d.shotPlates ? d.shotPlates : null, t)
+    this.gemCam.update(!!d && !!d.jewel)
     return !!d
   }
 
