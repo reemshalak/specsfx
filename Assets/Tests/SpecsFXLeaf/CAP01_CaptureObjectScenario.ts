@@ -44,6 +44,7 @@ export class CAP01_CaptureObjectScenario extends Scenario {
     }
     await openTab(ix, "Product")
     await sleep(900)
+    a.captureBoxSize = Number(config?.get("box") ?? "24")
     a.lastCapture = null
     await ix.tap("Btn_CaptureObject", 900)
     await waitUntil(() => a.lastCapture !== null, 30000, () => "capture did not finish")

@@ -46,6 +46,7 @@ import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
 import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
 import {CaptureResult, SpecsFXCapture} from "./SpecsFXCapture"
+import {SpecsFXCaptureBox} from "./SpecsFXCaptureBox"
 import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
 import {SpecsFXBloom} from "./SpecsFXBloom"
 import {SpecsFXAdAudio} from "./SpecsFXAdAudio"
@@ -115,6 +116,10 @@ export class SpecsFXApp extends BaseScriptComponent {
   @input
   @hint("The user's camera (for name tags facing the viewer)")
   mainCamera: SceneObject
+  @input
+  @hint("Captured model: the user's own GLB of the captured object (Tripo3D), shown by the Captured-object ad")
+  @allowUndefined
+  capturedGlb: GltfAsset
   @input
   @hint("Material used to instantiate a Tripo3D GLB")
   gltfMaterial: Material
@@ -1964,75 +1969,86 @@ export class SpecsFXApp extends BaseScriptComponent {
   /** last capture, for tests and the hand-off: url of the uploaded still */
   lastCapture: CaptureResult | null = null
   /** when true the uploaded still goes straight to the free image-to-3D chain; off = the GLB comes back later (Tripo3D) */
-  captureAutoGenerate = true
+  /** off: the user makes the 3D model themselves (Tripo3D) and loads the GLB */
+  captureAutoGenerate = false
 
   /** Capture what the user is looking at: a still (Preview: the simulated room), centre crop, upload for 3D. */
-  /** The capture card sits just below the user's gaze, facing them, so the object stays visible above it. */
-  private placeViewfinder(): void {
-    const card = this.loading.getSceneObject()
-    card.enabled = true
-    if (!this.mainCamera) return
-    const cam = this.mainCamera.getTransform()
-    const eye = cam.getWorldPosition()
-    const fwd = cam.forward.uniformScale(-1)
-    const flat = new vec3(fwd.x, 0, fwd.z).normalize()
-    const right = flat.cross(vec3.up()).normalize()
-    const pos = eye.add(fwd.uniformScale(70)).add(right.uniformScale(13)).add(vec3.up().uniformScale(-13))
-    card.getTransform().setWorldPosition(pos)
-    card.getTransform().setWorldRotation(quat.lookAt(eye.sub(pos).normalize(), vec3.up()))
-  }
+  /** the capture box: size (cm) and distance from the eyes (cm) */
+  captureBoxSize = 24
+  captureBoxDist = 60
+  private captureBox: SpecsFXCaptureBox | null = null
 
+  /** Capture: the box-border frame where the user looks (Crop-sample feel), 3-2-1, shutter, still in the box.
+   *  The still is cropped to what's inside the corners and uploaded; with captureAutoGenerate it goes on to
+   *  image-to-3D, otherwise the user makes the model (e.g. Tripo3D) and loads the GLB (loadCapturedLocal / URL). */
   captureObject(): Promise<CaptureResult> {
     if (this.busy["capture"]) return Promise.resolve(this.lastCapture as CaptureResult)
     this.busy["capture"] = true
     if (!this.capturer) this.capturer = new SpecsFXCapture()
-    this.audio.play("click")
-    this.showLoading("Frame your object…", "Look at the object you want in the ad — it fills the square.", 0.1)
+    if (!this.captureBox) this.captureBox = new SpecsFXCaptureBox(this.getSceneObject(), this)
     const cap = this.capturer
+    const box = this.captureBox
+    this.audio.play("click")
     // see the real room while framing: set and current product step aside, restored after the capture
     const wasReal = this.studio.isRealWorld
     const wasProduct = this.studio.product.enabled
     this.studio.setRealWorld(true)
     this.studio.product.enabled = false
-    // clean framing: studio chrome (windows, rig, guide) steps aside so only the room and the viewfinder show
+    // clean framing: studio chrome (windows, rig, guide) steps aside so only the room and the box show
     const prefClean = this.editor ? this.editor.cleanTake : true
     if (this.editor) this.editor.cleanTake = true
     this.setCleanTake(true)
     if (this.editor) this.editor.cleanTake = prefClean
-    this.placeViewfinder()
     const restore = () => {
+      box.hide()
       this.setCleanTake(false)
       this.studio.product.enabled = wasProduct
       this.studio.setRealWorld(wasReal)
     }
     try {
-      this.loading.showViewfinder(cap.liveTexture(), cap.cropFraction)
+      cap.liveTexture() // start the stream now so the first frame is ready at the shutter
     } catch (e) {
-      sfxLog("Capture", "viewfinder unavailable: " + e)
+      sfxLog("Capture", "camera stream unavailable: " + e)
     }
-    return new Promise<void>((res) => setTimeout(() => res(), 2200))
+    box.show(this.mainCamera, this.captureBoxSize, this.captureBoxDist)
+    const camera = this.mainCamera.getComponent("Component.Camera") as Camera
+    return new Promise<void>((res) => setTimeout(() => res(), 1600))
+      .then(() => box.countdown(3))
       .then(() => {
-        this.loading.setProgress(0.35, "Captured — uploading for 3D…")
+        const rect = camera ? box.screenRect(camera) : undefined
+        box.hide() // the box must not be in the still
         this.audio.play("chime")
-        return cap.capture()
+        return cap.capture(rect)
       })
       .then((r) => {
-      if (r.still) this.loading.showViewfinder(r.still, 0)
-      this.lastCapture = r
-      this.busy["capture"] = false
-      setTimeout(restore, 2600)
-      if (!r.ok) {
-        this.loading.hideLoading()
-        this.state.lastFallbackUsed = "Capture: " + r.reason
-        this.toast("Capture failed — " + r.reason)
+        box.root.enabled = true
+        box.shutter(r.still)
+        this.lastCapture = r
+        this.busy["capture"] = false
+        if (!r.ok) {
+          setTimeout(restore, 1800)
+          this.state.lastFallbackUsed = "Capture: " + r.reason
+          this.toast("Capture failed — " + r.reason)
+          return r
+        }
+        box.setHint(this.captureAutoGenerate ? "Captured — building it in 3D…" : "Captured — make it 3D, then load the GLB")
+        setTimeout(restore, 2600)
+        this.toast(this.captureAutoGenerate ? "Captured! Sent for 3D" : "Captured! Still saved for 3D")
+        if (this.captureAutoGenerate) setTimeout(() => this.generateProduct("image", "", r.url), 1900)
         return r
-      }
-      this.loading.setProgress(1, "Uploaded — building it in 3D")
-      this.toast("Captured! Sent for 3D")
-      setTimeout(() => this.loading.hideLoading(), 2600)
-      if (this.captureAutoGenerate) setTimeout(() => this.generateProduct("image", "", r.url), 1900)
-      return r
-    })
+      })
+  }
+
+  /** The user's own model of the capture (e.g. from Tripo3D): import it (tools/prepare_captured_glb.py →
+   *  Assets/Captured/Captured_Object.glb) and set it on the App's "Captured model" input. */
+  loadCapturedLocal(): boolean {
+    const asset = this.capturedGlb ?? null
+    if (!asset) {
+      sfxLog("Capture", "no captured model on the App input yet")
+      this.toast("No captured model yet — add Captured_Object.glb")
+      return false
+    }
+    return this.showCapturedModel(asset, false)
   }
 
   private capturedMat: Material | null = null

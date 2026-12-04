@@ -31,6 +31,7 @@
     aiTimeoutSec: false
     audio: false
     cameraWindow: false
+    capturedGlb: false
     debugAutoFlow: false
     debugSkipOnboarding: false
     effects: false
@@ -77,6 +78,7 @@
         []
       ghost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       mainCamera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      capturedGlb: !<reference.GltfAsset> 00000000-0000-0000-0000-000000000000
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       floatInStagger: 0.140000
       ghostBob: 1.400000
@@ -111,6 +113,7 @@
     - '// @input SceneObject[] floatInRoots = {} {"hint":"Window roots that float in after placement, in order"}'
     - '// @input SceneObject ghost {"hint":"Ghost guide character root (bobs gently)"}'
     - "// @input SceneObject mainCamera {\"hint\":\"The user's camera (for name tags facing the viewer)\"}"
+    - "// @input Asset.GltfAsset capturedGlb {\"hint\":\"Captured model: the user's own GLB of the captured object (Tripo3D), shown by the Captured-object ad\"}"
     - '// @input Asset.Material gltfMaterial {"hint":"Material used to instantiate a Tripo3D GLB"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'

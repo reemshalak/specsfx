@@ -81,7 +81,7 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "HERO02_LimeBurst", typename: HERO02_LimeBurstScenario.getTypeName(), parameters: {mode: "still", at: "3.0", template: "limeburst"}},
     {id: "EDIT01_EditorTools", typename: EDIT01_EditorToolsScenario.getTypeName()},
     {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1"}},
-    {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0"}},
-    {id: "CAP02_CapturedAd", typename: CAP02_CapturedAdScenario.getTypeName(), parameters: {url: "https://cchapydovpouxbedfdmb.supabase.co/storage/v1/object/public/specsfx-library/products/gen-mx8z6by2-ec18cf36.glb", record: "1"}}
+    {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0", box: "24"}},
+    {id: "CAP02_CapturedAd", typename: CAP02_CapturedAdScenario.getTypeName(), parameters: {url: "local", record: "1"}}
   ]
 }

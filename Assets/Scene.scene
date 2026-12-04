@@ -20,7 +20,7 @@
     - !<own> 790757c1-311e-4fd6-810e-3b360d6a3f49
     - !<own> 2a22a459-7492-4e4f-9326-f3cb62abd9dc
     - !<own> 3520d637-d9a2-48d4-b976-4d8d4672ad37
-    - !<own> 2d993324-7a1e-4318-bc98-c246ced28815
+    - !<own> 014f5840-fce4-4433-9c6c-2548b0bce210
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -109,6 +109,21 @@
     []
   Components:
     - !<own> 4d11d15b-bb3a-4565-8722-2ee96f7daf45
+- !<SceneObject/014f5840-fce4-4433-9c6c-2548b0bce210>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e9c44943-6df1-41d8-ae74-e54522f0ca4e
 - !<ScriptComponent/015c5124-ae0a-4fd9-8da8-b259067a888d>
   PrefabRemaps:
     []
@@ -303,21 +318,6 @@
   MaxDistance: 100.000000
   EnableDirectivityEffect: false
   EnablePositionEffect: false
-- !<SceneObject/035f6d46-5c4a-4c3f-af7e-91ce6dd442ad>
-  PrefabRemaps:
-    []
-  Name: Scene
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> cb675a7a-ac22-4c63-b701-6db040947aec
-  Components:
-    []
 - !<SceneObject/038c03c7-678d-4bb2-8c49-d8450fd1b154>
   PrefabRemaps:
     []
@@ -1596,6 +1596,21 @@
     []
   Components:
     []
+- !<SceneObject/12b87e0f-5f42-4f92-a083-822b9e8af19c>
+  PrefabRemaps:
+    []
+  Name: SnowRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 180.000000, y: -0.000000, z: 180.000000}
+    Scale: {x: 0.231579, y: 0.231579, z: 0.231579}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 9da0f6ec-1541-49df-935e-6e07f214e695
+  Components:
+    []
 - !<AnimationMixer/12c7ef80-0270-43d5-92f5-89237026ea77>
   PrefabRemaps:
     []
@@ -2539,7 +2554,7 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> dec6be24-dde8-4668-ab73-81b1576277c8
-    - !<own> 94df2ae8-789f-49b7-a7c0-61f24556dc5a
+    - !<own> 4902a67e-7d0e-4083-a01a-f3ea7187ffa3
   Components:
     []
 - !<SceneObject/1f06f159-8189-4c77-81a2-f80f777a4458>
@@ -2555,6 +2570,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> aa851544-f917-4045-a825-0a7844107cbe
+  Components:
+    []
+- !<SceneObject/1f2bd965-1227-4c3d-b1dd-448987abf630>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 562db3ff-f0a8-41d3-ae8d-be938702bb9f
   Components:
     []
 - !<SceneObject/1f4b0c3b-1b09-4649-b61d-6c1b45794b86>
@@ -3598,21 +3628,6 @@
     - !<own> 8f524512-41e2-4c71-8be4-7d35ddfe7061
   Components:
     - !<own> 88804d9d-f067-46c0-9d76-18c17369098f
-- !<SceneObject/2d993324-7a1e-4318-bc98-c246ced28815>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> daa43301-6617-4bed-9f7c-46f839711b8f
 - !<SceneObject/2dee257b-6ba3-4de0-9d74-849c30d15c31>
   PrefabRemaps:
     []
@@ -5813,6 +5828,26 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<SceneObject/4902a67e-7d0e-4083-a01a-f3ea7187ffa3>
+  PrefabRemaps:
+    - 12b87e0f-5f42-4f92-a083-822b9e8af19c: 69117714-fa74-4ca2-57fb-ba0f461c5db6
+    - 1f2bd965-1227-4c3d-b1dd-448987abf630: 1ef0afde-e737-4fa5-4019-beb56477739e
+    - 4902a67e-7d0e-4083-a01a-f3ea7187ffa3: 6eeb166c-5b2a-4068-5573-e32615a4a8e5
+    - 562db3ff-f0a8-41d3-ae8d-be938702bb9f: 5f715b3d-9c94-4bef-7de5-f1e595907d9f
+    - 66fdbb23-1019-4436-86e2-b222219e7892: 6a08eb92-5594-45e8-741b-bbaf598966ea
+    - 9da0f6ec-1541-49df-935e-6e07f214e695: 809123cc-2ec3-490e-6a2f-14badd27e9f2
+  Name: SnowBed
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 1f2bd965-1227-4c3d-b1dd-448987abf630
+  Components:
+    []
 - !<RenderMeshVisual/49ba7f23-d134-4082-8c34-bc8181562b5e>
   PrefabRemaps:
     []
@@ -6774,6 +6809,21 @@
     []
   Components:
     []
+- !<SceneObject/562db3ff-f0a8-41d3-ae8d-be938702bb9f>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 12b87e0f-5f42-4f92-a083-822b9e8af19c
+  Components:
+    []
 - !<AudioComponent/5656bb46-e1ae-4c69-9b13-8d0addaa0190>
   PrefabRemaps:
     []
@@ -7174,21 +7224,6 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<SceneObject/5c5afa0e-9cb8-43de-be61-47e6e7722c3f>
-  PrefabRemaps:
-    []
-  Name: Scenes
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 035f6d46-5c4a-4c3f-af7e-91ce6dd442ad
-  Components:
-    []
 - !<RenderMeshVisual/5ce239b7-9fa0-4670-951a-b654d2db2111>
   PrefabRemaps:
     []
@@ -8055,6 +8090,26 @@
     - !<reference> 09db9667-e520-4690-b0a8-42da1df20b2e
   Autoplay: true
   Version: FBX
+- !<RenderMeshVisual/66fdbb23-1019-4436-86e2-b222219e7892>
+  PrefabRemaps:
+    []
+  Name: Grid
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 1ce51b38-411b-4c72-a301-bdd564be4ce6
+  Mesh: !<reference> d02ef3e5-283f-4a97-a311-670ace16a332
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<SceneObject/679c5f43-e2b5-431e-baa5-40362ff2df04>
   PrefabRemaps:
     []
@@ -11061,26 +11116,6 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<SceneObject/94df2ae8-789f-49b7-a7c0-61f24556dc5a>
-  PrefabRemaps:
-    - 035f6d46-5c4a-4c3f-af7e-91ce6dd442ad: 34979d52-53a0-47ba-731c-d1c9b9b3a90c
-    - 5c5afa0e-9cb8-43de-be61-47e6e7722c3f: ac07ad0e-85e5-484e-5119-02a90c9109d8
-    - 94df2ae8-789f-49b7-a7c0-61f24556dc5a: d804f990-1956-418d-78e6-2c1549b75ebb
-    - b79fae93-08a8-4a13-bf2b-f0120d3a1021: d6ae5a5c-931f-418f-7f45-043175609909
-    - b7fdde42-49c5-4598-9962-10d4e6228f5f: 1e80d72e-92d8-4f5b-7884-1b46b6ec05b3
-    - cb675a7a-ac22-4c63-b701-6db040947aec: 0bff7bf0-6da4-4778-59ab-f1e513157b35
-  Name: SnowBed
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 5c5afa0e-9cb8-43de-be61-47e6e7722c3f
-  Components:
-    []
 - !<SceneObject/94f07dd8-cc34-48c9-8d16-ae4480c959fd>
   PrefabRemaps:
     []
@@ -12013,6 +12048,21 @@
     []
   Components:
     - !<own> ce4f0ff3-fc47-44d0-a84d-1c50f09fe6fa
+- !<SceneObject/9da0f6ec-1541-49df-935e-6e07f214e695>
+  PrefabRemaps:
+    []
+  Name: Snow
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 66fdbb23-1019-4436-86e2-b222219e7892
 - !<SceneObject/9db6635f-e7fa-4f38-9b5b-8bbf31ee361b>
   PrefabRemaps:
     []
@@ -14099,41 +14149,6 @@
     - !<own> 3bfdb069-b06a-4c13-865d-92ad48006fcf
   Components:
     - !<own> 6d89a084-ec7c-4010-bb94-58d5fb892c9b
-- !<SceneObject/b79fae93-08a8-4a13-bf2b-f0120d3a1021>
-  PrefabRemaps:
-    []
-  Name: Snow
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> b7fdde42-49c5-4598-9962-10d4e6228f5f
-- !<RenderMeshVisual/b7fdde42-49c5-4598-9962-10d4e6228f5f>
-  PrefabRemaps:
-    []
-  Name: Grid
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> 6a8bf245-b875-4f33-b76a-de4c8f8a0bbb
-  Mesh: !<reference> af6d42cf-1131-42a2-8023-93fc9dcf0241
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<ScriptComponent/b7fff126-f6dd-4446-bec8-af8a5343b151>
   PrefabRemaps:
     []
@@ -15939,21 +15954,6 @@
     []
   Components:
     - !<own> 5f1b5bcc-3dca-484f-9c73-0a7cf0cdc153
-- !<SceneObject/cb675a7a-ac22-4c63-b701-6db040947aec>
-  PrefabRemaps:
-    []
-  Name: SnowRoot
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 180.000000, y: -0.000000, z: 180.000000}
-    Scale: {x: 0.231579, y: 0.231579, z: 0.231579}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> b79fae93-08a8-4a13-bf2b-f0120d3a1021
-  Components:
-    []
 - !<SceneObject/cb892cbc-d468-4429-bc27-8aad339cbff2>
   PrefabRemaps:
     []
@@ -17047,22 +17047,6 @@
     []
   Components:
     []
-- !<ScriptComponent/daa43301-6617-4bed-9f7c-46f839711b8f>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 3f29a835-c3ea-4438-a2f7-2b68f475f640
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<Animation/dac3a973-1154-44c9-b3cb-b27a22b29ff6>
   PrefabRemaps:
     []
@@ -18283,6 +18267,22 @@
   MaxDistance: 100.000000
   EnableDirectivityEffect: false
   EnablePositionEffect: false
+- !<ScriptComponent/e9c44943-6df1-41d8-ae74-e54522f0ca4e>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 3f29a835-c3ea-4438-a2f7-2b68f475f640
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/e9ceaec8-ef8d-42fd-a1f7-6e36d3f77259>
   PrefabRemaps:
     - 94f07dd8-cc34-48c9-8d16-ae4480c959fd: 46245add-bc47-4c0c-65b2-6968d294a29d
@@ -18494,6 +18494,7 @@
   Enabled: true
   ScriptAsset: !<reference> 0cfce173-e21e-4545-91a8-3ec65c4916df
   ScriptInputsDefault:
+    capturedGlb: true
     floatInStagger: true
     ghostBob: true
     aiTimeoutSec: true
@@ -18525,6 +18526,7 @@
         - !<reference> 18b5adb1-58a3-41cc-a3f9-087e3f269d9a
       ghost: !<reference.SceneObject> e2370ae1-5549-4bce-98db-9a4b7a5f2419
       mainCamera: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      capturedGlb: !<reference.GltfAsset> 00000000-0000-0000-0000-000000000000
       gltfMaterial: !<reference.Material> b058a3d0-3992-4619-92b4-692b66952b22
       floatInStagger: 0.140000
       ghostBob: 1.400000

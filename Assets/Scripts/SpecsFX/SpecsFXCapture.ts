@@ -10,6 +10,7 @@
  */
 import {setTimeout} from "SpectaclesInteractionKit.lspkg/Utils/FunctionTimingUtils"
 import {hasSupabase, keys} from "./SpecsFXConfig"
+import {ScreenRect} from "./SpecsFXCaptureBox"
 import {sfxLog} from "./SpecsFXLog"
 
 const cameraModule = require("LensStudio:CameraModule") as CameraModule
@@ -28,12 +29,13 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(() => r(), ms))
 export class SpecsFXCapture {
   /** fraction of the frame's short side kept around the centre (the object the user looks at) */
   cropFraction = 0.65
-  /** longest side of the uploaded JPEG */
-  maxSide = 768
+  /** longest side of the uploaded JPEG (full crop resolution up to this) */
+  maxSide = 2048
   lastStill: Texture | null = null
   lastUrl = ""
 
-  async capture(): Promise<CaptureResult> {
+  /** `rect`: the capture box's screen rect (0..1, y down); omitted = centre square of cropFraction. */
+  async capture(rect?: ScreenRect): Promise<CaptureResult> {
     let frame: Texture
     try {
       frame = await this.grabFrame()
@@ -43,7 +45,7 @@ export class SpecsFXCapture {
     }
     let still: Texture
     try {
-      still = this.crop(frame)
+      still = this.crop(frame, rect)
     } catch (e) {
       sfxLog("Capture", "crop failed (" + e + ") → full frame")
       still = frame
@@ -110,11 +112,21 @@ export class SpecsFXCapture {
     })
   }
 
-  /** centre square crop, nearest-neighbour downscale to maxSide */
-  private crop(src: Texture): Texture {
+  /** crop to the box rect (or a centre square), nearest-neighbour downscale to maxSide */
+  private crop(src: Texture, rect?: ScreenRect): Texture {
     const W = src.getWidth(), H = src.getHeight()
-    const side = Math.floor(Math.min(W, H) * this.cropFraction)
-    const x0 = Math.floor((W - side) / 2), y0 = Math.floor((H - side) / 2)
+    let side: number, x0: number, y0: number
+    if (rect) {
+      // square around the rect's centre (the box is square in the world; the screen may stretch it)
+      const cx = ((rect.x0 + rect.x1) / 2) * W, cy = (1 - (rect.y0 + rect.y1) / 2) * H // texture rows start at the bottom
+      side = Math.floor(Math.min(Math.max((rect.x1 - rect.x0) * W, (rect.y1 - rect.y0) * H), W, H))
+      x0 = Math.floor(Math.min(W - side, Math.max(0, cx - side / 2)))
+      y0 = Math.floor(Math.min(H - side, Math.max(0, cy - side / 2)))
+    } else {
+      side = Math.floor(Math.min(W, H) * this.cropFraction)
+      x0 = Math.floor((W - side) / 2)
+      y0 = Math.floor((H - side) / 2)
+    }
     const px = new Uint8Array(side * side * 4)
     ;(src.control as ProceduralTextureProvider).getPixels(x0, y0, side, side, px)
     const out = Math.min(side, this.maxSide)
