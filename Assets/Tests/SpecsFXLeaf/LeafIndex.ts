@@ -37,6 +37,8 @@ import {GEN01_Gen3DScenario} from "./GEN01_Gen3DScenario"
 import {GEN02_LoadGeneratedScenario} from "./GEN02_LoadGeneratedScenario"
 import {HERO02_LimeBurstScenario} from "./HERO02_LimeBurstScenario"
 import {TUT01_BuildAdScenario} from "./TUT01_BuildAdScenario"
+import {CAP01_CaptureObjectScenario} from "./CAP01_CaptureObjectScenario"
+import {CAP02_CapturedAdScenario} from "./CAP02_CapturedAdScenario"
 
 @component
 export class LeafIndex extends BaseScriptComponent {
@@ -78,6 +80,8 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "GEN02_LoadGenerated", typename: GEN02_LoadGeneratedScenario.getTypeName(), parameters: {url: "https://cchapydovpouxbedfdmb.supabase.co/storage/v1/object/public/specsfx-library/products/gen-mwy1wrd4-selftest.glb"}},
     {id: "HERO02_LimeBurst", typename: HERO02_LimeBurstScenario.getTypeName(), parameters: {mode: "still", at: "3.0", template: "limeburst"}},
     {id: "EDIT01_EditorTools", typename: EDIT01_EditorToolsScenario.getTypeName()},
-    {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1"}}
+    {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1"}},
+    {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0"}},
+    {id: "CAP02_CapturedAd", typename: CAP02_CapturedAdScenario.getTypeName(), parameters: {url: "https://cchapydovpouxbedfdmb.supabase.co/storage/v1/object/public/specsfx-library/products/gen-mx8z6by2-ec18cf36.glb", record: "1"}}
   ]
 }

@@ -279,6 +279,27 @@ export class SpecsFXStudio extends BaseScriptComponent {
    * Height (cm) of the product mesh at product-root scale 1, from the meshes' local bounds mapped
    * into the product root's space (works while hidden, ignores the current scale).
    */
+  /** Largest side (x, y or z) of the active product at scale 1, in product-local units. */
+  productExtentAtUnit(): number {
+    const root = this.rootFor(this.activeProduct)
+    const inv = this.product.getTransform().getInvertedWorldTransform()
+    const lo = new vec3(Infinity, Infinity, Infinity), hi = new vec3(-Infinity, -Infinity, -Infinity)
+    const walk = (o: SceneObject) => {
+      for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
+        const a = v.localAabbMin(), b = v.localAabbMax()
+        const m = inv.mult(o.getTransform().getWorldTransform())
+        for (const x of [a.x, b.x]) for (const y of [a.y, b.y]) for (const z of [a.z, b.z]) {
+          const p = m.multiplyPoint(new vec3(x, y, z))
+          lo.x = Math.min(lo.x, p.x); lo.y = Math.min(lo.y, p.y); lo.z = Math.min(lo.z, p.z)
+          hi.x = Math.max(hi.x, p.x); hi.y = Math.max(hi.y, p.y); hi.z = Math.max(hi.z, p.z)
+        }
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
+    }
+    walk(root)
+    return Math.max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 0)
+  }
+
   productHeightAtUnit(): number {
     const root = this.rootFor(this.activeProduct)
     const inv = this.product.getTransform().getInvertedWorldTransform()
@@ -376,8 +397,10 @@ export class SpecsFXStudio extends BaseScriptComponent {
       // generated models come in any size: normalise to the ~22 cm studio product height
       o.getTransform().setLocalScale(vec3.one())
       this.setProduct("photo")
+      // ~22 cm tall, but a flat or wide object (a record player, a laptop) fits a 32 cm box instead
       const h = this.productHeightAtUnit()
-      const s = h > 0.001 ? 22 / h : 25
+      const e = this.productExtentAtUnit()
+      const s = h > 0.001 ? Math.min(22 / h, e > 0.001 ? 32 / e : 1e9) : 25
       o.getTransform().setLocalScale(new vec3(s, s, s))
       return true
     } catch (e) {

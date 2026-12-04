@@ -307,6 +307,27 @@ export const TEMPLATES: TemplateDef[] = [
       ["blizzard", 6, 4],
       ["unbox", 9, 3]
     ]
+  },
+  {
+    id: "captured",
+    name: "Captured object",
+    sub: "Your real object: reveal, hero turn, push-in, god rays",
+    backdrop: "studio",
+    rimColor: 0,
+    key: 75,
+    fill: 50,
+    rim: 85,
+    product: "photo",
+    title: "Captured with Specs",
+    clips: [
+      ["reveal", 0, 2],
+      ["bokeh", 0, 12],
+      ["orbit", 0.5, 7],
+      ["godrays", 1.5, 9],
+      ["dolly", 7.5, 4],
+      ["trail", 3, 4],
+      ["text_title", 8.5, 3.5]
+    ]
   }
 ]
 

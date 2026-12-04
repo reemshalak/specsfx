@@ -15,6 +15,7 @@
  * Size note (>400 lines): this is the single test-facing facade LEAF asserts against — every
  * getter/action lives here on purpose; the heavy lifting is in the controllers and service modules.
  */
+import {setTimeout} from "SpectaclesInteractionKit.lspkg/Utils/FunctionTimingUtils"
 import animate from "SpectaclesInteractionKit.lspkg/Utils/animate"
 import {SpecsFXState, Suggestion, Clip, Shot} from "./SpecsFXState"
 import {ASK_FALLBACK_QUESTIONS, BackdropId, CameraRatio, FX_COLORS, PRESET_BY_ID, PRODUCTS, ProductId, RATIOS, TEMPLATES, TIMELINE_LEN, TabId, hexToVec4} from "./SpecsFXData"
@@ -44,6 +45,7 @@ import {GizmoMode, SpecsFXGizmo} from "./SpecsFXGizmo"
 import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
 import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
+import {CaptureResult, SpecsFXCapture} from "./SpecsFXCapture"
 import {SpecsFXLimeBurst} from "./SpecsFXLimeBurst"
 import {SpecsFXBloom} from "./SpecsFXBloom"
 import {SpecsFXAdAudio} from "./SpecsFXAdAudio"
@@ -374,6 +376,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.panel.onTemplate.add((id) => this.applyTemplate(id))
     this.panel.onProduct.add((id) => this.setProduct(id))
     this.panel.onFromPhoto.add(() => this.fromPhoto())
+    this.panel.onCapture.add(() => this.captureObject())
     this.panel.onDescribe.add((p) => this.describeProduct(p))
     this.panel.onScale.add((f) => this.setSelectedScale(f))
     this.panel.onRotate.add((d) => this.setSelectedYaw(d))
@@ -1956,6 +1959,147 @@ export class SpecsFXApp extends BaseScriptComponent {
       })
   }
 
+  // ======================= Capture a real object (camera still → upload → 3D) =======================
+  private capturer: SpecsFXCapture | null = null
+  /** last capture, for tests and the hand-off: url of the uploaded still */
+  lastCapture: CaptureResult | null = null
+  /** when true the uploaded still goes straight to the free image-to-3D chain; off = the GLB comes back later (Tripo3D) */
+  captureAutoGenerate = true
+
+  /** Capture what the user is looking at: a still (Preview: the simulated room), centre crop, upload for 3D. */
+  /** The capture card sits just below the user's gaze, facing them, so the object stays visible above it. */
+  private placeViewfinder(): void {
+    const card = this.loading.getSceneObject()
+    card.enabled = true
+    if (!this.mainCamera) return
+    const cam = this.mainCamera.getTransform()
+    const eye = cam.getWorldPosition()
+    const fwd = cam.forward.uniformScale(-1)
+    const flat = new vec3(fwd.x, 0, fwd.z).normalize()
+    const right = flat.cross(vec3.up()).normalize()
+    const pos = eye.add(fwd.uniformScale(70)).add(right.uniformScale(13)).add(vec3.up().uniformScale(-13))
+    card.getTransform().setWorldPosition(pos)
+    card.getTransform().setWorldRotation(quat.lookAt(eye.sub(pos).normalize(), vec3.up()))
+  }
+
+  captureObject(): Promise<CaptureResult> {
+    if (this.busy["capture"]) return Promise.resolve(this.lastCapture as CaptureResult)
+    this.busy["capture"] = true
+    if (!this.capturer) this.capturer = new SpecsFXCapture()
+    this.audio.play("click")
+    this.showLoading("Frame your object…", "Look at the object you want in the ad — it fills the square.", 0.1)
+    const cap = this.capturer
+    // see the real room while framing: set and current product step aside, restored after the capture
+    const wasReal = this.studio.isRealWorld
+    const wasProduct = this.studio.product.enabled
+    this.studio.setRealWorld(true)
+    this.studio.product.enabled = false
+    // clean framing: studio chrome (windows, rig, guide) steps aside so only the room and the viewfinder show
+    const prefClean = this.editor ? this.editor.cleanTake : true
+    if (this.editor) this.editor.cleanTake = true
+    this.setCleanTake(true)
+    if (this.editor) this.editor.cleanTake = prefClean
+    this.placeViewfinder()
+    const restore = () => {
+      this.setCleanTake(false)
+      this.studio.product.enabled = wasProduct
+      this.studio.setRealWorld(wasReal)
+    }
+    try {
+      this.loading.showViewfinder(cap.liveTexture(), cap.cropFraction)
+    } catch (e) {
+      sfxLog("Capture", "viewfinder unavailable: " + e)
+    }
+    return new Promise<void>((res) => setTimeout(() => res(), 2200))
+      .then(() => {
+        this.loading.setProgress(0.35, "Captured — uploading for 3D…")
+        this.audio.play("chime")
+        return cap.capture()
+      })
+      .then((r) => {
+      if (r.still) this.loading.showViewfinder(r.still, 0)
+      this.lastCapture = r
+      this.busy["capture"] = false
+      setTimeout(restore, 2600)
+      if (!r.ok) {
+        this.loading.hideLoading()
+        this.state.lastFallbackUsed = "Capture: " + r.reason
+        this.toast("Capture failed — " + r.reason)
+        return r
+      }
+      this.loading.setProgress(1, "Uploaded — building it in 3D")
+      this.toast("Captured! Sent for 3D")
+      setTimeout(() => this.loading.hideLoading(), 2600)
+      if (this.captureAutoGenerate) setTimeout(() => this.generateProduct("image", "", r.url), 1900)
+      return r
+    })
+  }
+
+  private capturedMat: Material | null = null
+  /** Untextured capture meshes (e.g. Hunyuan's white mesh) get a dark satin finish so they read on any set,
+   *  and flat objects (height < 40% of width) tilt ~20° toward the viewer so their top face shows. */
+  private styleCapturedModel(untextured: boolean = false): void {
+    const root = this.studio.productPhoto
+    if (!this.capturedMat) {
+      this.capturedMat = this.gltfMaterial.clone()
+      const pass = this.capturedMat.mainPass as any
+      try {
+        // glTF PBR material: the *Factor params (plain PBR names as a fallback)
+        if (pass.baseColorFactor !== undefined) {
+          pass.baseColorFactor = new vec4(0.07, 0.07, 0.08, 1)
+          pass.metallicFactor = 0.55
+          pass.roughnessFactor = 0.32
+        } else {
+          pass.baseColor = new vec4(0.07, 0.07, 0.08, 1)
+          pass.metallic = 0.55
+          pass.roughness = 0.32
+        }
+      } catch (e) {
+        sfxLog("Capture", "satin params not on this material: " + e)
+      }
+    }
+    const paint = (n: SceneObject) => {
+      for (const v of n.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) {
+        const tex = (v.mainMaterial && (v.mainMaterial.mainPass as any).baseTex) || null
+        if (untextured || v.mainMaterial === this.gltfMaterial || !tex) v.mainMaterial = this.capturedMat!
+      }
+      for (let i = 0; i < n.getChildrenCount(); i++) paint(n.getChild(i))
+    }
+    paint(root)
+    sfxLog("Capture", "satin finish " + (untextured ? "forced" : "on untextured parts") + " (" + this.capturedMat!.name + ")")
+    const h = this.studio.productHeightAtUnit(), e = this.studio.productExtentAtUnit()
+    if (root.getChildrenCount() > 0 && e > 0 && h / e < 0.4) {
+      const t = root.getChild(0).getTransform()
+      t.setLocalRotation(t.getLocalRotation().multiply(quat.fromEulerAngles(0.35, 0, 0)))
+    }
+  }
+
+  /** A GLB made from a capture, by URL (gen3d result, or the user's Tripo3D export uploaded to the bucket). */
+  loadCapturedFromUrl(url: string): Promise<boolean> {
+    if (!this.gen3d) this.gen3d = new SpecsFXGen3D(this.net)
+    return this.gen3d
+      .loadGlb(url)
+      .then((asset) => this.showCapturedModel(asset, url.indexOf("/gen-") >= 0))
+      .catch((e) => {
+        sfxLog("Capture", "captured GLB load failed: " + e)
+        return false
+      })
+  }
+
+  /** The captured object comes back as a GLB (asset or URL): put it under ProductMotion and play the "captured" ad. */
+  showCapturedModel(asset: GltfAsset, untextured: boolean = false): boolean {
+    const ok = this.studio.attachPhotoModel(asset, this.gltfMaterial)
+    if (ok) {
+      this.styleCapturedModel(untextured)
+      this.state.product = "photo"
+      this.state.photoModelReady = true
+      this.state.emit("product")
+      this.applyTemplate("captured")
+    }
+    sfxLog("Capture", ok ? "captured model shown, template captured" : "captured model could not be instantiated")
+    return ok
+  }
+
   /** Image-to-3D from the uploaded sample product photo. */
   fromPhoto(): void {
     this.generateProduct("image", "")
@@ -1998,13 +2142,13 @@ export class SpecsFXApp extends BaseScriptComponent {
     if (p.trim()) this.generateProduct("text", p.trim())
   }
 
-  private generateProduct(mode: Gen3DMode, prompt: string): void {
+  private generateProduct(mode: Gen3DMode, prompt: string, imageUrl: string = ""): void {
     if (this.busy["gen3d"]) return
     this.busy["gen3d"] = true
     if (!this.gen3d) this.gen3d = new SpecsFXGen3D(this.net)
     this.state.lastLoadingShown = "Tripo3D"
     this.showLoading(mode === "text" ? "Making “" + prompt + "” in 3D…" : "Turning your photo into 3D…", "Hang on… this takes about a minute. The current model stays in place.", 0.02)
-    this.gen3d.generate(mode, prompt, (p, line) => this.loading.setProgress(p, line)).then((r) => {
+    this.gen3d.generate(mode, prompt, (p, line) => this.loading.setProgress(p, line), imageUrl).then((r) => {
       this.busy["gen3d"] = false
       this.loading.hideLoading()
       this.lastGen3D = {provider: r.provider, reasons: r.reasons, url: r.url}
@@ -2014,6 +2158,10 @@ export class SpecsFXApp extends BaseScriptComponent {
         const who = r.provider === "hunyuan" ? "Hunyuan 3D" : r.provider === "snap3d" ? "Snap3D" : "Tripo3D"
         this.toast("Your 3D product is ready (" + who + ")")
         this.state.emit("product")
+        if (imageUrl) {
+          this.styleCapturedModel(r.provider === "hunyuan")
+          this.applyTemplate("captured")
+        }
       } else {
         const why = r.reasons.join("; ") || "instantiate failed"
         // keep the old "Tripo3D:" prefix for the photo path so the fallback card / tests read the same

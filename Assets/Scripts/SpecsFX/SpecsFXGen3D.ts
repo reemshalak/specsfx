@@ -41,15 +41,15 @@ export class SpecsFXGen3D {
     return k.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/" + k.SUPABASE_BUCKET + "/products/serum-sample.jpg"
   }
 
-  async generate(mode: Gen3DMode, prompt: string, onProgress: (p: number, line: string) => void): Promise<Gen3DResult> {
+  async generate(mode: Gen3DMode, prompt: string, onProgress: (p: number, line: string) => void, imageUrl: string = ""): Promise<Gen3DResult> {
     const reasons: string[] = []
-    const what = mode === "text" ? '"' + prompt + '"' : "the sample photo"
+    const what = mode === "text" ? '"' + prompt + '"' : imageUrl ? "the captured object " + imageUrl : "the sample photo"
     sfxLog("Gen3D", mode + "-to-3D for " + what)
     // 1. Hunyuan via gen3d
     if (hasSupabase()) {
       try {
         onProgress(0.05, "Sending to the free 3D generator…")
-        const url = await this.hunyuan(mode, prompt, onProgress)
+        const url = await this.hunyuan(mode, prompt, onProgress, imageUrl)
         onProgress(0.9, "Loading your model…")
         const asset = await this.loadGlb(url)
         sfxLog("Gen3D", "Hunyuan 3D ok → " + url)
@@ -72,7 +72,7 @@ export class SpecsFXGen3D {
       }
     }
     // 2b. photo → Tripo3D (optional, only with a key)
-    if (mode === "image" && hasTripoKey()) {
+    if (mode === "image" && !imageUrl && hasTripoKey()) {
       const r = await this.net.tripoFromSample(onProgress)
       if (r.ok && r.asset) return {ok: true, asset: r.asset, provider: "tripo", url: "", reasons}
       reasons.push("Tripo3D: " + r.reason)
@@ -102,9 +102,9 @@ export class SpecsFXGen3D {
     return j
   }
 
-  private async hunyuan(mode: Gen3DMode, prompt: string, onProgress: (p: number, line: string) => void): Promise<string> {
+  private async hunyuan(mode: Gen3DMode, prompt: string, onProgress: (p: number, line: string) => void, imageUrl: string = ""): Promise<string> {
     const start = Date.now()
-    const sub = await this.call(mode === "text" ? {mode, prompt} : {mode, imageUrl: this.samplePhotoUrl()})
+    const sub = await this.call(mode === "text" ? {mode, prompt} : {mode, imageUrl: imageUrl || this.samplePhotoUrl()})
     sfxLog("Gen3D", "Hunyuan job " + sub.jobId)
     while (Date.now() - start < this.hunyuanTimeoutMs) {
       await wait(4000)

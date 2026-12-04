@@ -118,6 +118,7 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
   private _onTemplate = new Event<string>()
   private _onProduct = new Event<ProductId>()
   private _onFromPhoto = new Event<void>()
+  private _onCapture = new Event<void>()
   /** "Describe a product": a prompt, or "@voice" / "@keyboard" to capture one */
   private _onDescribe = new Event<string>()
   get onDescribe(): PublicApi<string> {
@@ -165,6 +166,9 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
   }
   get onProduct(): PublicApi<ProductId> {
     return this._onProduct.publicApi()
+  }
+  get onCapture(): PublicApi<void> {
+    return this._onCapture.publicApi()
   }
   get onFromPhoto(): PublicApi<void> {
     return this._onFromPhoto.publicApi()
@@ -419,9 +423,10 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     }
     // make a product in 3D: from the sample photo, or describe it (voice / keyboard / idea chips)
     const gen = flexBox(flexChild(pane, "GenRow", W, 3), "Gen", "row", W, 3, {gap: 0.6, justify: FlexJustify.Center, align: FlexAlign.Center})
-    const gw = (W - 1.2) / 3
+    const gw = (W - 1.8) / 4
+    button(flexChild(gen, "CaptureCell", gw, 2.8), "Btn_CaptureObject", "Capture", gw, 2.8, () => this._onCapture.invoke(), {icon: ICON_PHOTO, shape: "Capsule", role: "Caption", iconSize: 1.4})
     button(flexChild(gen, "PhotoCell", gw, 2.8), "Btn_PhotoTo3D", "From photo", gw, 2.8, () => this._onFromPhoto.invoke(), {icon: ICON_PHOTO, shape: "Capsule", role: "Caption", iconSize: 1.4})
-    button(flexChild(gen, "SpeakCell", gw, 2.8), "Btn_DescribeVoice", "Describe (voice)", gw, 2.8, () => this._onDescribe.invoke("@voice"), {shape: "Capsule", role: "Caption"})
+    button(flexChild(gen, "SpeakCell", gw, 2.8), "Btn_DescribeVoice", "Voice", gw, 2.8, () => this._onDescribe.invoke("@voice"), {shape: "Capsule", role: "Caption"})
     button(flexChild(gen, "KbCell", gw, 2.8), "Btn_DescribeKeyboard", "Type it", gw, 2.8, () => this._onDescribe.invoke("@keyboard"), {shape: "Capsule", role: "Caption"})
     const ideas = ["neon energy drink can", "matte black perfume", "glass skincare dropper"]
     const chips = flexBox(flexChild(pane, "IdeaRow", W, 2.8), "Ideas", "row", W, 2.8, {gap: 0.5, justify: FlexJustify.Center, align: FlexAlign.Center})

@@ -10,6 +10,7 @@ import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/L
 import {RoundedRectangle} from "SpectaclesUIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
 import animate, {CancelSet} from "SpectaclesInteractionKit.lspkg/Utils/animate"
 import {INK2, IRIDESCENT, flexBox, flexChild, icon, makeText, roundedRect, so} from "./SpecsFXKitUI"
+import {addVisual, boxMesh, child, planeMesh, unlitMaterial} from "./SpecsFXMeshes"
 
 const ICON_WAND = requireAsset("../../Icons/wand_stars.png") as Texture
 const ICON_CHECK = requireAsset("../../Icons/check.png") as Texture
@@ -108,9 +109,42 @@ export class SpecsFXLoadingUI extends BaseScriptComponent {
   }
 
   hideLoading(): void {
+    this.hideViewfinder()
     this.spin.cancel()
     this.setFill(1)
     this.card.enabled = false
+  }
+
+  // ---- capture viewfinder: the live camera view above the card, with the capture square marked ----
+  private finder: SceneObject | null = null
+  private finderMat: Material | null = null
+  private finderFrame: SceneObject | null = null
+
+  /** Show a texture (live camera stream or the captured still) above the card. frac = capture square / short side; 0 hides the square. */
+  showViewfinder(tex: Texture, frac: number): void {
+    const w = tex.getWidth(), h = tex.getHeight()
+    const H = 16, W = h > 0 ? (H * w) / h : H
+    if (!this.finder) {
+      this.finder = child(this.card, "Viewfinder", new vec3(0, 5.25 + 1.2 + H / 2, 0.1))
+      this.finderMat = unlitMaterial(new vec4(1, 1, 1, 1), {tex})
+      this.finderFrame = child(this.finder, "CaptureSquare", new vec3(0, 0, 0.05))
+    }
+    this.finderMat!.mainPass.baseTex = tex
+    for (const v of this.finder.getComponents("Component.RenderMeshVisual")) v.destroy()
+    addVisual(this.finder, planeMesh(W, H), this.finderMat!)
+    const f = this.finderFrame!
+    for (let i = f.getChildrenCount() - 1; i >= 0; i--) f.getChild(i).destroy()
+    if (frac > 0) {
+      const side = Math.min(W, H) * frac, t = 0.25
+      const mat = unlitMaterial(new vec4(1, 1, 1, 0.95))
+      for (const [x, y, bw, bh] of [[0, side / 2, side, t], [0, -side / 2, side, t], [-side / 2, 0, t, side], [side / 2, 0, t, side]])
+        addVisual(child(f, "Edge", new vec3(x, y, 0)), boxMesh(bw, bh, 0.05), mat)
+    }
+    this.finder.enabled = true
+  }
+
+  hideViewfinder(): void {
+    if (this.finder) this.finder.enabled = false
   }
 
   get isLoading(): boolean {
