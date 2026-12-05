@@ -17,7 +17,7 @@ import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Interactor} from "SpectaclesInteractionKit.lspkg/Core/Interactor/Interactor"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {BACKDROPS, BackdropId, CATEGORIES, FX_COLORS, PRESETS, PRESET_BY_ID, PRODUCTS, ProductId, QUICK_TEXTS, RIM_COLORS, TEMPLATES, TEXT_FONTS, TabId} from "./SpecsFXData"
+import {BACKDROPS, BackdropId, CATEGORIES, FX_COLORS, PRESETS, PICKER_PRODUCTS, PRESET_BY_ID, PRODUCTS, ProductId, QUICK_TEXTS, RIM_COLORS, TEMPLATES, TEXT_FONTS, TabId} from "./SpecsFXData"
 import {SCALE_MAX, SCALE_MIN} from "./SpecsFXSelectable"
 import {
   INK2,
@@ -422,16 +422,12 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     this.header(pane, "Product", "Pick a product, or make one from a photo")
     const W = this.inner()
     const row = flexBox(pane, "Products", "row", W, 7.4, {gap: 0.8, justify: FlexJustify.Center, align: FlexAlign.Center})
-    const nItems = PRODUCTS.length + 1
+    const nItems = PICKER_PRODUCTS.length
     const cw = (W - (nItems - 1) * 0.8) / nItems - 0.05
-    const items: [ProductId, string, Texture][] = PRODUCTS.map((p) => [p.id, p.name, PRODUCT_THUMB[p.id] ?? ICON_PRODUCT] as [ProductId, string, Texture])
-    items.push(["photo", "My photo", ICON_PHOTO])
+    const items: [ProductId, string, Texture][] = PICKER_PRODUCTS.map((p) => [p.id, p.name, PRODUCT_THUMB[p.id] ?? ICON_PRODUCT] as [ProductId, string, Texture])
     for (const it of items) {
       const cell = flexChild(row, "P_" + it[0], cw, 7)
-      const b = button(cell, "Btn_ProductPick_" + it[0], "", cw, 7, () => {
-        if (it[0] === "photo") this._onFromPhoto.invoke()
-        else this._onProduct.invoke(it[0])
-      }, {toggle: true})
+      const b = button(cell, "Btn_ProductPick_" + it[0], "", cw, 7, () => this._onProduct.invoke(it[0]), {toggle: true})
       b.onInitialized.add(() => (b.isOn = it[0] === v.product))
       if (PRODUCT_THUMB[it[0]]) picture(cell, it[2], 2.9, 4.4, new vec3(0, 0.8, 0.15))
       else icon(cell, it[2], 2.6, new vec3(0, 0.8, 0.15))

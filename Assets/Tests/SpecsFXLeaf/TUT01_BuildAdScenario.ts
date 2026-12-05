@@ -55,29 +55,20 @@ export class TUT01_BuildAdScenario extends Scenario {
     await openTab(ix, "Product")
     await sleep(500)
     if (tpl.product) {
-      const btn = findIt("Btn_Product_" + tpl.product)
-      if (btn) await ix.tap("Btn_Product_" + tpl.product, 900)
+      const btn = findIt("Btn_ProductPick_" + tpl.product)
+      if (btn) await ix.tap("Btn_ProductPick_" + tpl.product, 900)
       else a.setProduct(tpl.product as any)
     }
     await sleep(700)
 
-    // 2. lights: drag the key around, lift the rim
-    await openTab(ix, "Lights")
-    await sleep(400)
-    for (const [name, d] of [
-      ["Light_Key", new vec3(-10, 8, 0)],
-      ["Light_Rim", new vec3(4, 10, 0)]
-    ] as [string, vec3][]) {
-      const it = findIt(name)
-      if (it) await ix.dragBy(it, d, 1100)
-      await sleep(300)
-    }
-
-    // 3. drag the template's elements onto their lanes
+    // 2. drag the template's elements onto their lanes — the look first, so its own hero product shows for the
+    //    whole build (no stand-in product), then 3. the lights, then the rest
     await openTab(ix, "Presets")
     const all = findIt("Chip_All")
     if (all) await ix.tap("Chip_All", 400)
-    for (const [pid, start] of tpl.clips) {
+    const ordered = tpl.clips.filter((c) => c[0].indexOf("look_") === 0).concat(tpl.clips.filter((c) => c[0].indexOf("look_") !== 0))
+    let lit = false
+    for (const [pid, start] of ordered) {
       const def = PRESETS.filter((p) => p.id === pid)[0]
       const tile = findIt("Tile_" + pid)
       if (!def || !tile) {
@@ -89,7 +80,14 @@ export class TUT01_BuildAdScenario extends Scenario {
       await sleep(250)
       a.seek(Math.min(11, Math.max(start, 0) + 2.5)) // scrub so the new element shows
       await sleep(650)
+      if (!lit) {
+        lit = true
+        await this.lights(ix)
+        await openTab(ix, "Presets")
+        if (findIt("Chip_All")) await ix.tap("Chip_All", 400)
+      }
     }
+    if (!lit) await this.lights(ix)
 
     // 4. edit: nudge the look clip a little, then play a few seconds with the editor visible
     const look = tpl.clips.map((c) => c[0]).filter((p) => p.indexOf("look_") === 0)[0]
@@ -115,5 +113,19 @@ export class TUT01_BuildAdScenario extends Scenario {
     await waitUntil(() => !a.isRecording, 25000, () => "take did not finish")
     log("TUT01 take recorded: " + a.shots[a.shots.length - 1].name)
     leafOverlay(false) // the take's clean view restores it; keep it off until the recording is stopped
+  }
+
+  /** drag the key light around, lift the rim (lights move live) */
+  private async lights(ix: SpecsFXInteractor): Promise<void> {
+    await openTab(ix, "Lights")
+    await sleep(400)
+    for (const [name, d] of [
+      ["Light_Key", new vec3(-10, 8, 0)],
+      ["Light_Rim", new vec3(4, 10, 0)]
+    ] as [string, vec3][]) {
+      const it = findIt(name)
+      if (it) await ix.dragBy(it, d, 1100)
+      await sleep(300)
+    }
   }
 }

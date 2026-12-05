@@ -31,7 +31,7 @@ import {SpecsFXAI, configureGateway} from "./SpecsFXAI"
 import {SpecsFXVoice} from "./SpecsFXVoice"
 import {SpecsFXNet} from "./SpecsFXNet"
 import {sfxLog} from "./SpecsFXLog"
-import {keysLoaded} from "./SpecsFXConfig"
+import {hasGeminiKey, hasSupabase, hasTripoKey, keysLoaded} from "./SpecsFXConfig"
 import {SpecsFXOnboardingUI} from "./SpecsFXOnboardingUI"
 import {SpecsFXTabBarUI} from "./SpecsFXTabBarUI"
 import {SpecsFXPanelUI, PresetDrop} from "./SpecsFXPanelUI"
@@ -321,7 +321,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.validateRefs()
     this.wireUI()
     configureGateway()
-    if (!keysLoaded()) sfxLog("App", "no key config loaded (SpecsFX_Config → ConfigLocal.ts) — all network features use fallbacks")
+    if (!keysLoaded()) sfxLog("App", "no API keys (Assets/Scripts/ConfigLocal.ts not in this checkout) — sample mode: bundled models, built-in music, offline tips")
     // selectables from every controller
     this.world = new SpecsFXWorld(this.studio.floor.getTransform().getWorldPosition().y)
     this.homePositions = [this.studio.getSceneObject(), this.lights.getSceneObject()].map((o) => o.getTransform().getWorldPosition())
@@ -2107,6 +2107,12 @@ export class SpecsFXApp extends BaseScriptComponent {
           if (pb) pb.setLoading(false)
           if (!r.ok) {
             this.state.lastFallbackUsed = "Capture: " + r.reason
+            if (!hasSupabase()) {
+              // judges' clone: no keys → show the bundled sample capture instead of a dead end
+              this.toast("No API keys in this build — showing the bundled sample capture")
+              setTimeout(() => this.loadCapturedLaptop(), 1600)
+              return done(r, 1800)
+            }
             this.toast("Capture failed — " + r.reason)
             return done(r, 1800)
           }
@@ -2244,6 +2250,13 @@ export class SpecsFXApp extends BaseScriptComponent {
 
   private generateProduct(mode: Gen3DMode, prompt: string, imageUrl: string = ""): void {
     if (this.busy["gen3d"]) return
+    if (!hasSupabase() && !hasTripoKey() && !hasGeminiKey()) {
+      // no keys (fresh clone): skip the network and show the bundled sample model
+      this.state.lastFallbackUsed = "Gen3D: no API keys — bundled sample"
+      this.toast("3D generation needs API keys — showing the bundled sample model")
+      this.loadCapturedLaptop()
+      return
+    }
     this.busy["gen3d"] = true
     if (!this.gen3d) this.gen3d = new SpecsFXGen3D(this.net)
     this.state.lastLoadingShown = "Tripo3D"

@@ -5,8 +5,8 @@
  * module whose file name contains an extra dot, e.g. "Config.local.ts".)
  *
  * Setup: copy this file to `ConfigLocal.ts` (same folder; it is gitignored),
- * paste your keys there and keep the `SpecsFX_Config` scene object pointing at
- * ConfigLocal.ts. Every key may stay empty: SpecsFX then shows its loading card
+ * paste your keys there. SpecsFXConfig.ts loads it with require() (nothing in the
+ * scene points at it, so a fresh clone without it opens cleanly). Every key may stay empty: SpecsFX then shows its loading card
  * briefly and uses the built-in fallback (bundled product model, hard-coded
  * suggestion cards, stand-in library link) and logs why.
  */

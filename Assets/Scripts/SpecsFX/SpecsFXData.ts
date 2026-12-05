@@ -373,12 +373,15 @@ export interface ProductDef {
 
 export const PRODUCTS: ProductDef[] = [
   {id: "serum", name: "Serum", realHeightCm: 10},
-  {id: "can", name: "Soda can", realHeightCm: 12.2},
-  {id: "perfume", name: "Perfume", realHeightCm: 11},
+  {id: "can", name: "Can (Sunset Pop)", realHeightCm: 12.2},
+  {id: "perfume", name: "Perfume (Noir Gold)", realHeightCm: 11},
   {id: "fizz", name: "Can (Specs Fizz)", realHeightCm: 12.2},
   {id: "lipstick", name: "Lipstick (Blush)", realHeightCm: 8.5},
   {id: "ring", name: "Ring (Ruby Frost)", realHeightCm: 8}
 ]
+
+/** Products in the studio Product tab: one per ad look (the generic Serum stays the default/fallback model). */
+export const PICKER_PRODUCTS: ProductDef[] = PRODUCTS.filter((p) => p.id !== "serum")
 
 /** Rim light colour swatches (hex), index 0 = default aqua. */
 export const RIM_COLORS: string[] = ["#b8ecff", "#ffd1ec", "#d9ccff", "#fff8b0", "#ffffff"]

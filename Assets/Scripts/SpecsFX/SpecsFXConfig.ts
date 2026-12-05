@@ -1,7 +1,7 @@
 /**
  * SpecsFXConfig — reads the API keys published by the gitignored
- * Assets/Scripts/ConfigLocal.ts (attached to the `SpecsFX_Config` scene object;
- * template: ConfigExample.ts). Read lazily so load order never matters.
+ * Assets/Scripts/ConfigLocal.ts (loaded below with require(); template:
+ * ConfigExample.ts — no scene object points at it, so a clone without it still opens). Read lazily so load order never matters.
  * Code must work with every key empty: callers check `hasX()` and fall back.
  */
 export interface SpecsFXKeysShape {
@@ -24,13 +24,28 @@ const DEFAULTS: SpecsFXKeysShape = {
   SUPABASE_BUCKET: "specsfx-library"
 }
 
+let triedLocal = false
+/** Loads the gitignored ConfigLocal.ts if this checkout has it (a fresh clone does not → empty keys, fallbacks). */
+function loadLocalKeys(): void {
+  if (triedLocal || (global as any).SpecsFXKeys) return
+  triedLocal = true
+  try {
+    // a fresh clone has no ConfigLocal.ts: Lens Studio notes the unresolved dependency once and we fall back
+    require("../ConfigLocal")
+  } catch (e) {
+    // no ConfigLocal.ts: every network feature uses its offline fallback
+  }
+}
+
 export function keys(): SpecsFXKeysShape {
+  loadLocalKeys()
   const g = (global as any).SpecsFXKeys as Partial<SpecsFXKeysShape> | undefined
   return Object.assign({}, DEFAULTS, g || {})
 }
 
-/** True when ConfigLocal.ts (or the example) was loaded by the SpecsFX_Config object. */
+/** True when ConfigLocal.ts was found and published its keys. */
 export function keysLoaded(): boolean {
+  loadLocalKeys()
   return !!(global as any).SpecsFXKeys
 }
 
