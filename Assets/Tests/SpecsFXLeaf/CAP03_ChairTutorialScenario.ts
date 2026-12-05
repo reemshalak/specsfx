@@ -2,8 +2,9 @@
  * CAP03 — the captured-chair tutorial, whole flow (record with grab=<tag>), 16:9 like the other tutorials:
  *   1. Frame it: the Crop box drawn round the real chair (Preview feed: a photo of the chair)
  *   2. Generating 3D model…   3. Model ready → Import   (native lens; the edit crops tight round the box / cards)
- *   4. the chair lands in the studio: from the import on, SpecsFXWideView's 16:9 lens (fov 62, eye 30 cm back, pan -6,
- *      pitch 13° down) keeps the tab rail, shelf, Presets, Edit bar, Camera panel, timeline and Record in frame
+ *   4. the chair lands in the studio: from the import on, SpecsFXWideView's 16:9 lens (fov 42, eye 30 cm back, pan -4,
+ *      pitch 11° down) fills the frame with the tab rail, shelf/Presets, Camera panel, the timeline (header, playhead,
+ *      clip lanes) and Record; the Edit bar sits just above the frame and the room photo fills the frame
  *   5. Set tab → the Lounge room photo as the background
  *   6. Presets → drag reveal, orbit, push-in (dolly) and the title onto the timeline, scrub, play a little
  *   7. Record take → the 3-2-1 countdown (the finished ad itself is cut in from CAP02's take)
