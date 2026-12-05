@@ -294,7 +294,8 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
   private header(pane: SceneObject, title: string, sub: string): void {
     const row = flexBox(pane, "Header", "row", this.inner(), 3, {justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
     makeText(flexChild(row, "Title", 14, 3), title, "Headline1", 14, 3, {align: "left"})
-    makeText(flexChild(row, "Sub", this.inner() - 14.5, 3), sub, "Caption", this.inner() - 14.5, 3, {align: "right", color: INK3})
+    // the hint wraps to two lines (it ran past the window edge on one)
+    makeText(flexChild(row, "Sub", this.inner() - 14.5, 3), sub, "Caption", this.inner() - 14.5, 3, {align: "right", color: INK3, wrap: true})
   }
 
   // ---------------- Presets ----------------
@@ -324,20 +325,24 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
         roundedRect(cell, "TplBg", tw, th, {colors: [IRIDESCENT[0], IRIDESCENT[1], IRIDESCENT[2], IRIDESCENT[3]], radius: 1.2})
         const thumb = TEMPLATE_THUMB[t.id]
         if (thumb) {
-          // the picture fills the card; the name sits on a glass strip at the bottom
+          // the picture fills the card; on the big cards the name sits on a glass strip at the bottom
           picture(cell, thumb, tw - 0.3, th - 0.3, new vec3(0, 0, 0.05))
-          const strip = so(cell, "NameStrip", new vec3(0, -th / 2 + 0.95, 0.08))
-          roundedRect(strip, "StripBg", tw - 0.4, 1.7, {color: new vec4(0.12, 0.1, 0.2, 0.55), radius: 0.6})
+          if (big) {
+            const strip = so(cell, "NameStrip", new vec3(0, -th / 2 + 0.95, 0.08))
+            roundedRect(strip, "StripBg", tw - 0.4, 1.7, {color: new vec4(0.12, 0.1, 0.2, 0.55), radius: 0.6})
+          }
         }
         button(cell, "Btn_Template_" + t.id, "", tw, th, () => this._onTemplate.invoke(t.id), {style: "Ghost"})
         // the compact one-row strip: "Captured object" / "Captured chair" → "Object" / "Chair" (long names ran into the next tile)
         const label = big ? shortName(t.name) : shortName(t.name).replace(/^Captured (\w)/, (_m: string, c: string) => c.toUpperCase())
         const lines: any[] = [{text: label, role: big ? "Subheadline" : "Caption", h: 1.8, color: thumb ? new vec4(1, 1, 1, 1) : ON_LIGHT, align: big ? "left" : "center"}]
         if (big) lines.push({text: t.sub, role: "Caption", h: 1.8, color: thumb ? new vec4(1, 1, 1, 0.85) : new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75), align: "left"})
-        if (thumb) {
-          const at = so(cell, "NameAt", new vec3(0, -th / 2 + (big ? 2 : 0.95), 0))
-          stack(at, tw - 1.2, big ? 3.6 : 1.8, lines, 0.1)
-        } else stack(cell, tw - 1.2, th - 0.6, lines)
+        // the compact "All" row is ~2 cm a card: names there were unreadably small, the thumbnail says enough
+        // (cards without a thumbnail, "Object" / "Chair", keep their name)
+        if (thumb && big) {
+          const at = so(cell, "NameAt", new vec3(0, -th / 2 + 2, 0))
+          stack(at, tw - 1.2, 3.6, lines, 0.1)
+        } else if (!thumb) stack(cell, tw - 1.2, th - 0.6, lines)
       }
     }
     if (this.category !== "Templates") {

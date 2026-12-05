@@ -55,6 +55,9 @@ export class SpecsFXGuideUI extends BaseScriptComponent {
     const H = 1.4 * 2 + 2 + 0.8 + msgH + cards.length * (cardH + 0.8)
     const b = so(this.sceneObject, "Bubble")
     this.bubble = b
+    // a near-opaque plate under the tinted glass: open panels behind the card ("Lens", "Show frame")
+    // showed through and mixed with the guide's text
+    roundedRect(b, "BubblePlate", W - 0.2, H - 0.2, {color: new vec4(0.2, 0.18, 0.25, 0.9), radius: 2.1, z: -0.05})
     roundedRect(b, "BubbleGlass", W, H, {color: this.glassTint, radius: 2.2, borderColors: IRIDESCENT, borderSize: 0.18})
     const col = flexBox(b, "BubbleContent", "col", W, H, {gap: 0.8, padX: 1.5, padY: 1.4, justify: FlexJustify.Start, align: FlexAlign.Center})
     col.getTransform().setLocalPosition(new vec3(0, 0, 0.2))
