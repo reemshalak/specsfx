@@ -21,7 +21,10 @@ for idx in sorted(frames):
     fr = frames[idx]
     if len(fr["parts"]) != fr["n"]:
         continue
-    jpg = base64.b64decode("".join(fr["parts"][i] for i in range(fr["n"])))
+    try:
+        jpg = base64.b64decode("".join(fr["parts"][i] for i in range(fr["n"])))
+    except Exception:
+        continue  # a chunk got cut in the log; skip that frame
     p = os.path.join(out, "src_%05d.jpg" % idx)
     with open(p, "wb") as g:
         g.write(jpg)

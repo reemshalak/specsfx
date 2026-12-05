@@ -2519,7 +2519,7 @@ export class SpecsFXApp extends BaseScriptComponent {
         orbs.forEach((o, i) => (o.enabled = this.orbsSaved![i]))
         this.orbsSaved = null
       } else if (lookOn) orbs.forEach((o) => o.enabled && (o.enabled = false))
-      this.effects.setEmitterGizmo(!lookOn) // the emitter ring + dot are editing gizmos, not part of the ad
+      this.effects.setEmitterGizmo(!lookOn && !this.isCleanTake) // clean takes (recorded ads) hide it too // the emitter ring + dot are editing gizmos, not part of the ad
       this.studio.applyModifiers(mods)
       this.lights.setRimBoost(live ? this.effects.rimBoost(active, s.time) : 0)
       this.audio.setBeat(s.playing && active.some((c) => c.pid === "beat"))

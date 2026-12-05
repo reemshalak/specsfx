@@ -5,7 +5,7 @@
 import { Logger } from "Utilities.lspkg/Scripts/Utils/Logger";
 import {SIK} from "SpectaclesInteractionKit.lspkg/SIK"
 import {SpecsFXCropRegion as CropRegion} from "./CropCropRegion"
-import {unlitMaterial} from "../../Scripts/SpecsFX/SpecsFXMeshes"
+import {addVisual, boxMesh, child, unlitMaterial} from "../../Scripts/SpecsFX/SpecsFXMeshes"
 
 const BOX_MIN_SIZE = 8 //min size in cm for image capture
 
@@ -67,6 +67,12 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
   static editorDelay = 0.6
   /** true: plain unlit clip instead of the template's CaptureVisual frame */
   static plainClip = false
+  /** show the captured still inside the box (template look); SpecsFX keeps the box clear and shows the still on its progress card */
+  static showStill = false
+  /** corner bracket arm length (cm) */
+  static bracketLength = 3.2
+  /** editor only: move the box up/down (cm) to sit on the object in the Preview feed */
+  static editorOffsetY = 0
 
   private logger: Logger;
 
@@ -95,13 +101,15 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
     this.loadingTrans = this.loadingObj.getTransform()
     // the template's own CaptureVisual frame: live Screen Crop Texture through PicMask while framing, the still after.
     // plainClip = true falls back to a plain unlit quad (only if the graph shader ever imports broken).
-    if (SpecsFXCropPicture.plainClip) this.captureRendMesh.enabled = false
-    else this.captureRendMesh.mainMaterial = this.captureRendMesh.mainMaterial.clone()
+    if (!SpecsFXCropPicture.plainClip) this.captureRendMesh.mainMaterial = this.captureRendMesh.mainMaterial.clone()
+    // framing reads as the template's box: clear inside, white corner brackets; the still shows once taken
+    this.captureRendMesh.enabled = false
 
     this.camTrans = (this.editorCamObj || SpecsFXCropPicture.cameraObj).getTransform()
 
     this.picAnchorTrans = this.picAnchorObj.getTransform()
     this.circleTrans = this.circleObjs.map((obj) => obj.getTransform())
+    this.addBrackets()
 
     this.rightHand.onPinchUp.add(this.rightPinchUp)
     this.rightHand.onPinchDown.add(this.rightPinchDown)
@@ -179,6 +187,7 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
 
   private clipMat: Material | null = null
   private showClip(tex: Texture) {
+    if (!SpecsFXCropPicture.showStill) return
     if (!SpecsFXCropPicture.plainClip) {
       this.captureRendMesh.mainPass.captureImage = tex
       this.captureRendMesh.enabled = true
@@ -200,11 +209,25 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
   }
 
   /** editor: corners and image anchor for a w x h cm box (the prefab's own layout, resized) */
+  /** white L brackets on the four corners (TL, TR, BR, BL), arms pointing into the box */
+  private addBrackets() {
+    const mat = unlitMaterial(new vec4(1, 1, 1, 0.95))
+    const L = SpecsFXCropPicture.bracketLength, t = 0.32
+    this.circleObjs.forEach((o, i) => {
+      const sx = i === 0 || i === 3 ? 1 : -1
+      const sy = i < 2 ? -1 : 1
+      const b = child(o, "Bracket")
+      addVisual(child(b, "ArmX", new vec3((sx * (L - t)) / 2, 0, 0)), boxMesh(L, t, 0.1), mat)
+      addVisual(child(b, "ArmY", new vec3(0, (sy * (L - t)) / 2, 0)), boxMesh(t, L, 0.1), mat)
+    })
+  }
+
   private layoutEditor(w: number, h: number) {
     const x = w / 2, y = h / 2
-    const pts = [new vec3(-x, y, 0), new vec3(x, y, 0), new vec3(x, -y, 0), new vec3(-x, -y, 0)]
+    const oy = SpecsFXCropPicture.editorOffsetY
+    const pts = [new vec3(-x, y + oy, 0), new vec3(x, y + oy, 0), new vec3(x, -y + oy, 0), new vec3(-x, -y + oy, 0)]
     this.circleTrans.forEach((t, i) => t.setLocalPosition(pts[i]))
-    this.picAnchorTrans.setLocalPosition(new vec3(x, -y, 0.000001))
+    this.picAnchorTrans.setLocalPosition(new vec3(x, -y + oy, 0.000001))
     this.picAnchorTrans.setLocalScale(new vec3(w, h, 1))
   }
 

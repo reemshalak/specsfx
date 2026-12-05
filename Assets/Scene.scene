@@ -16,11 +16,11 @@
     - !<own> a38f06ac-a074-4495-bbb0-5812bcc04e27
     - !<own> 57f24943-415b-4702-a316-b8deddac0ac0
     - !<own> 4150e709-f9ac-4205-bc3c-39b339786d2d
-    - !<own> d010a697-d3a0-47f4-87dd-db822ca19fa2
     - !<own> 790757c1-311e-4fd6-810e-3b360d6a3f49
     - !<own> 2a22a459-7492-4e4f-9326-f3cb62abd9dc
     - !<own> 3520d637-d9a2-48d4-b976-4d8d4672ad37
-    - !<own> 31203e07-aec3-462b-8286-7fe22ea3065d
+    - !<own> f7210f62-f853-4907-865d-e1cc284a6d88
+    - !<own> 067ebfa4-8956-469d-8f8e-ff133990770e
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -596,6 +596,21 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<SceneObject/067ebfa4-8956-469d-8f8e-ff133990770e>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 38e5ea9d-6ed7-438e-a8db-80832684ab0c
 - !<SceneObject/06a7da70-dd51-4a1f-ab16-85e096a98a98>
   PrefabRemaps:
     []
@@ -1152,22 +1167,6 @@
     []
   Components:
     []
-- !<ScriptComponent/0c56495c-a546-46a9-8083-19f0c5c0c9ef>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/0c7c632f-10c9-4ac7-914f-d31392876f5a>
   PrefabRemaps:
     []
@@ -2883,6 +2882,22 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/2469d060-e113-4d2e-a125-6767614ec379>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 3f29a835-c3ea-4438-a2f7-2b68f475f640
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/24951d42-35d4-4482-9baf-4052d35f09c3>
   PrefabRemaps:
     []
@@ -3896,21 +3911,6 @@
     - !<own> eab96dcb-5122-49d9-860e-674ec9ef32e8
   Components:
     []
-- !<SceneObject/31203e07-aec3-462b-8286-7fe22ea3065d>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 6d9f4f5e-b062-4fc6-91b3-610f1c50705b
 - !<VFXComponent/31a4dcbf-8e8a-41d9-b54c-f5e6bb15621e>
   PrefabRemaps:
     []
@@ -4343,6 +4343,22 @@
   AnimationLayers:
     leaves.001|GLTF_created_0|GLTF_created_0|idle_GLTF_created_0: !<reference> 2e3d9a80-0db8-4e4b-abcb-b2b2e0734708
     leaves.001|GLTF_created_0|GLTF_created_0|idle_GLTF_created_0.001: !<reference> 5293a61f-3437-423e-bab1-09089f3a25dd
+- !<ScriptComponent/38e5ea9d-6ed7-438e-a8db-80832684ab0c>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<Image/38f3827e-f70d-49a2-9e9c-4700ae13e883>
   PrefabRemaps:
     []
@@ -8702,22 +8718,6 @@
   AnimationLayers:
     leaves|GLTF_created_0|GLTF_created_0|idle_GLTF_created_0: !<reference> fbf92949-4e11-45e6-944a-edcde28ee100
     leaves|GLTF_created_0|GLTF_created_0|idle_GLTF_created_0.001: !<reference> 0cc41fcc-66e4-480a-a604-fd4cb298facc
-- !<ScriptComponent/6d9f4f5e-b062-4fc6-91b3-610f1c50705b>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 3f29a835-c3ea-4438-a2f7-2b68f475f640
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<Animation/6e1b34e7-c389-41f4-8344-55aa4ccb070d>
   PrefabRemaps:
     []
@@ -16262,21 +16262,6 @@
     []
   Components:
     - !<own> 3447a934-d1df-4532-a347-3d07aa7187a6
-- !<SceneObject/d010a697-d3a0-47f4-87dd-db822ca19fa2>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 0c56495c-a546-46a9-8083-19f0c5c0c9ef
 - !<SceneObject/d0189a52-ed2c-4b93-a3fe-52eb7c7a96a6>
   PrefabRemaps:
     []
@@ -19405,6 +19390,21 @@
     - !<own> 7dd65242-8d11-447f-934c-ccd7fbbe72da
   Components:
     []
+- !<SceneObject/f7210f62-f853-4907-865d-e1cc284a6d88>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2469d060-e113-4d2e-a125-6767614ec379
 - !<SceneObject/f7320a25-1f21-45c9-ab96-4e22ce50f48c>
   PrefabRemaps:
     []

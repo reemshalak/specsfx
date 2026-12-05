@@ -70,6 +70,7 @@ export class CAP01_CaptureObjectScenario extends Scenario {
     a.captureBoxW = Number(config?.get("box") ?? "20")
     const bh = Number(config?.get("boxh") ?? "0")
     a.captureBoxH = bh > 0 ? bh : Math.round(a.captureBoxW * 0.8)
+    SpecsFXCropPicture.editorOffsetY = Number(config?.get("boxy") ?? "0")
     a.lastCapture = null
     // Preview: how long the frame takes to draw out before the clip (0.6 s = instant)
     setEditorDelay(Number(config?.get("draw") ?? "0.6"))

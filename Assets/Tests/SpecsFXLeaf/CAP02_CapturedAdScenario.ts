@@ -86,6 +86,7 @@ export class CAP02_CapturedAdScenario extends Scenario {
         a.studio.setDirector(a.mainCamera, dist, Number(config?.get("orbit") ?? "0.2"), Number(config?.get("yaw") ?? "-28"), Number(config?.get("height") ?? "0.32"))
         a.seek(Number(config?.get("seek") ?? "0"))
         a.setCleanView(true)
+        if (url === "chair") a.lights.setOrbVisuals(false)
       }
       return
     }

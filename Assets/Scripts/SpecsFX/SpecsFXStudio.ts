@@ -51,6 +51,7 @@ const BACKDROP_TEX: {[k: string]: Texture} = {
   // a photo room (fake room): the sweep's floor + wall carry the photo; the user can swap in an uploaded room photo
   lounge: requireAsset("../../SpecsFX/Rooms/Room_Lounge.jpg") as Texture
 }
+const SHADOW_TEX = requireAsset("../../SpecsFX/Textures/GlowDot.png") as Texture
 /** backdrops that are room photos: the photo's own floor replaces the studio floor, the set is scaled to room size */
 const PHOTO_ROOMS = ["lounge"]
 
@@ -470,6 +471,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
   setRealWorld(on: boolean): void {
     this.realWorld = on
     this.floor.enabled = this.studioFloorOn()
+    this.updateContactShadow()
     if (on) this.backdrop.enabled = false
     else if (this.product.enabled) this.backdrop.enabled = true
   }
@@ -595,6 +597,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
       if (!this.photoMesh) this.photoMesh = sweepMesh(this.backdropWidth * 2, this.backdropHeight, 95, 18, true)
       this.backdropVisual.mesh = this.photoMesh
     } else if (this.photoMesh) this.backdropVisual.mesh = sweepMesh(this.backdropWidth, this.backdropHeight, 55, 18)
+    this.updateContactShadow()
     if (!this.adVoid) this.floor.enabled = this.studioFloorOn()
     if (id === "room") {
       this.backdrop.enabled = false
@@ -603,6 +606,26 @@ export class SpecsFXStudio extends BaseScriptComponent {
     this.backdrop.enabled = this.product.enabled && !this.realWorld
     const m = this.backdropMats[id]
     if (m) this.backdropVisual.mainMaterial = m
+  }
+
+  // ---- contact shadow: grounds the product on a photo room's floor (two soft layers, normal blend) ----
+  private contactShadow: SceneObject | null = null
+  /** footprint of the contact shadow in cm (product-local) */
+  shadowSize = new vec2(44, 50)
+
+  private updateContactShadow(): void {
+    const on = this.photoRoom && !this.realWorld
+    if (!this.contactShadow && !on) return
+    if (!this.contactShadow) {
+      const root = child(this.product, "ContactShadow", new vec3(0, 0.25, 0))
+      root.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
+      const wide = unlitMaterial(new vec4(0.05, 0.03, 0.02, 0.55), {tex: SHADOW_TEX, blend: BlendMode.Normal, depthWrite: false, twoSided: true})
+      const core = unlitMaterial(new vec4(0.03, 0.02, 0.01, 0.75), {tex: SHADOW_TEX, blend: BlendMode.Normal, depthWrite: false, twoSided: true})
+      addVisual(child(root, "Soft"), planeMesh(this.shadowSize.x * 1.5, this.shadowSize.y * 1.5), wide)
+      addVisual(child(root, "Core", new vec3(0, 0, 0.05)), planeMesh(this.shadowSize.x * 0.85, this.shadowSize.y * 0.85), core)
+      this.contactShadow = root
+    }
+    this.contactShadow.enabled = on
   }
 
   /** size of a photo room relative to the studio sweep (the photo's wall reads ~2.5 m at this scale) */
