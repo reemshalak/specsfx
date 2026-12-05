@@ -2178,7 +2178,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     this.loading.hideLoading()
     this.audio.play("chime")
     this.flowStage = "ready"
-    this.loading.showReady("Model ready", "Red lounge chair · Tripo3D · 8k tris", this.captureStill, () => this.importCapturedChair(), this.libraryItems())
+    this.loading.showReady("Model ready", "Red lounge chair · Tripo3D · 12k tris", this.captureStill, () => this.importCapturedChair(), this.libraryItems())
     sfxLog("Capture", "model ready card shown (" + this.libraryItems().length + " in the library)")
   }
 
