@@ -74,7 +74,7 @@ export class CAP02_CapturedAdScenario extends Scenario {
         await sleep(roomHold * 1000)
         a.setCleanView(false)
       }
-    } else ok = url === "laptop" ? a.loadCapturedLaptop() : url === "local" ? a.loadCapturedLocal() : await a.loadCapturedFromUrl(url)
+    } else ok = url === "local" ? a.loadCapturedLocal() : await a.loadCapturedFromUrl(url)
     if (!ok) throw new Error("captured GLB not shown: " + url)
     await sleep(800)
     a.seek(0)

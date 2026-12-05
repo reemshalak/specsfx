@@ -330,7 +330,9 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
           roundedRect(strip, "StripBg", tw - 0.4, 1.7, {color: new vec4(0.12, 0.1, 0.2, 0.55), radius: 0.6})
         }
         button(cell, "Btn_Template_" + t.id, "", tw, th, () => this._onTemplate.invoke(t.id), {style: "Ghost"})
-        const lines: any[] = [{text: shortName(t.name), role: big ? "Subheadline" : "Caption", h: 1.8, color: thumb ? new vec4(1, 1, 1, 1) : ON_LIGHT, align: big ? "left" : "center"}]
+        // the compact one-row strip: "Captured object" / "Captured chair" → "Object" / "Chair" (long names ran into the next tile)
+        const label = big ? shortName(t.name) : shortName(t.name).replace(/^Captured (\w)/, (_m: string, c: string) => c.toUpperCase())
+        const lines: any[] = [{text: label, role: big ? "Subheadline" : "Caption", h: 1.8, color: thumb ? new vec4(1, 1, 1, 1) : ON_LIGHT, align: big ? "left" : "center"}]
         if (big) lines.push({text: t.sub, role: "Caption", h: 1.8, color: thumb ? new vec4(1, 1, 1, 0.85) : new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.75), align: "left"})
         if (thumb) {
           const at = so(cell, "NameAt", new vec3(0, -th / 2 + (big ? 2 : 0.95), 0))

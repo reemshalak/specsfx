@@ -2258,11 +2258,6 @@ export class SpecsFXApp extends BaseScriptComponent {
     return this.showCapturedModel(asset, false)
   }
 
-  /** The user's Tripo3D laptop (tools/prepare_captured_glb.py ... laptop → Base + hinged Lid_<deg>), with the laptop ad. */
-  loadCapturedLaptop(): boolean {
-    const asset = requireAsset("../../Captured/Captured_Laptop.glb") as ObjectPrefab
-    return this.showCapturedModel(asset, false, "laptop")
-  }
 
   private capturedMat: Material | null = null
   /** Untextured capture meshes (e.g. Hunyuan's white mesh) get a dark satin finish so they read on any set,
