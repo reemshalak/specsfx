@@ -345,11 +345,20 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
       // long lists (e.g. "All" with the library VFX) switch to compact name-only tiles so
       // every preset stays on one page; tiles stay ≥ 3 cm tall for a comfortable pinch.
       const compact = list.length > 20
-      const cols = compact ? this.columns + 2 : this.columns
-      const tw = (W - (cols - 1) * this.tileGap) / cols - 0.05
-      const th = compact ? 3.6 : 4.4
-      const rows = Math.ceil(list.length / cols)
-      const grid = flexBox(pane, "PresetGrid", "row", W, rows * th + (rows - 1) * this.tileGap, {gap: this.tileGap, wrap: true, justify: FlexJustify.Start, align: FlexAlign.Start})
+      // the grid must end inside the window: take what is left under the header, chips and templates and
+      // pick the fewest columns whose rows fit with tiles ≥ 3 cm tall (compact tiles use a tighter gap)
+      const tplH = this.category === "All" ? 4.4 + 1 : 0
+      const avail = this.panelHeight - 2 * 1.4 - 3 - 1 - 2.6 - 1 - tplH
+      const gap = compact ? 0.4 : this.tileGap
+      const maxTh = compact ? 3.6 : 4.4
+      let cols = compact ? this.columns + 2 : this.columns
+      const rowsFor = (c: number) => Math.ceil(list.length / c)
+      const thFor = (c: number) => Math.min(maxTh, (avail - (rowsFor(c) - 1) * gap) / rowsFor(c))
+      while (thFor(cols) < 3.0 && cols < 12) cols++
+      const th = thFor(cols)
+      const tw = (W - (cols - 1) * gap) / cols - 0.05
+      const rows = rowsFor(cols)
+      const grid = flexBox(pane, "PresetGrid", "row", W, rows * th + (rows - 1) * gap, {gap, wrap: true, justify: FlexJustify.Start, align: FlexAlign.Start})
       for (const p of list) this.presetTile(grid, p.id, tw, th, compact)
     }
   }
@@ -359,14 +368,26 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
     const cell = flexChild(grid, "Tile_" + pid, tw, th)
     roundedRect(cell, "TileBg", tw, th, {colors: [p.h[0], p.h[1]], radius: 1.1, borderColors: IRIDESCENT, borderSize: 0.08})
     const b = button(cell, "Tile_" + pid, "", tw, th, () => {}, {style: "Ghost"})
-    // category icon on the left (one meaning per icon), name (+ track) beside it
+    // category icon on the left (one meaning per icon), name (+ track) beside it;
+    // compact tiles are narrow, so the icon moves to the top-left corner and the name gets the full width
     const ci = CATEGORY_ICON[p.cat]
-    const isz = Math.min(1.8, th * 0.5)
-    if (ci) icon(cell, ci, isz, new vec3(-tw / 2 + 0.5 + isz / 2, 0, 0.15), ON_LIGHT)
-    const lines: any[] = [{text: p.name, role: "Caption", h: 1.7, color: ON_LIGHT, align: "left"}]
-    if (!compact) lines.push({text: p.track, role: "Caption", h: 1.3, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.6), align: "left"})
-    const tx = so(cell, "TileText", new vec3(isz / 2 + 0.3, 0, 0))
-    stack(tx, tw - isz - 1.2, th - 0.6, lines)
+    if (compact) {
+      const isz = Math.min(1.0, th * 0.3)
+      if (ci) icon(cell, ci, isz, new vec3(-tw / 2 + 0.35 + isz / 2, th / 2 - 0.3 - isz / 2, 0.15), ON_LIGHT)
+      // long names ("Ritual: perfume spritz") wrap; one-word names shrink (wrapping broke them mid-word: "Revea|l")
+      const nh = th - isz - 0.6
+      const tx = so(cell, "TileText", new vec3(0, -isz / 2 + 0.05, 0))
+      stack(tx, tw - 0.6, nh, [{text: p.name, role: "Caption", h: nh, color: ON_LIGHT, align: "center", wrap: p.name.indexOf(" ") > 0}])
+    } else {
+      const isz = Math.min(1.8, th * 0.5)
+      if (ci) icon(cell, ci, isz, new vec3(-tw / 2 + 0.5 + isz / 2, 0, 0.15), ON_LIGHT)
+      const lines: any[] = [
+        {text: p.name, role: "Caption", h: 1.7, color: ON_LIGHT, align: "left"},
+        {text: p.track, role: "Caption", h: 1.3, color: new vec4(ON_LIGHT.x, ON_LIGHT.y, ON_LIGHT.z, 0.6), align: "left"}
+      ]
+      const tx = so(cell, "TileText", new vec3(isz / 2 + 0.3, 0, 0))
+      stack(tx, tw - isz - 1.2, th - 0.6, lines)
+    }
     this.wireDrag(b, pid)
   }
 

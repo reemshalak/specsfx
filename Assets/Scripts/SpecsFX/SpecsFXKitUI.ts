@@ -85,8 +85,10 @@ export function makeText(parent: SceneObject, str: string, role: TextRole, w: nu
   const a = opts?.align ?? "center"
   t.horizontalAlignment = a === "left" ? HorizontalAlignment.Left : a === "right" ? HorizontalAlignment.Right : HorizontalAlignment.Center
   t.verticalAlignment = opts?.vAlign === "top" ? VerticalAlignment.Top : VerticalAlignment.Center
-  t.horizontalOverflow = opts?.wrap ? HorizontalOverflow.Wrap : HorizontalOverflow.Overflow
-  t.verticalOverflow = VerticalOverflow.Overflow
+  // every string stays inside its box: one-liners shrink only when too wide, wrapped text shrinks only
+  // when its lines outgrow the height (vertical Shrink on one-liners shrank every label: boxes are tight)
+  t.horizontalOverflow = opts?.wrap ? HorizontalOverflow.Wrap : HorizontalOverflow.Shrink
+  t.verticalOverflow = opts?.wrap ? VerticalOverflow.Shrink : VerticalOverflow.Overflow
   t.layoutRect = Rect.create(-w / 2, w / 2, -h / 2, h / 2)
   t.textFill.color = opts?.color ?? INK
   // gentle shadow for readability over the room

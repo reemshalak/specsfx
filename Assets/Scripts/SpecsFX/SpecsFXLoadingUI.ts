@@ -73,7 +73,7 @@ export class SpecsFXLoadingUI extends BaseScriptComponent {
     const bar = flexChild(col, "Bar", this.barW, 1.2)
     roundedRect(bar, "Track", this.barW, 1, {color: new vec4(1, 1, 1, 0.22), radius: 0.5})
     this.fill = roundedRect(bar, "Fill", this.barW, 1, {colors: IRIDESCENT, radius: 0.5, z: 0.05})
-    this.lineText = makeText(flexChild(col, "Ghost", this.barW, 2.4), "Hang on…", "Caption", this.barW, 2.4, {align: "left", color: INK2})
+    this.lineText = makeText(flexChild(col, "Ghost", this.barW, 2.4), "Hang on…", "Caption", this.barW, 2.4, {align: "left", color: INK2, wrap: true})
     this.card.enabled = false
 
     this.toastRoot = so(this.sceneObject, "Toast", this.toastOffset)
@@ -189,7 +189,7 @@ export class SpecsFXLoadingUI extends BaseScriptComponent {
     const head = so(root, "Head", new vec3(cx, py + 2.9, 0.2))
     icon(head, ICON_MODEL, 2, new vec3(-cw / 2 + 1, 0, 0))
     makeText(head, title, "Subheadline", cw - 2.6, 2.6, {align: "left"}).getSceneObject().getTransform().setLocalPosition(new vec3(1.3, 0, 0.08))
-    makeText(root, line, "Caption", cw, 2.4, {align: "left", color: INK2, z: 0.2}).getSceneObject().getTransform().setLocalPosition(new vec3(cx, py + 0.4, 0.2))
+    makeText(root, line, "Caption", cw, 2.4, {align: "left", color: INK2, z: 0.2, wrap: true}).getSceneObject().getTransform().setLocalPosition(new vec3(cx, py + 0.4, 0.2))
     const b = so(root, "ImportRow", new vec3(cx, py - 2.9, 0.3))
     button(b, "ImportButton", "Import into scene", cw, 3.4, () => onImport(), {icon: ICON_IMPORT, shape: "Capsule", style: "Primary"})
     // library
@@ -232,8 +232,15 @@ export class SpecsFXLoadingUI extends BaseScriptComponent {
   toast(msg: string): void {
     this.lastToast = msg
     this.toastText.text = msg
-    const w = Math.min(44, Math.max(14, msg.length * 0.34 + 5))
-    this.toastBg.size = new vec2(w, 3.4)
+    // one line up to 44 cm; longer toasts wrap to two lines in a taller pill. The text box follows the
+    // pill (it stayed 26 cm wide, so long toasts shrank or ran past the glass)
+    const oneLine = msg.length * 0.34 + 5
+    const w = Math.min(44, Math.max(14, oneLine))
+    const h = oneLine > 44 ? 5.4 : 3.4
+    this.toastBg.size = new vec2(w, h)
+    this.toastText.horizontalOverflow = oneLine > 44 ? HorizontalOverflow.Wrap : HorizontalOverflow.Shrink
+    this.toastText.verticalOverflow = VerticalOverflow.Shrink
+    this.toastText.layoutRect = Rect.create(-(w - 3.6) / 2, (w - 3.6) / 2, -(h - 0.6) / 2, (h - 0.6) / 2)
     this.toastText.getSceneObject().getTransform().setLocalPosition(new vec3(1, 0, 0.12))
     const ic = this.toastRoot.getChild(1)
     if (ic) ic.getTransform().setLocalPosition(new vec3(-w / 2 + 1.6, 0, 0.12))

@@ -1,11 +1,13 @@
 /**
  * SpecsFXGhostSpecs — puts a pair of Spectacles on the ghost guide.
  *
- * Built at runtime (no asset, 0 KB): two slim black rounded-square lens rims with smoked lenses,
+ * The ghost's baked purple glasses were painted out of GhostGuide.glb (original in devpost/backup/removed_assets),
+ * so this is the only pair it wears. Built at runtime (no asset, 0 KB): two slim black rounded-square lens rims with smoked lenses,
  * a bridge, hinge blocks with a small white light at the outer corner and thin temples. Sized to sit
  * over the ghost's baked round glasses. Coordinates are in the GhostGuide object's local space (cm);
  * the ghost mesh (GhostModel ×100) has its eyes at y≈2.75, x≈±2.75 around x=0.15, its face front at z≈5;
  * the baked rims are ≈4.8 cm across and their arms run back at y≈2.55.
+ * The frame sits cocked by TILT degrees around the eye line.
  * Must not: animate anything — it rides on the GhostGuide transform.
  */
 import {addVisual, boxMesh, child, pbrMaterial, unlitMaterial} from "./SpecsFXMeshes"
@@ -14,6 +16,7 @@ const CX = 0.15 // frame centre x (the baked glasses sit a little right of 0)
 const EY = 2.75 // eye line y
 const FZ = 5.95 // front face of the rims
 const LX = 2.75 // lens centre offset from CX
+const TILT = 5 // degrees the frame is cocked (right side down)
 
 /** Points of a rounded rectangle (half sizes hw, hh, corner radius r), counter-clockwise from +x. */
 function roundedRect(hw: number, hh: number, r: number, seg: number): number[][] {
@@ -88,11 +91,13 @@ function lensMesh(hw: number, hh: number, r: number): RenderMesh {
 }
 
 export function addGhostSpecs(ghost: SceneObject): SceneObject {
-  const root = child(ghost, "GhostSpecs")
+  // pivot on the eye line and cock the frame a few degrees: a little jaunty, still cute
+  const root = child(ghost, "GhostSpecs", new vec3(CX, EY, 0))
+  root.getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, -TILT * MathUtils.DegToRad))
   const frame = pbrMaterial(new vec4(0.03, 0.03, 0.035, 1), 0.15, 0.3)
   const lens = unlitMaterial(new vec4(0.04, 0.06, 0.1, 0.7), {blend: BlendMode.Normal, depthWrite: false})
   const light = unlitMaterial(new vec4(1, 1, 1, 1))
-  const at = (name: string, x: number, y: number, z: number) => child(root, name, new vec3(CX + x, EY + y, z))
+  const at = (name: string, x: number, y: number, z: number) => child(root, name, new vec3(x, y, z))
 
   // lens rims: rounded squares over the baked round rims (Ø≈4.8 cm), slim black profile
   const hw = 2.5, hh = 2.52, r = 1.35, t = 0.8, depth = 0.6
