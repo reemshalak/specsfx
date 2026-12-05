@@ -11,6 +11,7 @@
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {ScenarioConfig} from "Leaf.lspkg/Scenarios/scenario/ScenarioConfig"
+import {SpecsFXFrameGrab} from "./SpecsFXFrameGrab"
 import {getInteractables} from "Leaf.lspkg/Interactors/InteractableUtils"
 import {sleep, waitUntil} from "Leaf.lspkg/Utils/common/Utils"
 import {Interactable} from "SpectaclesInteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
@@ -36,6 +37,27 @@ function clipBodyOf(pid: string): Interactable | undefined {
 @component
 export class TUT01_BuildAdScenario extends Scenario {
   async run(config?: ScenarioConfig): Promise<void> {
+    // grab=<tag>: record the main camera's frames into the log (see SpecsFXFrameGrab)
+    const tag = String(config?.get("grab") ?? "")
+    const fg = tag ? new SpecsFXFrameGrab() : null
+    // the take starts once the studio already holds this look's product (no stray default product on screen)
+    this.startGrab = () => {
+      if (fg) fg.start(tag, Number(config?.get("fps") ?? "30"))
+    }
+    try {
+      await this.runInner(config)
+      if (fg) await sleep(Number(config?.get("tail") ?? "0.5") * 1000)
+    } finally {
+      if (fg) {
+        fg.stop()
+        log("TUT01 grabbed " + fg.frames + " frames as " + tag)
+      }
+    }
+  }
+
+  private startGrab: () => void = () => {}
+
+  private async runInner(config?: ScenarioConfig): Promise<void> {
     const tplId = String(config?.get("template") ?? "limeburst")
     const record = String(config?.get("record") ?? "1") === "1"
     const tpl = TEMPLATES.filter((t) => t.id === tplId)[0]
@@ -43,6 +65,9 @@ export class TUT01_BuildAdScenario extends Scenario {
     const a = app()
     const ix = new SpecsFXInteractor()
     await ensureStudio(ix)
+    if (tpl.product) a.setProduct(tpl.product as any)
+    await sleep(300)
+    this.startGrab()
     if (a.isRecording) await waitUntil(() => !a.isRecording, 20000)
     a.pause()
     a.setCleanView(false)
@@ -110,7 +135,7 @@ export class TUT01_BuildAdScenario extends Scenario {
     if (!record) return
     await ix.tap("Btn_Record", 300)
     await waitUntil(() => !a.isCountingDown, 6000)
-    await waitUntil(() => !a.isRecording, 25000, () => "take did not finish")
+    await waitUntil(() => !a.isRecording, 45000, () => "take did not finish")
     log("TUT01 take recorded: " + a.shots[a.shots.length - 1].name)
     leafOverlay(false) // the take's clean view restores it; keep it off until the recording is stopped
   }

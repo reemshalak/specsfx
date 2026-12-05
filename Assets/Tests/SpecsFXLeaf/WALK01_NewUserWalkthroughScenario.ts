@@ -6,13 +6,31 @@
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
+import {ScenarioConfig} from "Leaf.lspkg/Scenarios/scenario/ScenarioConfig"
+import {SpecsFXFrameGrab} from "./SpecsFXFrameGrab"
 import {sleep, waitUntil} from "Leaf.lspkg/Utils/common/Utils"
 import {SpecsFXCoachUI} from "../../Scripts/SpecsFX/SpecsFXCoachUI"
 import {SpecsFXInteractor, app, log} from "./SpecsFXLeafKit"
 
 @component
 export class WALK01_NewUserWalkthroughScenario extends Scenario {
-  async run(): Promise<void> {
+  async run(config?: ScenarioConfig): Promise<void> {
+    // grab=<tag>: record the main camera's frames into the log (see SpecsFXFrameGrab)
+    const tag = String(config?.get("grab") ?? "")
+    const fg = tag ? new SpecsFXFrameGrab() : null
+    if (fg) fg.start(tag, Number(config?.get("fps") ?? "30"))
+    try {
+      await this.runInner(config)
+      if (fg) await sleep(Number(config?.get("tail") ?? "0.5") * 1000)
+    } finally {
+      if (fg) {
+        fg.stop()
+        log("WALK01 grabbed " + fg.frames + " frames as " + tag)
+      }
+    }
+  }
+
+  private async runInner(config?: ScenarioConfig): Promise<void> {
     await sleep(1500)
     const a = app()
     const ix = new SpecsFXInteractor()
