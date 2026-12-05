@@ -54,6 +54,9 @@ export const IRIDESCENT = ["#ffd1ec", "#d9ccff", "#b8ecff", "#fff8b0"]
 export const LABEL_Z = 0.08
 export const CONTENT_Z = 0.6
 export const LAYOUT_Z = 0.02
+/** labels draw after the glass, plates and pictures (render order 0): with the default order the transparent sort
+ *  could draw a window's glass over its text, so chip / tile labels vanished one by one (seen from a stepped-back eye) */
+export const TEXT_RENDER_ORDER = 1
 
 export function hex(h: string, a: number = 1): vec4 {
   const s = h.replace("#", "")
@@ -81,6 +84,7 @@ export function makeText(parent: SceneObject, str: string, role: TextRole, w: nu
   const t = o.createComponent("Component.Text") as Text
   t.text = str
   t.depthTest = true
+  t.setRenderOrder(TEXT_RENDER_ORDER)
   applyTextRole(t, role)
   const a = opts?.align ?? "center"
   t.horizontalAlignment = a === "left" ? HorizontalAlignment.Left : a === "right" ? HorizontalAlignment.Right : HorizontalAlignment.Center

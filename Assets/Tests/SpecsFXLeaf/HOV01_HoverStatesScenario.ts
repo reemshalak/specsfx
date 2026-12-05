@@ -4,7 +4,7 @@
  * label visible (the highlight is the bright border / slight lift only).
  * Order: onboarding product card → (studio) Presets "All": template thumbnail, preset tile "Ad camera",
  * category chip, Product panel thumbnail, a toolbar button, a tab-rail button.
- * params: fov / aspect / wide / pan / pitch / obFov / obPitch (as WALK01), grab, fps, hold.
+ * params: fov / aspect / wide / pan / pitch / obFov / obPitch (as WALK01), grab, fps, hold, until ("preset_tile" / "chip" stop there).
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {ScenarioConfig} from "Leaf.lspkg/Scenarios/scenario/ScenarioConfig"
@@ -82,7 +82,9 @@ export class HOV01_HoverStatesScenario extends Scenario {
     if (findIt("Chip_All")) await ix.tap("Chip_All", 800)
     await this.hover(ix, this.byPrefix("Btn_Template_"), "template_thumb", hold)
     await this.hover(ix, findIt("Tile_limecam"), "preset_tile", hold)
+    if (String(config?.get("until") ?? "") === "preset_tile") return
     await this.hover(ix, findIt("Chip_Camera"), "chip", hold)
+    if (String(config?.get("until") ?? "") === "chip") return
     await this.hover(ix, this.byPrefix("Btn_Edit_"), "toolbar", hold)
     await this.hover(ix, findIt("Tab_Lights"), "tab_rail", hold)
     await openTab(ix, "Product")

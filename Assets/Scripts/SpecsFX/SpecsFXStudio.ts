@@ -98,6 +98,13 @@ export class SpecsFXStudio extends BaseScriptComponent {
   private directorOrbit = 1
   private directorYaw = 0
   private directorTracking: Component[] = []
+  get directorActive(): boolean {
+    return this.directorCam !== null
+  }
+  /** where the ad's virtual camera sits before any move (a director take can start its eye here, facing the set) */
+  get adCameraHome(): vec3 {
+    return this.camBasePos
+  }
   /** Preview recordings: drive `cam` (the main camera) from the ad's camera moves, `dist` cm from the
    *  product; `orbitScale` scales the Orbit clip's turn. null hands the camera back to device tracking. */
   setDirector(cam: SceneObject | null, dist = 60, orbitScale = 1, startYaw = 0, height = 0.32): void {

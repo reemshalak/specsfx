@@ -6,7 +6,11 @@
  *  5 add the title ("GLOW SERUM")            6 Record → 3-2-1 → the finished take plays clean
  * The ghost guide says each step in its bubble. Real pinches throughout.
  * params: fov / aspect / wide / pan / pitch — wide framing for the studio part (from placement on); obFov / obPitch — a
- *   tight lens with the same aspect aimed at the onboarding cards (0 = native lens), grab, fps, tail.
+ *   tight lens with the same aspect aimed at the onboarding cards (0 = native lens); sFov / sPan / sPitch — a closer lens
+ *   for steps 2-5 so the side panel, product and timeline fill the frame (0 = keep the studio framing); dist / orbit / yaw /
+ *   height — the director eye for the take; takeFov / takeAspect — its lens (0 = the native lens); grab, fps, tail.
+ * Record: the selection is cleared first (no gizmo / selection box), the countdown starts the clean take (UI, ghost and
+ *   handles hidden), and only then the eye moves to the ad camera with the native lens, so the take is the ad itself.
  *   Logs "WALK01 step <name> t=<s>" (product, place, set, camera, effect, title, record, take, done).
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
@@ -74,7 +78,9 @@ export class WALK01_NewUserWalkthroughScenario extends Scenario {
     await waitUntil(() => a.productPlaced, 6000)
     await sleep(1100)
 
-    // 2. the set: try two backdrops, keep the third
+    // 2. the set: try two backdrops, keep the third (steps 2-5 framed closer: the panel, product and timeline fill the frame)
+    const sFov = Number(config?.get("sFov") ?? "0")
+    if (sFov > 0) this.wide.on(sFov, asp, Number(config?.get("wide") ?? "0"), Number(config?.get("sPan") ?? "0"), Number(config?.get("sPitch") ?? "0"))
     await openTab(ix, "Set")
     this.step("set")
     say(2, "Pick a backdrop. Try a few and keep the one that suits your product.")
@@ -111,17 +117,29 @@ export class WALK01_NewUserWalkthroughScenario extends Scenario {
     a.seek(5.5)
     await sleep(2200)
 
-    // 6. record: 3-2-1, then the take plays clean
+    // 6. record: back to the studio framing (the Record button in view), nothing selected, then 3-2-1 and the take
+    a.deselect()
+    if (sFov > 0) this.wide.on(Number(config?.get("fov") ?? "0"), asp, Number(config?.get("wide") ?? "0"), Number(config?.get("pan") ?? "0"), Number(config?.get("pitch") ?? "0"))
     this.step("record")
     say(6, "Hit Record. Your ad is shot for you.")
-    await sleep(1000)
+    await sleep(1300)
     a.guide.hide()
     a.seek(0)
-    // Preview only: for the take the eye follows the ad camera (the Orbit) close to the serum, orbs hidden
-    const dist = Number(config?.get("dist") ?? "45")
+    await ix.tap("Btn_Record", 0)
+    // the countdown starts the clean take (UI, ghost, handles hidden); Preview only: the eye then follows the ad camera
+    // (the Orbit) with the take lens, light orbs hidden, so the take is the finished ad
+    await waitUntil(() => a.isCountingDown || a.isRecording, 3000)
+    a.deselect()
     a.lights.setOrbVisuals(false)
-    a.studio.setDirector(a.mainCamera, dist, 0.2, -36, 0.25) // a gentle ±36° arc that stays in front of the set
-    await ix.tap("Btn_Record", 300)
+    // the take at the ad's own 9:16 through a long lens from further back: the set card fills the frame edge to edge
+    const takeFov = Number(config?.get("takeFov") ?? "0")
+    if (takeFov > 0) this.wide.on(takeFov, Number(config?.get("takeAspect") ?? "0.5625"), 0, 0, 0)
+    else this.wide.native()
+    // start the eye at the ad camera's home so the director faces the set squarely (the backdrop fills the shot)
+    a.mainCamera.getTransform().setWorldPosition(a.studio.adCameraHome)
+    const cfg = (k: string, d: string) => Number(config?.get(k) ?? d)
+    a.studio.setDirector(a.mainCamera, cfg("dist", "100"), cfg("orbit", "0.08"), cfg("yaw", "-12"), cfg("height", "0.12"))
+    this.step("countdown")
     await waitUntil(() => !a.isCountingDown, 6000)
     this.step("take")
     await waitUntil(() => !a.isRecording, 45000, () => "take did not finish")

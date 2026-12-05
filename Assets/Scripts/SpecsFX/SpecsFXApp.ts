@@ -2471,13 +2471,16 @@ export class SpecsFXApp extends BaseScriptComponent {
       const active = s.activeClips(s.time)
       const live = s.playing || s.time > 0.001
       // ad camera running → the title is a flat end card locked to the camera (colour per look)
-      // (the captured-chair ad has no limecam: its director orbit + dolly is the ad camera)
-      const adOn = live && (active.some((c) => c.pid === "limecam") || this.state.vibe === "chair")
+      // (the captured-chair ad has no limecam: its director orbit + dolly is the ad camera; so is any director take)
+      const adOn = live && (active.some((c) => c.pid === "limecam") || this.state.vibe === "chair" || (s.recording && this.studio.directorActive))
       const lk0 = active.filter((c) => c.pid.indexOf("look_") === 0)[0]
       const camT = this.mainCamera ? this.mainCamera.getTransform() : null
       this.effects.adCam = adOn ? camT : null
-      this.effects.adTitleColor = lk0 && lk0.pid === "look_noir" ? "#e9cf96" : lk0 && lk0.pid === "look_frost" ? "#9a0f22" : this.state.vibe === "chair" ? "#4a140d" : "#fff6fa" // frost: ruby red on white snow
+      this.effects.adTitleColor = lk0 && lk0.pid === "look_noir" ? "#e9cf96" : lk0 && lk0.pid === "look_frost" ? "#9a0f22" : this.state.vibe === "chair" ? "#4a140d" : this.state.backdrop === "irid" || this.state.backdrop === "studio" ? "#4b2e66" : "#fff6fa" // frost: ruby red on white snow; light sets: deep plum (white vanished on them)
       this.effects.adTitleOffset = this.state.vibe === "chair" ? new vec2(-6, 8) : new vec2(0, 0)
+      // Preview director takes may use a longer lens than the device's (~87° tall): keep the end card in frame
+      const mc = this.studio.directorActive && camT ? (camT.getSceneObject().getComponent("Component.Camera") as Camera) : null
+      this.effects.adTitleFit = mc ? Math.max(0.2, Math.min(1, Math.tan(mc.fov / 2) / 0.95)) : 1
       if (!adOn) this.effects.restoreAdTitle()
       const mods = live ? this.effects.evaluate(active, s.clips, s.time, s.playing, dt) : neutralModifiers()
       if (!live) this.effects.stopLibrary()
