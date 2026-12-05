@@ -86,8 +86,8 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "EDIT01_EditorTools", typename: EDIT01_EditorToolsScenario.getTypeName()},
     {id: "UX01_NewUserFlow", typename: UX01_NewUserFlowScenario.getTypeName()},
     {id: "UX02_ProductPicker", typename: UX02_ProductPickerScenario.getTypeName(), parameters: {hold: "0"}},
-    {id: "WALK01_NewUserWalkthrough", typename: WALK01_NewUserWalkthroughScenario.getTypeName(), parameters: {grab: "", fps: "30", tail: "0.5"}},
-    {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1", grab: "", fps: "30", tail: "0.5"}},
+    {id: "WALK01_NewUserWalkthrough", typename: WALK01_NewUserWalkthroughScenario.getTypeName(), parameters: {fov: "0", aspect: "0", wide: "0", pan: "0", grab: "", fps: "30", tail: "0.5"}},
+    {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1", fov: "0", aspect: "0", wide: "0", pan: "0", grab: "", fps: "30", tail: "0.5"}},
     {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0", box: "24", boxh: "0", boxy: "0", draw: "0.6", flow: "1", readyhold: "2.5", room: "0", grab: "", fps: "30", tail: "0.5"}},
     {id: "CAP02_CapturedAd", typename: CAP02_CapturedAdScenario.getTypeName(), parameters: {url: "chair", record: "1", dist: "0", orbit: "0.2", yaw: "-28", height: "0.32", seek: "0", roomhold: "0", grab: "", fps: "30", tail: "0.5"}},
     {id: "CAP03_ChairTutorial", typename: CAP03_ChairTutorialScenario.getTypeName(), parameters: {box: "68", boxh: "60", boxy: "-16", fov: "80", aspect: "1", wide: "30", pan: "-4", grab: "", fps: "30", tail: "0.5"}}
