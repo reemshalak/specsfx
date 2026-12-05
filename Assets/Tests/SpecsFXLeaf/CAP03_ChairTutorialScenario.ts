@@ -7,7 +7,9 @@
  *   6. Presets → drag reveal, orbit, push-in (dolly) and the title onto the timeline, scrub, play a little
  *   7. Record take → the 3-2-1 countdown (the finished ad itself is cut in from CAP02's take)
  * Logs "CAP03 step <name> t=<s>" (seconds since the grab started) for the edit's captions.
- * params: boxy / box / boxh (Crop box in the Preview), wide (cm the eye steps back), grab, fps, tail
+ * params: boxy / box / boxh (Crop box in the Preview), fov / aspect (wider lens for the studio steps; 0 = as is),
+ *   wide (cm the eye steps back), pan (cm it shifts right), grab, fps, tail
+ * The full-studio take: fov 80, aspect 1, wide 30, pan -4 (every window, the timeline and Record in frame).
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {ScenarioConfig} from "Leaf.lspkg/Scenarios/scenario/ScenarioConfig"
@@ -40,6 +42,12 @@ export class CAP03_ChairTutorialScenario extends Scenario {
   private t0 = 0
   private tracking: Component[] = []
   private camSaved: {pos: vec3; rot: quat} | null = null
+  private fovSaved = -1
+  private fovWant = -1
+  private fovWide = -1
+  private aspSaved = -1
+  private aspWant = -1
+  private aspWide = -1
 
   private step(name: string): void {
     log("CAP03 step " + name + " t=" + (getTime() - this.t0).toFixed(2))
@@ -50,7 +58,22 @@ export class CAP03_ChairTutorialScenario extends Scenario {
     const fg = tag ? new SpecsFXFrameGrab() : null
     // the LEAF banner (its own camera) comes back now and then: keep it hidden for the whole recording
     const hide = this.createEvent("UpdateEvent")
-    hide.bind(() => leafOverlay(false))
+    const cam = app().mainCamera.getComponent("Component.Camera") as Camera
+    this.fovSaved = cam.fov
+    // a wider lens so the whole studio (shelf, Presets, timeline, Record) is in frame; re-applied every frame
+    const fovDeg = Number(config?.get("fov") ?? "0")
+    this.fovWide = fovDeg > 0 ? (fovDeg * Math.PI) / 180 : -1
+    this.aspSaved = cam.aspect
+    this.aspWide = Number(config?.get("aspect") ?? "0")
+    log("CAP03 fov was " + ((this.fovSaved * 180) / Math.PI).toFixed(1) + " deg, aspect " + cam.aspect.toFixed(3) +
+      ", studio steps at fov " + (fovDeg > 0 ? fovDeg : "same") + " aspect " + (this.aspWide > 0 ? this.aspWide : "same"))
+    hide.bind(() => {
+      leafOverlay(false)
+      const rb = app().realBar
+      if (this.camSaved && rb && rb.root.enabled) rb.setVisible(false)
+      if (this.fovWant > 0 && Math.abs(cam.fov - this.fovWant) > 1e-4) cam.fov = this.fovWant
+      if (this.aspWant > 0 && Math.abs(cam.aspect - this.aspWant) > 1e-4) cam.aspect = this.aspWant
+    })
     try {
       this.t0 = getTime()
       if (fg) fg.start(tag, Number(config?.get("fps") ?? "30"))
@@ -62,12 +85,16 @@ export class CAP03_ChairTutorialScenario extends Scenario {
         log("CAP03 grabbed " + fg.frames + " frames as " + tag)
       }
       hide.enabled = false
+      if (this.fovWant > 0) cam.fov = this.fovSaved
+      if (this.aspWant > 0) cam.aspect = this.aspSaved
+      this.fovWant = -1
+      this.aspWant = -1
       this.stepIn()
     }
   }
 
   /** Preview only: the eye steps straight back `cm` so the whole studio fits the frame (device tracking off). */
-  private stepBack(cm: number): void {
+  private stepBack(cm: number, pan = 0): void {
     const cam = app().mainCamera
     if (!cam || cm <= 0) return
     for (const c of cam.getComponents("Component.DeviceTracking"))
@@ -75,9 +102,13 @@ export class CAP03_ChairTutorialScenario extends Scenario {
         c.enabled = false
         this.tracking.push(c)
       }
+    // the compact real-world bar floats a hand's length in front of the original eye: once the eye steps
+    // back it would fill the frame, so it stays hidden for the wide studio steps
+    const a = app()
+    if (a.realBar) a.realBar.setVisible(false)
     const t = cam.getTransform()
     this.camSaved = {pos: t.getWorldPosition(), rot: t.getWorldRotation()}
-    t.setWorldPosition(t.getWorldPosition().add(t.forward.uniformScale(cm)).add(vec3.up().uniformScale(cm * 0.08)))
+    t.setWorldPosition(t.getWorldPosition().add(t.forward.uniformScale(cm)).add(vec3.up().uniformScale(cm * 0.08)).add(t.right.uniformScale(pan)))
   }
 
   private stepIn(): void {
@@ -125,7 +156,10 @@ export class CAP03_ChairTutorialScenario extends Scenario {
     await sleep(2200)
 
     // 4. the whole studio: step back, start from a plain studio and an empty timeline
-    this.stepBack(Number(config?.get("wide") ?? "10"))
+    this.stepBack(Number(config?.get("wide") ?? "0"), Number(config?.get("pan") ?? "0"))
+    // the studio steps use the wider lens (the capture steps keep the native one, so their cards stay readable)
+    this.fovWant = this.fovWide
+    this.aspWant = this.aspWide > 0 ? this.aspWide : -1
     a.setBackdrop("studio")
     await openTab(ix, "Presets")
     await clearClips(ix)
