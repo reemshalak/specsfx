@@ -3,8 +3,8 @@
  *  Welcome → Studio → pick Serum by its picture → page the look cards ‹ › → Start empty →
  *  pinch the glowing spot → first-run tour: 1 add an effect (pinch a tile), 2 Play, 3 Record.
  * Real pinches throughout; pauses are long enough to read each screen.
- * params: fov / aspect / wide / pan — wide framing for the studio part (from placement on; the onboarding cards keep
- *   the native lens so they stay readable), grab, fps, tail. Logs "WALK01 step <name> t=<s>".
+ * params: fov / aspect / wide / pan / pitch — wide framing for the studio part (from placement on); obFov / obPitch — a
+ *   tight lens with the same aspect aimed at the onboarding cards (0 = native lens), grab, fps, tail. Logs "WALK01 step <name> t=<s>".
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
@@ -45,8 +45,14 @@ export class WALK01_NewUserWalkthroughScenario extends Scenario {
   }
 
   private async runInner(config?: ScenarioConfig): Promise<void> {
+    // onboarding cards: a tight landscape lens aimed at the card and the ghost (no step back), when obFov is set
+    const asp = Number(config?.get("aspect") ?? "0")
+    const obFov = Number(config?.get("obFov") ?? "0")
+    if (obFov > 0) this.wide.on(obFov, asp, 0, 0, Number(config?.get("obPitch") ?? "0"))
     this.step("welcome")
     await sleep(1500)
+    const cam0 = app().mainCamera
+    if (cam0 && obFov > 0) log("WALK01 onboarding lens fov=" + (((cam0.getComponent("Component.Camera") as Camera).fov * 180) / Math.PI).toFixed(1))
     const a = app()
     const ix = new SpecsFXInteractor()
     if (a.onboardingStep !== 0 || a.productPlaced) throw new Error("WALK01 needs a fresh preview")
@@ -63,8 +69,8 @@ export class WALK01_NewUserWalkthroughScenario extends Scenario {
     await ix.tap("Btn_LookPrev", 1200)
     await ix.tap("Btn_LookPrev", 1400)
     await ix.tap("Btn_Look_empty", beat)
-    // the studio is open from here on: frame it wide (the onboarding cards above keep the native lens)
-    this.wide.on(Number(config?.get("fov") ?? "0"), Number(config?.get("aspect") ?? "0"), Number(config?.get("wide") ?? "0"), Number(config?.get("pan") ?? "0"))
+    // the studio is open from here on: frame it wide (replaces the onboarding aim)
+    this.wide.on(Number(config?.get("fov") ?? "0"), Number(config?.get("aspect") ?? "0"), Number(config?.get("wide") ?? "0"), Number(config?.get("pan") ?? "0"), Number(config?.get("pitch") ?? "0"))
     this.step("wide")
     this.step("place")
     await ix.tap("PlacementSpot", 100)

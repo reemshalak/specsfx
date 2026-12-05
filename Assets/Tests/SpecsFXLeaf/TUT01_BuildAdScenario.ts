@@ -8,7 +8,7 @@
  *   4. Timeline → drag one clip a little (move) to show editing, play a few seconds with the editor visible
  *   5. Apply the exact template (same clips, so the output is the finished ad) and press Record take → clean 12 s take
  * params: template (limeburst | noirgold | blushbloom | sunsetpop | rubyfrost), record ("1" = finish with the clean take),
- *   fov / aspect / wide / pan: wide framing for the recording (see SpecsFXWideView; 0 = native), grab, fps, tail
+ *   fov / aspect / wide / pan / pitch: wide framing for the recording (see SpecsFXWideView; 0 = native), grab, fps, tail
  * Logs "TUT01 step <name> t=<s>" (seconds since the grab started) so each step's frame can be checked.
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
@@ -46,7 +46,7 @@ export class TUT01_BuildAdScenario extends Scenario {
     // the take starts once the studio already holds this look's product (no stray default product on screen)
     this.startGrab = () => {
       // the whole studio in frame (shelf, Presets, Camera panel, timeline, Record take)
-      this.wide.on(Number(config?.get("fov") ?? "0"), Number(config?.get("aspect") ?? "0"), Number(config?.get("wide") ?? "0"), Number(config?.get("pan") ?? "0"))
+      this.wide.on(Number(config?.get("fov") ?? "0"), Number(config?.get("aspect") ?? "0"), Number(config?.get("wide") ?? "0"), Number(config?.get("pan") ?? "0"), Number(config?.get("pitch") ?? "0"))
       this.t0 = getTime()
       if (fg) fg.start(tag, Number(config?.get("fps") ?? "30"))
     }
