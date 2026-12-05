@@ -45,6 +45,7 @@ import {GizmoMode, SpecsFXGizmo} from "./SpecsFXGizmo"
 import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
 import {SpecsFXRecordUI} from "./SpecsFXRecordUI"
 import {Gen3DMode, SpecsFXGen3D} from "./SpecsFXGen3D"
+import {addGhostSpecs} from "./SpecsFXGhostSpecs"
 import {CaptureResult, SpecsFXCapture} from "./SpecsFXCapture"
 import {SpecsFXCropCamera as CameraService} from "../../Crop/Scripts/CameraServiceCrop"
 import {SpecsFXCropPicture as PictureBehavior} from "../../Crop/Scripts/CropPictureBehavior"
@@ -333,6 +334,7 @@ export class SpecsFXApp extends BaseScriptComponent {
     })
     this.effects.onSfx = (n) => this.audio.play(n)
     if (this.ghost) {
+      addGhostSpecs(this.ghost) // the guide wears Spectacles
       this.ghostBase = this.ghost.getTransform().getLocalPosition()
       this.ghostStudioBase = this.ghostBase
     }
