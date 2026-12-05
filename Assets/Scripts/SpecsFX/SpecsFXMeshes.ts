@@ -155,8 +155,8 @@ export function planeMesh(w: number, h: number): RenderMesh {
  * the bottom-centre of the wall; floor extends toward +Z by `floorDepth`.
  * Faces +Z/+Y (toward the user). Material should be two-sided for safety.
  */
-export function sweepMesh(width: number, height: number, floorDepth: number, radius: number): RenderMesh {
-  const key = "sweep" + width + "_" + height + "_" + floorDepth + "_" + radius
+export function sweepMesh(width: number, height: number, floorDepth: number, radius: number, photoUV: boolean = false): RenderMesh {
+  const key = "sweep" + width + "_" + height + "_" + floorDepth + "_" + radius + (photoUV ? "_photo" : "")
   if (meshCache[key]) return meshCache[key]
   const prof: number[][] = [] // [z, y] from floor front to wall top
   prof.push([floorDepth, 0])
@@ -187,7 +187,7 @@ export function sweepMesh(width: number, height: number, floorDepth: number, rad
       const l = Math.sqrt(tz * tz + ty * ty) || 1
       // normal pointing toward the user side: rotate tangent (tz,ty) → (ny=-tz?, ...)
       const ny = -tz / l, nz = ty / l
-      b.appendVerticesInterleaved([x, prof[j][1], prof[j][0], 0, ny, nz, i / (cols - 1), 1 - lens[j] / total])
+      b.appendVerticesInterleaved([x, prof[j][1], prof[j][0], 0, ny, nz, i / (cols - 1), photoUV ? lens[j] / total : 1 - lens[j] / total])
     }
   }
   for (let j = 0; j < P - 1; j++) {

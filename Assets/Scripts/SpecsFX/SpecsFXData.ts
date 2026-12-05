@@ -7,7 +7,7 @@
 export type TrackId = "Camera" | "VFX" | "Lights" | "Audio"
 export type PresetCategory = "Camera" | "Elements" | "Material" | "Reveal" | "Text" | "Audio" | "Lights"
 export type ProductId = "serum" | "can" | "perfume" | "fizz" | "lipstick" | "ring" | "photo"
-export type BackdropId = "room" | "green" | "studio" | "irid" | "sunset"
+export type BackdropId = "room" | "green" | "studio" | "irid" | "sunset" | "lounge"
 export type CameraRatio = "9:16" | "1:1" | "16:9"
 export type TabId = "presets" | "product" | "set" | "lights" | "shots"
 
@@ -346,6 +346,24 @@ export const TEMPLATES: TemplateDef[] = [
       ["dolly", 10, 4],
       ["text_title", 11.5, 2.5]
     ]
+  },
+  {
+    id: "chair",
+    name: "Captured chair",
+    sub: "Warm lounge, low slow orbit past the gold legs, push-in on the fabric",
+    backdrop: "lounge",
+    rimColor: 3,
+    key: 62,
+    fill: 40,
+    rim: 58,
+    product: "photo",
+    title: "Captured with Specs",
+    clips: [
+      ["reveal", 0, 1.6],
+      ["orbit", 0.3, 7.5],
+      ["dolly", 7.8, 4.2],
+      ["text_title", 9.6, 2.4]
+    ]
   }
 ]
 
@@ -358,6 +376,7 @@ export interface BackdropDef {
 
 export const BACKDROPS: BackdropDef[] = [
   {id: "room", name: "Your room", swatch: ["#c3b8a9", "#8b7863"]},
+  {id: "lounge", name: "Lounge photo", swatch: ["#f3d2a8", "#c58d55"]},
   {id: "green", name: "Green screen", swatch: ["#5fe08a", "#2fb85c"]},
   {id: "studio", name: "Studio white", swatch: ["#fdfcfa", "#e9e4dc"]},
   {id: "irid", name: "Iridescent", swatch: ["#ffd1ec", "#b8ecff"]},

@@ -9,11 +9,22 @@
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import {RoundedRectangle} from "SpectaclesUIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
 import animate, {CancelSet} from "SpectaclesInteractionKit.lspkg/Utils/animate"
-import {INK2, IRIDESCENT, flexBox, flexChild, icon, makeText, roundedRect, so} from "./SpecsFXKitUI"
+import {INK2, INK3, IRIDESCENT, button, flexBox, flexChild, icon, makeText, roundedRect, so} from "./SpecsFXKitUI"
 import {addVisual, boxMesh, child, planeMesh, unlitMaterial} from "./SpecsFXMeshes"
 
 const ICON_WAND = requireAsset("../../Icons/hourglass_top.png") as Texture
 const ICON_CHECK = requireAsset("../../Icons/check.png") as Texture
+const ICON_MODEL = requireAsset("../../Icons/deployed_code.png") as Texture
+const ICON_IMPORT = requireAsset("../../Icons/download.png") as Texture
+const ICON_LIBRARY = requireAsset("../../Icons/inventory_2.png") as Texture
+
+/** one row of the "Generated models" library (bundled sample capture or a model the API made) */
+export interface LibraryItem {
+  name: string
+  sub: string
+  thumb: Texture | null
+  load: () => void
+}
 
 @component
 export class SpecsFXLoadingUI extends BaseScriptComponent {
@@ -145,6 +156,73 @@ export class SpecsFXLoadingUI extends BaseScriptComponent {
 
   hideViewfinder(): void {
     if (this.finder) this.finder.enabled = false
+  }
+
+
+  // ---- "Model ready" card: the captured photo as a picture card, Import, and the Generated models library ----
+  private ready: SceneObject | null = null
+  lastReady = ""
+
+  /** After generation: picture card of the capture, title + line, an Import button, then the library rows. */
+  showReady(title: string, line: string, thumb: Texture | null, onImport: () => void, library: LibraryItem[]): void {
+    this.hideReady()
+    this.card.enabled = false
+    this.lastReady = title
+    const W = 36, TOP = 13.5, ROW = 4.6
+    const libH = library.length > 0 ? 3.4 + library.length * ROW + 0.8 : 0
+    const H = TOP + libH
+    const root = so(this.sceneObject, "ReadyCard", new vec3(0, -libH / 2, 0))
+    this.ready = root
+    roundedRect(root, "CardGlass", W, H, {color: new vec4(1, 1, 1, 0.2), radius: 2, borderColors: IRIDESCENT, borderSize: 0.18})
+    const yTop = H / 2
+    // picture card: white mat + the captured photo
+    const pw = 12, ph = 9, px = -W / 2 + 2 + pw / 2, py = yTop - TOP / 2
+    roundedRect(root, "PictureMat", pw + 0.8, ph + 0.8, {color: new vec4(1, 1, 1, 0.92), radius: 0.8, z: 0.1}).getSceneObject().getTransform().setLocalPosition(new vec3(px, py, 0.1))
+    if (thumb) {
+      const img = icon(root, thumb, 1, new vec3(px, py, 0.2))
+      img.getSceneObject().getTransform().setLocalScale(new vec3(pw, ph, 1))
+    } else icon(root, ICON_MODEL, 5, new vec3(px, py, 0.2), new vec4(0.3, 0.27, 0.33, 1))
+    // badge: the model is ready
+    icon(root, ICON_CHECK, 1.6, new vec3(px + pw / 2 - 0.4, py + ph / 2 - 0.4, 0.3))
+    // right column
+    const cx0 = px + pw / 2 + 1.6, cw = W / 2 - 1.6 - cx0, cx = cx0 + cw / 2
+    const head = so(root, "Head", new vec3(cx, py + 2.9, 0.2))
+    icon(head, ICON_MODEL, 2, new vec3(-cw / 2 + 1, 0, 0))
+    makeText(head, title, "Subheadline", cw - 2.6, 2.6, {align: "left"}).getSceneObject().getTransform().setLocalPosition(new vec3(1.3, 0, 0.08))
+    makeText(root, line, "Caption", cw, 2.4, {align: "left", color: INK2, z: 0.2}).getSceneObject().getTransform().setLocalPosition(new vec3(cx, py + 0.4, 0.2))
+    const b = so(root, "ImportRow", new vec3(cx, py - 2.9, 0.3))
+    button(b, "ImportButton", "Import into scene", cw, 3.4, () => onImport(), {icon: ICON_IMPORT, shape: "Capsule", style: "Primary"})
+    // library
+    if (library.length > 0) {
+      let y = yTop - TOP - 1.4
+      const lh = so(root, "LibraryHead", new vec3(0, y, 0.2))
+      icon(lh, ICON_LIBRARY, 1.8, new vec3(-W / 2 + 3, 0, 0))
+      makeText(lh, "Generated models", "Caption", W - 8, 2.4, {align: "left", color: INK2}).getSceneObject().getTransform().setLocalPosition(new vec3(1.2, 0, 0.08))
+      y -= 1.2 + ROW / 2
+      library.forEach((it, i) => {
+        const r = so(root, "LibraryRow" + i, new vec3(0, y - i * ROW, 0.2))
+        roundedRect(r, "RowGlass", W - 3, ROW - 0.6, {color: new vec4(1, 1, 1, 0.14), radius: 1})
+        const tx = -W / 2 + 3.6
+        roundedRect(r, "ThumbMat", 3.6, 3.2, {color: new vec4(1, 1, 1, 0.92), radius: 0.5, z: 0.05}).getSceneObject().getTransform().setLocalPosition(new vec3(tx, 0, 0.05))
+        if (it.thumb) icon(r, it.thumb, 1, new vec3(tx, 0, 0.12)).getSceneObject().getTransform().setLocalScale(new vec3(3.2, 2.8, 1))
+        else icon(r, ICON_MODEL, 2.2, new vec3(tx, 0, 0.12), new vec4(0.3, 0.27, 0.33, 1))
+        const tw = W - 3 - 4.4 - 8.5
+        const tc = tx + 2.4 + tw / 2
+        makeText(r, it.name, "Caption", tw, 1.8, {align: "left", z: 0.12}).getSceneObject().getTransform().setLocalPosition(new vec3(tc, 0.75, 0.12))
+        makeText(r, it.sub, "Caption", tw, 1.6, {align: "left", color: INK3, z: 0.12}).getSceneObject().getTransform().setLocalPosition(new vec3(tc, -0.85, 0.12))
+        const lb = so(r, "Load", new vec3(W / 2 - 1.5 - 4, 0, 0.15))
+        button(lb, "LoadButton", "Load", 6.4, 2.8, () => it.load(), {shape: "Capsule"})
+      })
+    }
+  }
+
+  hideReady(): void {
+    if (this.ready) this.ready.destroy()
+    this.ready = null
+  }
+
+  get isReadyShown(): boolean {
+    return !!this.ready
   }
 
   get isLoading(): boolean {

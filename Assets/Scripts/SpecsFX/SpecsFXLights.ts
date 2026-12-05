@@ -98,6 +98,15 @@ export class SpecsFXLights extends BaseScriptComponent {
     this.apply()
   }
 
+  /** Show or hide just the orb spheres (the lights keep shining): for clean product shots. */
+  setOrbVisuals(on: boolean): void {
+    for (const o of [this.keyOrb, this.fillOrb, this.rimOrb])
+      for (let i = 0; i < o.getChildrenCount(); i++) {
+        const c = o.getChild(i)
+        if (c.name === "OrbCore" || c.name === "OrbHalo") c.enabled = on
+      }
+  }
+
   setVisible(on: boolean): void {
     this.keyOrb.enabled = on
     this.fillOrb.enabled = on

@@ -1,12 +1,14 @@
 /**
  * CAP01 — "Capture a real object": opens the Product tab and taps Capture. The camera still comes from the
  * Preview's simulated room (Interactive input), is centre-cropped and uploaded for 3D (Tripo3D / gen3d).
- * params: wait (seconds to keep the confirmation on screen, for the recording)
+ * params: wait (seconds to keep the confirmation on screen, for the recording); flow=1 (default) runs
+ *   Generating 3D model… → Model ready → taps Import (chair drops in); room=1 then shows the Lounge photo room
  * Checks: a still was taken and uploaded; logs the public URL (the hand-off for the GLB).
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {ScenarioConfig} from "Leaf.lspkg/Scenarios/scenario/ScenarioConfig"
 import {sleep, waitUntil} from "Leaf.lspkg/Utils/common/Utils"
+import {SpecsFXFrameGrab} from "./SpecsFXFrameGrab"
 import {SpecsFXInteractor, app, ensureStudio, log, openTab} from "./SpecsFXLeafKit"
 import {SpecsFXCropPicture} from "../../Crop/Scripts/CropPictureBehavior"
 
@@ -35,6 +37,22 @@ function placeAt(o: SceneObject, cam: Transform, right: number, up: number, dist
 @component
 export class CAP01_CaptureObjectScenario extends Scenario {
   async run(config?: ScenarioConfig): Promise<void> {
+    // grab=<tag>: record the main camera's frames into the log (see SpecsFXFrameGrab)
+    const tag = String(config?.get("grab") ?? "")
+    const fg = tag ? new SpecsFXFrameGrab() : null
+    if (fg) fg.start(tag, Number(config?.get("fps") ?? "30"))
+    try {
+      await this.runInner(config)
+      if (fg) await sleep(Number(config?.get("tail") ?? "0.5") * 1000)
+    } finally {
+      if (fg) {
+        fg.stop()
+        log("CAP01 grabbed " + fg.frames + " frames as " + tag)
+      }
+    }
+  }
+
+  private async runInner(config?: ScenarioConfig): Promise<void> {
     const hold = Number(config?.get("wait") ?? "3")
     const a = app()
     const ix = new SpecsFXInteractor()
@@ -64,7 +82,21 @@ export class CAP01_CaptureObjectScenario extends Scenario {
       await waitUntil(() => a.lastGen3D !== null, 300000, () => "3D generation did not finish")
       log("CAP01 gen3d provider=" + a.lastGen3D!.provider + " url=" + a.lastGen3D!.url + " reasons=" + a.lastGen3D!.reasons.join("; "))
     }
+    if (String(config?.get("flow") ?? "1") === "1" && !(String(config?.get("gen") ?? "0") === "1")) {
+      // after Capture: Generating 3D model… → Model ready (+ Generated models) → Import → the chair drops in
+      await waitUntil(() => a.flowStage === "ready", 30000, () => "model ready card did not show (stage " + a.flowStage + ")")
+      log("CAP01 model ready, library=" + a.libraryItems().length)
+      await sleep(Number(config?.get("readyhold") ?? "2.5") * 1000)
+      await ix.tap("ImportButton", 900)
+      await waitUntil(() => a.flowStage === "imported", 15000, () => "import did not land")
+      log("CAP01 imported, template=" + a.state.vibe + " product=" + a.state.product)
+      if (String(config?.get("room") ?? "0") === "1") {
+        await sleep(Number(config?.get("roomwait") ?? "2") * 1000)
+        await a.showRoomView(String(config?.get("roomurl") ?? ""))
+        log("CAP01 room view on, backdrop=" + a.state.backdrop)
+      }
+    }
     if (hold > 0) await sleep(hold * 1000)
-    if (!r.ok) throw new Error("capture failed: " + r.reason)
+    if (!r.ok && a.flowStage !== "imported") throw new Error("capture failed: " + r.reason)
   }
 }

@@ -92,6 +92,8 @@ export interface PresetDrop {
   dir: vec3
 }
 
+const ROOM_PHOTO_TEX = requireAsset("../../SpecsFX/Rooms/Room_Lounge.jpg") as Texture
+
 @component
 export class SpecsFXPanelUI extends BaseScriptComponent {
   @ui.label('<span style="color: #60A5FA;">SpecsFXPanelUI – main left window (tab content)</span>')
@@ -589,7 +591,8 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
       return
     }
     const row = flexBox(pane, "Backdrops", "row", W, 9, {gap: 0.7, justify: FlexJustify.Center, align: FlexAlign.Center})
-    const cw = (W - 4 * 0.7) / 5 - 0.05
+    const nB = BACKDROPS.length
+    const cw = (W - (nB - 1) * 0.7) / nB - 0.05
     for (const bd of BACKDROPS) {
       const cell = flexChild(row, "Bd_" + bd.id, cw, 8.6)
       const col = flexBox(cell, "Col", "col", cw, 8.6, {gap: 0.4, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -601,6 +604,8 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
         borderColors: bd.id === v.backdrop ? ["#ffffff", "#ffffff"] : undefined,
         borderSize: 0.3
       })
+      // photo rooms show the photo itself on the tile (a picture card)
+      if (bd.id === "lounge") icon(sw, ROOM_PHOTO_TEX, 1, new vec3(0, 0, 0.06)).getSceneObject().getTransform().setLocalScale(new vec3(cw - 0.6, 5.4, 1))
       button(sw, "Btn_Backdrop_" + bd.id, "", cw, 6, () => this._onBackdrop.invoke(bd.id), {style: "Ghost"})
       makeText(flexChild(col, "Name", cw, 2), bd.name, "Caption", cw, 2, {color: bd.id === v.backdrop ? new vec4(1, 1, 1, 1) : INK2})
     }

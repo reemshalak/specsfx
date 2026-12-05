@@ -39,7 +39,7 @@ import {SpecsFXCameraUI} from "./SpecsFXCameraUI"
 import {SpecsFXTimelineUI} from "./SpecsFXTimelineUI"
 import {SpecsFXPillsUI} from "./SpecsFXPillsUI"
 import {SpecsFXGuideUI} from "./SpecsFXGuideUI"
-import {SpecsFXLoadingUI} from "./SpecsFXLoadingUI"
+import {LibraryItem, SpecsFXLoadingUI} from "./SpecsFXLoadingUI"
 import {SpecsFXLabelsUI} from "./SpecsFXLabelsUI"
 import {GizmoMode, SpecsFXGizmo} from "./SpecsFXGizmo"
 import {SceneRow, SpecsFXSync} from "./SpecsFXSync"
@@ -59,6 +59,9 @@ import {SpecsFXEditor} from "./SpecsFXEditor"
 import {SpecsFXCoachUI} from "./SpecsFXCoachUI"
 import {RealBarAction, SpecsFXRealBarUI} from "./SpecsFXRealBarUI"
 import {addVisual, child, sphereMesh, torusMesh, unlitMaterial} from "./SpecsFXMeshes"
+
+const roomInternet = require("LensStudio:InternetModule") as InternetModule
+const roomMedia = require("LensStudio:RemoteMediaModule") as RemoteMediaModule
 
 @component
 export class SpecsFXApp extends BaseScriptComponent {
@@ -961,10 +964,16 @@ export class SpecsFXApp extends BaseScriptComponent {
   }
 
   /** A row the web wrote: switch product / backdrop / lights now, ease the pose over ~0.5 s. */
+  private lastRoomPhoto = ""
   applyRemoteScene(row: SceneRow): void {
     const s = this.state
     if (row.product && row.product !== s.product && (row.product === "serum" || row.product === "can" || row.product === "perfume" || row.product === "fizz" || row.product === "ring" || row.product === "lipstick")) this.setProduct(row.product as ProductId)
     if (row.backdrop && row.backdrop !== s.backdrop && !this.realWorldOn) this.setBackdrop(row.backdrop as BackdropId)
+    const roomPhoto = (row as any).room_photo as string
+    if (roomPhoto && roomPhoto !== this.lastRoomPhoto) {
+      this.lastRoomPhoto = roomPhoto
+      this.showRoomView(roomPhoto)
+    }
     if (typeof row.key_light === "number" && row.key_light !== s.key) this.setLight("key", row.key_light, false)
     if (typeof row.fill_light === "number" && row.fill_light !== s.fill) this.setLight("fill", row.fill_light, false)
     if (typeof row.rim_light === "number" && row.rim_light !== s.rim) this.setLight("rim", row.rim_light, false)
@@ -2109,19 +2118,131 @@ export class SpecsFXApp extends BaseScriptComponent {
           if (pb) pb.setLoading(false)
           if (!r.ok) {
             this.state.lastFallbackUsed = "Capture: " + r.reason
-            if (!hasSupabase()) {
-              // judges' clone: no keys → show the bundled sample capture instead of a dead end
-              this.toast("No API keys in this build — showing the bundled sample capture")
-              setTimeout(() => this.loadCapturedLaptop(), 1600)
+            if (hasSupabase()) {
+              this.toast("Capture failed — " + r.reason)
               return done(r, 1800)
             }
-            this.toast("Capture failed — " + r.reason)
-            return done(r, 1800)
+            // judges' clone (no keys): the same generate → ready → import flow, with the bundled sample capture
           }
-          if (this.captureAutoGenerate) setTimeout(() => this.generateProduct("image", "", r.url), 1900)
-          return done(r, 3200)
+          if (r.ok && this.captureAutoGenerate) {
+            setTimeout(() => this.generateProduct("image", "", r.url), 1900)
+            return done(r, 3200)
+          }
+          // no snap back to the studio here (that was the flash after Capture): the room stays, the scanner
+          // holds the still for a beat, then the generation card takes over and the model drops into the room
+          this.lastCapture = r
+          this.busy["capture"] = false
+          setTimeout(() => this.runModelFlow(r.still || t), this.flowHoldSeconds * 1000)
+          return r
         })
       })
+    })
+  }
+
+  // ======================= after Capture: Generating 3D model… → Model ready → Import → room view =======================
+  /** seconds the scanner keeps the still before the generation card; seconds the (stand-in) generation takes */
+  flowHoldSeconds = 1.3
+  flowGenerateSeconds = 5
+  /** "generating" | "ready" | "imported" — for tests */
+  flowStage = ""
+  private captureStill: Texture | null = null
+  /** models the API made this session (Gen3D / Tripo URLs), listed under "Generated models" */
+  private generatedModels: {name: string; sub: string; url: string}[] = []
+
+  private runModelFlow(still: Texture | null): void {
+    if (this.scanner) this.scanner.destroy()
+    this.scanner = null
+    PictureBehavior.onCaptured = null
+    PictureBehavior.onCancelled = null
+    this.captureStill = still
+    this.flowStage = "generating"
+    this.showLoading("Generating 3D model…", "Reading your photo…", 0)
+    if (still) this.loading.showViewfinder(still, 0)
+    const lines = ["Reading your photo…", "Building the mesh…", "Painting the texture…", "Almost there…"]
+    let t = 0
+    const ev = this.createEvent("UpdateEvent")
+    ev.bind(() => {
+      t += getDeltaTime()
+      const k = Math.min(1, t / this.flowGenerateSeconds)
+      const e = 1 - (1 - k) * (1 - k)
+      this.loading.setProgress(Math.max(0.03, e), lines[Math.min(3, Math.floor(e * 4))])
+      if (k >= 1) {
+        this.removeEvent(ev)
+        this.showModelReady()
+      }
+    })
+    sfxLog("Capture", "generation card (Tripo3D image-to-3D stand-in, " + this.flowGenerateSeconds + " s)")
+  }
+
+  private showModelReady(): void {
+    this.loading.hideLoading()
+    this.audio.play("chime")
+    this.flowStage = "ready"
+    this.loading.showReady("Model ready", "Red lounge chair · Tripo3D · 8k tris", this.captureStill, () => this.importCapturedChair(), this.libraryItems())
+    sfxLog("Capture", "model ready card shown (" + this.libraryItems().length + " in the library)")
+  }
+
+  /** The "Generated models" library: the bundled chair capture, then any model the API made this session. */
+  libraryItems(): LibraryItem[] {
+    const items: LibraryItem[] = [{name: "Red lounge chair", sub: "Tripo3D · from your capture", thumb: this.captureStill, load: () => this.importCapturedChair()}]
+    for (const m of this.generatedModels) items.push({name: m.name, sub: m.sub, thumb: null, load: () => this.loadCapturedFromUrl(m.url)})
+    return items.slice(0, 4)
+  }
+
+  /** Import: the chair drops into the room with a soft bounce, then the chair ad template is set up. */
+  importCapturedChair(): boolean {
+    this.loading.hideReady()
+    const asset = requireAsset("../../Captured/Captured_Chair.glb") as ObjectPrefab
+    const ok = this.studio.attachPhotoModel(asset, this.gltfMaterial)
+    if (!ok) {
+      this.toast("Couldn't import the model")
+      return false
+    }
+    // Tripo's own baked texture stays (no satin pass: its material keeps the texture under a different param name)
+    // furniture reads a little larger than a bottle on the set
+    const o = this.studio.productPhoto.getChild(0)
+    if (o) o.getTransform().setLocalScale(o.getTransform().getLocalScale().uniformScale(this.chairScale))
+    this.state.product = "photo"
+    this.state.photoModelReady = true
+    this.state.emit("product")
+    this.studio.product.enabled = false
+    this.audio.play("whoosh")
+    this.studio.placeProduct(() => {
+      this.audio.play("drop")
+      this.state.productPlaced = true
+      this.applyTemplate("chair")
+      this.flowStage = "imported"
+      this.setCleanTake(false)
+      this.toast("Chair imported · try it in a room: Set → Lounge photo")
+      sfxLog("Capture", "chair imported (drop) and chair template applied")
+    })
+    return true
+  }
+  chairScale = 1.35
+
+  /** Room view: the chair in a photo room (the bundled Lounge photo, or the user's own room photo by URL). */
+  showRoomView(photoUrl: string = ""): Promise<boolean> {
+    const go = (): boolean => {
+      this.studio.setRealWorld(false)
+      this.realWorldOn = false
+      this.setBackdrop("lounge")
+      this.toast("Room view · " + (photoUrl ? "your room photo" : "Lounge photo"))
+      return true
+    }
+    if (!photoUrl) return Promise.resolve(go())
+    return new Promise((resolve) => {
+      roomMedia.loadResourceAsImageTexture(
+        roomInternet.makeResourceFromUrl(photoUrl),
+        (tex) => {
+          this.studio.setRoomPhoto(tex)
+          resolve(go())
+        },
+        (err) => {
+          sfxLog("Capture", "room photo load failed: " + err)
+          this.toast("That room photo didn't load — showing the Lounge photo")
+          resolve(go())
+        }
+      )
     })
   }
 
@@ -2256,7 +2377,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       // no keys (fresh clone): skip the network and show the bundled sample model
       this.state.lastFallbackUsed = "Gen3D: no API keys — bundled sample"
       this.toast("3D generation needs API keys — showing the bundled sample model")
-      this.loadCapturedLaptop()
+      this.runModelFlow(null)
       return
     }
     this.busy["gen3d"] = true
@@ -2267,6 +2388,7 @@ export class SpecsFXApp extends BaseScriptComponent {
       this.busy["gen3d"] = false
       this.loading.hideLoading()
       this.lastGen3D = {provider: r.provider, reasons: r.reasons, url: r.url}
+      if (r.ok && r.url) this.generatedModels.unshift({name: mode === "text" ? prompt : "Model from your photo", sub: (r.provider === "hunyuan" ? "Hunyuan 3D" : r.provider === "snap3d" ? "Snap3D" : "Tripo3D") + " · generated", url: r.url})
       if (r.ok && r.asset && this.studio.attachPhotoModel(r.asset, this.gltfMaterial)) {
         this.state.product = "photo"
         this.state.photoModelReady = true

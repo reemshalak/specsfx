@@ -65,6 +65,8 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
   /** editor only: box size in cm (the editor has no hands) and the wait before the still is taken */
   static editorSize = new vec2(13.3, 10)
   static editorDelay = 0.6
+  /** true: plain unlit clip instead of the template's CaptureVisual frame */
+  static plainClip = false
 
   private logger: Logger;
 
@@ -91,8 +93,10 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
     if (this.enableLoggingLifecycle) this.logger.debug("LIFECYCLE: onAwake()");
     this.loadingObj.enabled = false
     this.loadingTrans = this.loadingObj.getTransform()
-    // plain unlit clip material: the template's graph shaders can come in broken (magenta) after re-imports
-    this.captureRendMesh.enabled = false
+    // the template's own CaptureVisual frame: live Screen Crop Texture through PicMask while framing, the still after.
+    // plainClip = true falls back to a plain unlit quad (only if the graph shader ever imports broken).
+    if (SpecsFXCropPicture.plainClip) this.captureRendMesh.enabled = false
+    else this.captureRendMesh.mainMaterial = this.captureRendMesh.mainMaterial.clone()
 
     this.camTrans = (this.editorCamObj || SpecsFXCropPicture.cameraObj).getTransform()
 
@@ -175,6 +179,11 @@ export class SpecsFXCropPicture extends BaseScriptComponent {
 
   private clipMat: Material | null = null
   private showClip(tex: Texture) {
+    if (!SpecsFXCropPicture.plainClip) {
+      this.captureRendMesh.mainPass.captureImage = tex
+      this.captureRendMesh.enabled = true
+      return
+    }
     if (!this.clipMat) {
       this.clipMat = unlitMaterial(new vec4(1, 1, 1, 1), {tex, twoSided: true})
       this.captureRendMesh.mainMaterial = this.clipMat

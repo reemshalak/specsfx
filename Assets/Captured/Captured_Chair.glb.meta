@@ -1,0 +1,151 @@
+- !<AssetImportMetadata/632cd2e9-dc8d-486f-b3a6-799e8ddb1baa>
+  ImportedAssetIds:
+    .hidden/tripo_mat_7b1d7aa0: !<reference> 33eb195a-4fcb-4958-93c5-1c0808e3ed66
+    26ba073d67b9d0dd: !<reference> 50dc0ab5-3495-4ddf-8c19-5ba04b06ac49
+    657c264db4d38ac9: !<reference> acd8ff21-6245-42a8-b48e-079c9ab7b9c5
+    88ab437fd121cc69: !<reference> 87854e43-2dda-48c2-9d29-6000d6f12008
+    Materials/tripo_mat_7b1d7aa0: !<reference> 389d1d11-0c37-41e2-8bf7-88295eb4c5a2
+    Materials/tripo_mat_7b1d7aa0|tripo_mat_7b1d7aa0|GraphPassInfo: !<reference> b0e99c02-a9b7-4369-ab00-749680bf8407
+    Meshes/tripo_mesh_7b1d7aa0: !<reference> 5b6871ee-318d-4863-b3f0-d10e9b8e6c1e
+    Scene: !<reference> 62851202-fa8d-4969-b8d0-f83e99ef0db7
+    Textures/309ab71a-0452-490a-8132-163aa62e9a95_basecolor: !<reference> 61f870e1-8bf7-4ec1-b16e-615654c48d32
+    Textures/309ab71a-0452-490a-8132-163aa62e9a95_normal: !<reference> af3ddc27-e785-4ea9-8e9e-73f2355f7c49
+    Textures/309ab71a-0452-490a-8132-163aa62e9a95_rm: !<reference> 6715708f-dc40-42e1-b1aa-12ffb660dca5
+    b999d6e8e4d0ea5e: !<reference> 37ca9078-46a1-4b46-98e0-3ea185f78948
+    beb2b7a5b5507946: !<reference> 46f3bf46-1bb9-4f90-8b85-624a90f43489
+    c747da2aadb0ead2: !<reference> dc56a271-81cf-46f5-a7b5-b39983f5c351
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 62851202-fa8d-4969-b8d0-f83e99ef0db7
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 978958c5-6312-4997-a4b0-e3d705caa310
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/37ca9078-46a1-4b46-671f-c15e7a0876b7>
+  PrefabRemaps:
+    []
+  Name: tripo_node_7b1d7aa0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> dc56a271-81cf-46f5-584a-4c667c0a3cae
+- !<SceneObject/46f3bf46-1bb9-4f90-747a-9db56f0bcb76>
+  PrefabRemaps:
+    []
+  Name: RootNode
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.004417, y: -0.008529, z: 0.011845}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 37ca9078-46a1-4b46-671f-c15e7a0876b7
+  Components:
+    []
+- !<SceneObject/50dc0ab5-3495-4ddf-73e6-a45fb4f953b6>
+  PrefabRemaps:
+    []
+  Name: Captured_Chair
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 87854e43-2dda-48c2-62d6-9fff290edff7
+  Components:
+    []
+- !<SceneObject/87854e43-2dda-48c2-62d6-9fff290edff7>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> acd8ff21-6245-42a8-4b71-f8636548463a
+  Components:
+    []
+- !<ObjectPrefabAssetData/978958c5-6312-4997-a4b0-e3d705caa310>
+  Prototype: !<ObjectOwner/3020ab5b-0009-4ac4-8e50-2ed2b1de8caf>
+    PackagePath: ""
+    objects:
+      - !<own> 50dc0ab5-3495-4ddf-73e6-a45fb4f953b6
+- !<SceneObject/acd8ff21-6245-42a8-4b71-f8636548463a>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 46f3bf46-1bb9-4f90-747a-9db56f0bcb76
+  Components:
+    []
+- !<RenderMeshVisual/dc56a271-81cf-46f5-584a-4c667c0a3cae>
+  PrefabRemaps:
+    []
+  Name: tripo_mesh_7b1d7aa0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 389d1d11-0c37-41e2-8bf7-88295eb4c5a2
+  Mesh: !<reference> 5b6871ee-318d-4863-b3f0-d10e9b8e6c1e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

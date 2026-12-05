@@ -47,8 +47,12 @@ const BACKDROP_TEX: {[k: string]: Texture} = {
   green: requireAsset("../../SpecsFX/Textures/Backdrop_Green.png") as Texture,
   studio: requireAsset("../../SpecsFX/Textures/Backdrop_Studio.png") as Texture,
   irid: requireAsset("../../SpecsFX/Textures/Backdrop_Iridescent.png") as Texture,
-  sunset: requireAsset("../../SpecsFX/Textures/Backdrop_Sunset.png") as Texture
+  sunset: requireAsset("../../SpecsFX/Textures/Backdrop_Sunset.png") as Texture,
+  // a photo room (fake room): the sweep's floor + wall carry the photo; the user can swap in an uploaded room photo
+  lounge: requireAsset("../../SpecsFX/Rooms/Room_Lounge.jpg") as Texture
 }
+/** backdrops that are room photos: the photo's own floor replaces the studio floor, the set is scaled to room size */
+const PHOTO_ROOMS = ["lounge"]
 
 @component
 export class SpecsFXStudio extends BaseScriptComponent {
@@ -88,12 +92,15 @@ export class SpecsFXStudio extends BaseScriptComponent {
   private directorCam: SceneObject | null = null
   private directorDir: vec3 | null = null
   private directorDist = 60
+  /** camera height over the product as a fraction of the distance (0.32 = a gentle top-down; low for chair legs) */
+  private directorHeight = 0.32
   private directorOrbit = 1
   private directorYaw = 0
   private directorTracking: Component[] = []
   /** Preview recordings: drive `cam` (the main camera) from the ad's camera moves, `dist` cm from the
    *  product; `orbitScale` scales the Orbit clip's turn. null hands the camera back to device tracking. */
-  setDirector(cam: SceneObject | null, dist = 60, orbitScale = 1, startYaw = 0): void {
+  setDirector(cam: SceneObject | null, dist = 60, orbitScale = 1, startYaw = 0, height = 0.32): void {
+    this.directorHeight = height
     if (this.directorCam && this.directorCam !== cam) for (const c of this.directorTracking) c.enabled = true
     this.directorTracking = []
     this.directorCam = cam
@@ -462,7 +469,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
   /** Real-world mode: hide the virtual floor + backdrop (the room is the set). */
   setRealWorld(on: boolean): void {
     this.realWorld = on
-    this.floor.enabled = !on
+    this.floor.enabled = this.studioFloorOn()
     if (on) this.backdrop.enabled = false
     else if (this.product.enabled) this.backdrop.enabled = true
   }
@@ -475,7 +482,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
       if (this.floor.enabled) this.floor.enabled = false
       if (this.backdrop.enabled) this.backdrop.enabled = false
     } else if (this.adVoid) {
-      this.floor.enabled = !this.realWorld
+      this.floor.enabled = this.studioFloorOn()
       this.backdrop.enabled = !this.realWorld && this.product.enabled
     }
     this.adVoid = on
@@ -561,7 +568,34 @@ export class SpecsFXStudio extends BaseScriptComponent {
   }
 
   // ---------------- set ----------------
+  private photoRoom = false
+  private backdropBaseScale: vec3 | null = null
+  private backdropBasePos: vec3 | null = null
+  private photoMesh: RenderMesh | null = null
+  /** cm the photo room moves toward the viewer so its floor runs under the product */
+  photoRoomForward = 22
+  /** the studio floor shows in studio mode, except over a photo room (its photo has the floor) */
+  private studioFloorOn(): boolean {
+    return !this.realWorld && !this.photoRoom
+  }
+
   setBackdrop(id: BackdropId): void {
+    this.photoRoom = PHOTO_ROOMS.indexOf(id) >= 0
+    const bt = this.backdrop.getTransform()
+    if (!this.backdropBaseScale) {
+      this.backdropBaseScale = bt.getLocalScale()
+      this.backdropBasePos = bt.getLocalPosition()
+    }
+    bt.setLocalScale(this.backdropBaseScale.uniformScale(this.photoRoom ? this.photoRoomScale : 1))
+    bt.setLocalPosition(this.backdropBasePos!)
+    if (this.photoRoom) {
+      // a photo room stands where the product stands: its floor meets the product's base, the wall just behind it
+      const w = bt.getWorldPosition(), base = this.product.getTransform().getWorldPosition()
+      bt.setWorldPosition(new vec3(w.x, base.y, w.z + this.photoRoomForward))
+      if (!this.photoMesh) this.photoMesh = sweepMesh(this.backdropWidth * 2, this.backdropHeight, 95, 18, true)
+      this.backdropVisual.mesh = this.photoMesh
+    } else if (this.photoMesh) this.backdropVisual.mesh = sweepMesh(this.backdropWidth, this.backdropHeight, 55, 18)
+    if (!this.adVoid) this.floor.enabled = this.studioFloorOn()
     if (id === "room") {
       this.backdrop.enabled = false
       return
@@ -569,6 +603,19 @@ export class SpecsFXStudio extends BaseScriptComponent {
     this.backdrop.enabled = this.product.enabled && !this.realWorld
     const m = this.backdropMats[id]
     if (m) this.backdropVisual.mainMaterial = m
+  }
+
+  /** size of a photo room relative to the studio sweep (the photo's wall reads ~2.5 m at this scale) */
+  photoRoomScale = 1.05
+
+  /** Swap the photo room for the user's own room photo (uploaded / picked); keeps it until replaced. */
+  setRoomPhoto(tex: Texture): void {
+    const m = this.backdropMats["lounge"]
+    if (m) m.mainPass.baseTex = tex
+  }
+
+  get isPhotoRoom(): boolean {
+    return this.photoRoom
   }
 
   setMask(on: boolean): void {
@@ -668,7 +715,7 @@ export class SpecsFXStudio extends BaseScriptComponent {
         const d = dt.getWorldPosition().sub(c)
         this.directorDir = new vec3(d.x, 0, d.z).length > 0.001 ? new vec3(d.x, 0, d.z).normalize() : new vec3(0, 0, 1)
       }
-      let off = this.directorDir.uniformScale(this.directorDist).add(new vec3(0, this.directorDist * 0.32, 0))
+      let off = this.directorDir.uniformScale(this.directorDist).add(new vec3(0, this.directorDist * this.directorHeight, 0))
       off = quat.fromEulerAngles(0, ((m.orbitDeg * this.directorOrbit + this.directorYaw) * Math.PI) / 180, 0).multiplyVec3(off)
       off = off.uniformScale(1 - 0.42 * m.dolly)
       dt.setWorldPosition(c.add(off))

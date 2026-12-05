@@ -62,7 +62,9 @@
   Enabled: true
   ScriptAsset: !<reference> e803e95e-2784-485a-a069-4a463d27fd73
   ScriptInputsDefault:
-    {}
+    editorCamObj: true
+    enableLogging: true
+    enableLoggingLifecycle: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -72,6 +74,7 @@
         - !<reference> 8b0386b3-7d67-4da2-860e-2a46a04159d6
         - !<reference> 3064d496-4157-4560-88eb-3dccc9c6a35a
         - !<reference> 4749aad1-e4b6-4f71-936f-74720f1dfe66
+      editorCamObj: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       picAnchorObj: !<reference.SceneObject> 8a29e88c-f19a-4741-8214-5893bae1d70f
       loadingObj: !<reference.SceneObject> 1dce3c64-966d-4358-a915-b84b0887fef3
       captureRendMesh: !<reference.RenderMeshVisual> c0174e25-aa1c-45e5-a71e-b5c4ac5305e2
@@ -216,11 +219,14 @@
   Enabled: true
   ScriptAsset: !<reference> c2025b70-955b-4a12-a1fa-60eb8f3c575f
   ScriptInputsDefault:
-    {}
+    cameraService: true
+    enableLogging: true
+    enableLoggingLifecycle: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
+      cameraService: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       screenCropTexture: !<reference.Texture> cd12b01a-61d6-4671-bba2-6c3bde1a9812
       pointsToTrack: !<reference.SceneObject[]>
         - !<reference> 291ff831-0bd8-4393-9021-7e3d4289f219
