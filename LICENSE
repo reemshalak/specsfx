@@ -1,0 +1,36 @@
+SpecsFX Studio
+Copyright (c) 2026 RS (github.com/reemshalak). All rights reserved.
+
+This repository is published for viewing and evaluation only. It is NOT open
+source.
+
+You may view the source code and run the project in Lens Studio for the sole
+purpose of evaluating it, including judging it as an entry in the Devpost
+"Learn AR with SPECS" hackathon, as permitted by that hackathon's Official
+Rules (section 7: submissions remain the intellectual property of the
+entrant; the sponsor receives a non-exclusive license to use the entry for
+judging, and the sponsor and Devpost may promote the submission).
+
+Without the prior written permission of the copyright holder you may NOT:
+  - copy, modify, merge, publish, distribute, sublicense or sell this
+    software, its design, or any part of it;
+  - use the SpecsFX name, the ghost guide character, the product looks
+    (Emerald Soda, Noir Gold, Blush Bloom, Sunset Pop, Ruby Frost), the
+    renders, videos or other creative assets, in any product, service,
+    template, marketing or brand;
+  - build a derivative product, Lens, template or service from this work.
+
+No license, express or implied, is granted beyond what is stated above. All
+rights not expressly granted are reserved.
+
+Third-party components keep their own licenses and are not covered by this
+notice. These include Snap's Spectacles Interaction Kit, UI Kit, the Crop
+sample and other Lens Studio Asset Library packages, LEAF, fonts, and any
+other files that carry their own license terms.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+For licensing or commercial inquiries, contact the copyright holder through
+github.com/reemshalak.
