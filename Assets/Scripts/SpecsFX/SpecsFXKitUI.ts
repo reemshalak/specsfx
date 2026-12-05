@@ -278,6 +278,28 @@ export function roundedRect(
   return rr
 }
 
+/**
+ * A picture that keeps its aspect: it covers a w x h rounded rect (centre crop, like CSS object-fit: cover) and is
+ * clipped to the rect's rounded corners, so nothing pokes out of a pill / card frame.
+ */
+export function coverPicture(parent: SceneObject, name: string, tex: Texture, w: number, h: number, radius: number, z: number = 0.05): RoundedRectangle {
+  const o = so(parent, name, new vec3(0, 0, z))
+  const rr = o.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
+  rr.size = new vec2(w, h)
+  rr.initialize()
+  rr.renderMeshVisual.mainPass.blendMode = BlendMode.PremultipliedAlphaAuto
+  rr.cornerRadius = radius
+  rr.gradient = false
+  rr.backgroundColor = new vec4(1, 1, 1, 1)
+  rr.useTexture = true
+  rr.texture = tex
+  // wider than the box -> fill the height and crop the sides; taller -> fill the width and crop top / bottom
+  const texAspect = tex.control.getAspect()
+  rr.textureMode = texAspect > w / h ? "Fill Height" : "Fill Width"
+  rr.textureWrap = "None"
+  return rr
+}
+
 /** Premultiply a straight-alpha colour (UIKit rounded rects blend premultiplied). */
 export function premul(c: vec4): vec4 {
   return new vec4(c.x * c.w, c.y * c.w, c.z * c.w, c.w)

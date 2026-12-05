@@ -40,6 +40,7 @@ import {GEN01_Gen3DScenario} from "./GEN01_Gen3DScenario"
 import {GEN02_LoadGeneratedScenario} from "./GEN02_LoadGeneratedScenario"
 import {HERO02_LimeBurstScenario} from "./HERO02_LimeBurstScenario"
 import {TUT01_BuildAdScenario} from "./TUT01_BuildAdScenario"
+import {HOV01_HoverStatesScenario} from "./HOV01_HoverStatesScenario"
 import {CAP01_CaptureObjectScenario} from "./CAP01_CaptureObjectScenario"
 import {CAP02_CapturedAdScenario} from "./CAP02_CapturedAdScenario"
 import {CAP03_ChairTutorialScenario} from "./CAP03_ChairTutorialScenario"
@@ -86,7 +87,8 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "EDIT01_EditorTools", typename: EDIT01_EditorToolsScenario.getTypeName()},
     {id: "UX01_NewUserFlow", typename: UX01_NewUserFlowScenario.getTypeName()},
     {id: "UX02_ProductPicker", typename: UX02_ProductPickerScenario.getTypeName(), parameters: {hold: "0"}},
-    {id: "WALK01_NewUserWalkthrough", typename: WALK01_NewUserWalkthroughScenario.getTypeName(), parameters: {fov: "0", aspect: "0", wide: "0", pan: "0", pitch: "0", obFov: "0", obPitch: "0", grab: "", fps: "30", tail: "0.5"}},
+    {id: "WALK01_NewUserWalkthrough", typename: WALK01_NewUserWalkthroughScenario.getTypeName(), parameters: {fov: "0", aspect: "0", wide: "0", pan: "0", pitch: "0", obFov: "0", obPitch: "0", dist: "45", grab: "", fps: "30", tail: "0.5"}},
+    {id: "HOV01_HoverStates", typename: HOV01_HoverStatesScenario.getTypeName(), parameters: {fov: "0", aspect: "0", wide: "0", pan: "0", pitch: "0", obFov: "0", obPitch: "0", grab: "", fps: "2", hold: "2000"}},
     {id: "TUT01_BuildAd", typename: TUT01_BuildAdScenario.getTypeName(), parameters: {template: "limeburst", record: "1", fov: "0", aspect: "0", wide: "0", pan: "0", pitch: "0", grab: "", fps: "30", tail: "0.5"}},
     {id: "CAP01_CaptureObject", typename: CAP01_CaptureObjectScenario.getTypeName(), parameters: {wait: "3", place: "1", gen: "0", box: "24", boxh: "0", boxy: "0", draw: "0.6", flow: "1", readyhold: "2.5", room: "0", grab: "", fps: "30", tail: "0.5"}},
     {id: "CAP02_CapturedAd", typename: CAP02_CapturedAdScenario.getTypeName(), parameters: {url: "chair", record: "1", dist: "0", orbit: "0.2", yaw: "-28", height: "0.32", seek: "0", roomhold: "0", grab: "", fps: "30", tail: "0.5"}},

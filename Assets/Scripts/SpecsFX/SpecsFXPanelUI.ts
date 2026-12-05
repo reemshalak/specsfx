@@ -25,6 +25,7 @@ import {
   IRIDESCENT,
   ON_LIGHT,
   button,
+  coverPicture,
   flexBox,
   flexChild,
   frameWindow,
@@ -326,7 +327,8 @@ export class SpecsFXPanelUI extends BaseScriptComponent {
         const thumb = TEMPLATE_THUMB[t.id]
         if (thumb) {
           // the picture fills the card; on the big cards the name sits on a glass strip at the bottom
-          picture(cell, thumb, tw - 0.3, th - 0.3, new vec3(0, 0, 0.05))
+          // cover + crop to the card's rounded frame (a stretched picture squished the products and poked out of the pills)
+          coverPicture(cell, "Thumb", thumb, tw - 0.3, th - 0.3, Math.max(0.2, Math.min(1.05, (Math.min(tw, th) - 0.3) / 2)))
           if (big) {
             const strip = so(cell, "NameStrip", new vec3(0, -th / 2 + 0.95, 0.08))
             roundedRect(strip, "StripBg", tw - 0.4, 1.7, {color: new vec4(0.12, 0.1, 0.2, 0.55), radius: 0.6})
