@@ -80,6 +80,60 @@ b = arr(base)
 r, g, bl = b[..., 0], b[..., 1], b[..., 2]
 fabric = (r > 0.30) & (r > g * 1.35) & (r > bl * 1.6)
 gold = (~fabric) & (r > 0.45) & (g > 0.30) & (bl < g * 0.85)
+# Face-aware repaint: rasterise every UV triangle, call it fabric or gold by the texels it covers, then
+# repaint the texels under fabric faces that are not fabric-coloured (atlas gaps between seat islands,
+# Tripo's baked pale seams / specks) from fabric colour only, and give them velvet roughness. Without this
+# they render as pale-grey, metallic blotches on the seat.
+H, Wd = gold.shape
+cov_f = np.zeros((H, Wd), bool)
+cov_g = np.zeros((H, Wd), bool)
+for o in meshes:
+    me = o.data
+    me.calc_loop_triangles()
+    uvl = me.uv_layers.active.data
+    zs = [v.co.z for v in me.vertices]
+    above = min(zs) + 0.45 * (max(zs) - min(zs))  # the cage ends at the seat's underside: faces above are upholstery
+    for lt in me.loop_triangles:
+        uv = np.array([uvl[li].uv[:] for li in lt.loops], np.float64) * [Wd, H] - 0.5
+        x0, y0 = np.floor(uv.min(0) - 3.5).astype(int)
+        x1, y1 = np.ceil(uv.max(0) + 3.5).astype(int)
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, Wd - 1), min(y1, H - 1)
+        if x1 < x0 or y1 < y0:
+            continue
+        ys, xs = np.mgrid[y0:y1 + 1, x0:x1 + 1]
+        (ax, ay), (bx, by), (cx, cy) = uv
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-9:
+            continue
+        l1 = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / den
+        l2 = ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / den
+        l3 = 1 - l1 - l2
+        # inside, with ~3 px margin (bilinear / mip footprint at the island edge)
+        tol = 3.0 / max(1.0, np.sqrt(abs(den)))
+        ins = (l1 >= -tol) & (l2 >= -tol) & (l3 >= -tol)
+        if not ins.any():
+            continue
+        sub = (slice(y0, y1 + 1), slice(x0, x1 + 1))
+        nfab, ngold = (fabric[sub] & ins).sum(), (gold[sub] & ins).sum()
+        if nfab >= ngold or min(me.vertices[vi].co.z for vi in lt.vertices) > above:
+            cov_f[sub] |= ins
+        else:
+            cov_g[sub] |= ins
+# greyed fabric (blue-ish grey film Tripo bakes where the seat meets the arms) is not clean fabric colour
+clean = fabric & (bl < 0.22 * r)
+fix = cov_f & ~clean
+fabcol = bleed(b.copy(), clean.copy(), 60)
+b = np.where(fix[..., None], fabcol, b)
+fabric = clean | fix
+gold = gold & ~fabric
+print("chair texture: %d texels under fabric faces repainted" % fix.sum())
+# texels no face uses (gaps between islands) are padding whatever their colour: refilled from the nearest used
+# texel, so texture filtering / mips never pull a pale seam into the seat
+used = cov_f | cov_g
+if os.environ.get("CHAIR_DEBUG"):
+    for nm, msk in (("used", used), ("usedflip", used[::-1])):
+        print("chair debug %s: fabric covered %.2f, gold covered %.2f, padding covered %.2f" % (nm, (fabric & msk).sum() / fabric.sum(), (gold & msk).sum() / gold.sum(), (~(fabric | gold) & msk).sum() / max(1, (~(fabric | gold)).sum())))
+fabric, gold = fabric & used, gold & used
 valid = fabric | gold
 print("chair texture: fabric %.1f%%, gold %.1f%%, padding %.1f%%" % (fabric.mean() * 100, gold.mean() * 100, (~valid).mean() * 100))
 b = bleed(b, valid.copy())

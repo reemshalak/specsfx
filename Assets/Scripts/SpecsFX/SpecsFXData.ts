@@ -362,7 +362,7 @@ export const TEMPLATES: TemplateDef[] = [
       ["reveal", 0, 1.6],
       ["orbit", 0.3, 7.5],
       ["dolly", 7.8, 4.2],
-      ["text_title", 9.6, 2.4]
+      ["text_title", 9.2, 2.8]
     ]
   }
 ]

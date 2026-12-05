@@ -389,6 +389,8 @@ export class SpecsFXEffects extends BaseScriptComponent {
   /** While an ad camera runs: the camera transform (the title becomes a flat, screen-locked end card). */
   adCam: Transform | null = null
   adTitleColor = "#ffffff"
+  /** end-card nudge (cm, camera right / up) for looks framed off-centre (the chair ad is cropped from the left) */
+  adTitleOffset = new vec2(0, 0)
   private adLogged = false
   private adSaved: {pos: vec3; rot: quat; scale: vec3; depth: number; font: number; mat: Material} | null = null
 
@@ -416,7 +418,8 @@ export class SpecsFXEffects extends BaseScriptComponent {
     }
     const cam = this.adCam
     const look = cam.forward.uniformScale(-1)
-    ht.setWorldPosition(cam.getWorldPosition().add(look.uniformScale(60)).add(cam.up.uniformScale(-40)))
+    const off = this.adTitleOffset
+    ht.setWorldPosition(cam.getWorldPosition().add(look.uniformScale(60)).add(cam.up.uniformScale(-40 + off.y)).add(cam.right.uniformScale(off.x)))
     ht.setWorldRotation(cam.getWorldRotation())
     ht.setWorldScale(new vec3(1.5, 1.5, 1.5))
     const a = Math.min(1, lt / 0.7) * (lt > len - 0.4 ? Math.max(0, (len - lt) / 0.4) : 1)
