@@ -1,4 +1,4 @@
-# SpecsFX Studio
+# SpecsFX
 
 A virtual CGI product-ad studio for Snap Spectacles. Stand in your own room, drop
 a 3D product on the table, pick a backdrop, move the lights with your hands,
