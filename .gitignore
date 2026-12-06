@@ -66,3 +66,8 @@ devpost/launch-film/qc/
 devpost/vo/
 devpost/video_plan.md
 devpost/video_script.md
+
+# large extras live outside the repo (Desktop/SpecsFX_Looks/project_extras)
+devpost/launch-film/
+devpost/blender/
+devpost/backup/
