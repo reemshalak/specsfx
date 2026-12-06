@@ -61,3 +61,8 @@ devpost/launch-film/launch-film.mp4
 devpost/launch-film/shots/*/renders/
 devpost/launch-film/shots/*/.hyperframes/
 devpost/launch-film/qc/
+
+# voiceover audio and video planning notes (local only, not for the repo)
+devpost/vo/
+devpost/video_plan.md
+devpost/video_script.md
