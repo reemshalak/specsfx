@@ -101,8 +101,6 @@ SpecsFX started with product ads, but the same studio works for film:
 
 - `Assets/`: the Lens Studio project (scripts in `Assets/Scripts/SpecsFX/`,
   LEAF scenarios in `Assets/Tests/SpecsFXLeaf/`).
-- `devpost/`: planning documents from the skill pack (`design-brief.md`,
-  `roadmap.md`, UX audit), plus Blender sources and references.
 - `docs/media/`: screenshots and the demo thumbnail used in this README.
 - `tools/`: helper scripts (model prep, frame extraction).
 

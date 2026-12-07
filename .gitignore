@@ -71,3 +71,7 @@ devpost/video_script.md
 devpost/launch-film/
 devpost/blender/
 devpost/backup/
+
+# Planning, Devpost and voice tools stay local (not in the repo)
+devpost/
+tools/fish_tts.py

@@ -1,4 +1,0 @@
-{"takeId":"hero-perfume-aurora","status":"sent","source":"blender-render","recordedAt":"2026-11-27T04:00:00Z",
- "shot":{"name":"Aurora Mist · Perfume hero (final render)","ratio":"16:9","len":7},
- "scene":{"product":"perfume","backdrop":"irid","key_light":40,"rim_light":80,"camera":{"ratio":"16:9"},
-  "clips":[{"preset":"dolly","start":0,"len":7},{"preset":"droplets","start":0,"len":7},{"preset":"splash","start":2.3,"len":3},{"preset":"bokeh","start":0,"len":7},{"preset":"rimup","start":0,"len":7}]}}
